@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kristall-Tiefen</title>
+<style>
+:root{--bg:#0e0b16;--panel:#191426;--panel2:#231c36;--line:#ffffff14;--text:#ece6ff;--muted:#9a8fb8;--accent:#ffcf5a;--good:#6dffb0;--bad:#ff6d8a;--star:#8fd3ff}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(ellipse at 50% -10%,#30234f,#0e0b16 65%) fixed;color:var(--text);font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh;user-select:none;-webkit-user-select:none}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;background:#0007;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20;backdrop-filter:blur(6px)}
+h1{margin:0;font-size:20px;letter-spacing:.5px}
+.res{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}
+.ore{font-size:24px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.ps{color:var(--muted);font-size:13px}
+.shardh{color:var(--star);font-weight:700}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;padding:14px;max-width:1240px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:1fr;padding:10px}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.biome{font-size:20px;font-weight:800}
+.depth{color:var(--muted);font-variant-numeric:tabular-nums}
+.layers{display:flex;gap:4px;margin:10px 0}
+.layers span{flex:1;height:8px;border-radius:4px;background:#ffffff12}
+.layers span.done{background:var(--c1,#888)}
+.layers span.cur{background:#fff;box-shadow:0 0 8px #fff}
+.layers span.boss{outline:1px solid var(--bad)}
+.stage{position:relative;height:360px;border-radius:12px;overflow:hidden;background:linear-gradient(#0000,#0006),var(--stagebg,#1a1428);transition:background .6s}
+.stage::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#ffffff10 1px,transparent 1px);background-size:22px 22px;opacity:.6}
+.blockwrap{position:absolute;left:50%;top:50%;width:230px;height:230px;transform:translate(-50%,-50%);cursor:pointer;touch-action:manipulation}
+.blockwrap.boss{width:270px;height:270px}
+.block{position:absolute;inset:0;transition:transform .07s}
+.block.hit{transform:scale(.94) rotate(-1.5deg)}
+.rock{position:absolute;inset:0}
+.gem{position:absolute;border-radius:30%;transform:rotate(45deg);box-shadow:0 0 10px var(--g)}
+.cracks{position:absolute;inset:0;pointer-events:none}
+.blockwrap.boss .rock{filter:drop-shadow(0 0 18px var(--bad))}
+.bosslbl{position:absolute;top:10px;left:50%;transform:translateX(-50%);color:var(--bad);font-weight:800;letter-spacing:1px;display:none;text-shadow:0 0 8px #000}
+.stage.isboss .bosslbl{display:block;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.float{position:absolute;pointer-events:none;font-weight:800;text-shadow:0 2px 4px #000;animation:up .9s ease-out forwards;white-space:nowrap;z-index:5}
+.float.crit{color:var(--bad);font-size:22px}
+.float.ore{color:var(--accent)}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+.part{position:absolute;width:7px;height:7px;pointer-events:none;border-radius:2px;z-index:4}
+.vein{position:absolute;width:58px;height:58px;cursor:pointer;z-index:6;animation:bob 1.2s ease-in-out infinite,fadein .5s;font-size:46px;line-height:58px;text-align:center;filter:drop-shadow(0 0 12px gold)}
+@keyframes bob{50%{transform:translateY(-8px) rotate(8deg)}}
+@keyframes fadein{from{opacity:0;transform:scale(.3)}}
+.hpbar{height:20px;background:#0008;border-radius:10px;margin-top:12px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.hpfill{height:100%;background:linear-gradient(90deg,#ff5a7a,#ffb35a);transition:width .08s}
+.hptxt{position:absolute;inset:0;text-align:center;font-size:12px;line-height:20px;font-weight:700;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{background:var(--panel2);border-radius:10px;padding:8px 10px}
+.stat small{color:var(--muted);display:block;font-size:11px}
+.stat b{font-variant-numeric:tabular-nums}
+.buffs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;min-height:26px}
+.buff{background:#ffcf5a22;border:1px solid #ffcf5a66;color:var(--accent);padding:3px 9px;border-radius:20px;font-size:12px;font-weight:700}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer;transition:background .15s,transform .05s}
+.btn:hover{background:#2e2547}
+.btn:active{transform:scale(.98)}
+.btn.no{opacity:.45;cursor:default}
+.pickbtn{width:100%;margin-top:10px;display:flex;justify-content:space-between;align-items:center;text-align:left}
+.pickbtn .c{color:var(--accent);font-weight:700;white-space:nowrap}
+.tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.tab{flex:1;padding:8px 4px;font-size:13px;text-align:center;position:relative}
+.tab.on{background:#3a2e5c;border-color:#8f7bd6}
+.tab .dot{position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--good);display:none}
+.tab .dot.show{display:block}
+.list{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 210px);overflow-y:auto;padding-right:2px}
+.item{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;transition:background .15s}
+.item:hover{background:#2e2547}
+.item.no{opacity:.5;cursor:default}
+.item.locked{filter:blur(.3px) grayscale(1);opacity:.35;cursor:default}
+.item .ic{font-size:28px;width:38px;text-align:center}
+.item .info{flex:1;min-width:0}
+.item .info b{display:block}
+.item .info small{color:var(--muted);display:block;font-size:12px}
+.item .cost{color:var(--accent);font-size:13px;font-weight:700}
+.item .cost.star{color:var(--star)}
+.item .cnt{font-size:24px;font-weight:800;color:#ffffff55;font-variant-numeric:tabular-nums}
+.modes{display:flex;gap:4px;margin-bottom:8px}
+.modes .btn{flex:1;padding:5px;font-size:12px}
+.modes .btn.on{background:#3a2e5c;border-color:#8f7bd6}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.ach{aspect-ratio:1;border-radius:10px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:28px;filter:grayscale(1);opacity:.25;border:1px solid var(--line)}
+.ach.got{filter:none;opacity:1;border-color:#ffcf5a55}
+.prest{background:linear-gradient(135deg,#1d2b4a,#2a1d4a);border-radius:12px;padding:12px;margin-bottom:10px}
+.prest p{margin:6px 0;color:var(--muted);font-size:13px}
+.prest .big{font-size:22px;color:var(--star);font-weight:800}
+.prest .btn{width:100%;margin-top:6px;background:#2b4a7a}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:5px 2px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+textarea{width:100%;height:70px;background:#0006;color:var(--text);border:1px solid var(--line);border-radius:8px;font-size:11px;margin-top:8px}
+.row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.row .btn{flex:1;font-size:13px;padding:7px}
+.toasts{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:6px;z-index:50;max-width:320px}
+.toast{background:#231c36f0;border:1px solid #ffcf5a66;border-radius:10px;padding:10px 12px;font-size:14px;animation:tin .3s;box-shadow:0 6px 20px #0008}
+@keyframes tin{from{transform:translateX(40px);opacity:0}}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:60}
+.modal .box{background:var(--panel);border:1px solid #8f7bd6;border-radius:16px;padding:22px;max-width:380px;text-align:center}
+.modal .box h2{margin-top:0}
+.hint{color:var(--muted);font-size:12px;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>💎 Kristall-Tiefen</h1>
+  <div class="res">
+    <div><span class="ore" id="ore">0</span> <span class="ps">Erz · <span id="ops">0</span>/s</span></div>
+    <div class="shardh" title="Sternenstaub (Prestige-Währung)">✨ <span id="shards">0</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="top">
+      <div class="biome" id="biome">Mutterboden</div>
+      <div class="depth">Tiefe <b id="depth">0</b> · Rekord <span id="maxd">0</span></div>
+    </div>
+    <div class="layers" id="layers"></div>
+    <div class="stage" id="stage">
+      <div class="bosslbl">⚠ BOSS-ADER ⚠</div>
+      <div class="blockwrap" id="bw">
+        <div class="block" id="block">
+          <div class="rock" id="rock"></div>
+          <svg class="cracks" id="cracks" viewBox="0 0 100 100"></svg>
+        </div>
+      </div>
+    </div>
+    <div class="hpbar"><div class="hpfill" id="hpfill"></div><div class="hptxt" id="hptxt"></div></div>
+    <div class="stats">
+      <div class="stat"><small>Klickschaden</small><b id="sClick">1</b></div>
+      <div class="stat"><small>Schaden / Sek.</small><b id="sDps">0</b></div>
+      <div class="stat"><small>Erz pro Block</small><b id="sRew">0</b></div>
+    </div>
+    <div class="buffs" id="buffs"></div>
+    <button class="btn pickbtn" id="pickbtn"><span>⛏️ <b>Spitzhacke schärfen</b> <span id="pickLvl" style="color:var(--muted)">Stufe 0</span><br><small id="pickDesc" style="color:var(--muted)"></small></span><span class="c" id="pickCost"></span></button>
+    <div class="hint">Klicke den Block! Glänzende ✦ Adern tauchen zufällig auf – schnell anklicken.</div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" id="tabs">
+      <button class="btn tab on" data-t="mach">Maschinen</button>
+      <button class="btn tab" data-t="upg">Upgrades<span class="dot" id="dotUpg"></span></button>
+      <button class="btn tab" data-t="pre">Prestige<span class="dot" id="dotPre"></span></button>
+      <button class="btn tab" data-t="ach">Erfolge</button>
+      <button class="btn tab" data-t="stat">Stats</button>
+    </div>
+    <div id="t-mach">
+      <div class="modes" id="modes">
+        <button class="btn on" data-m="1">×1</button><button class="btn" data-m="10">×10</button><button class="btn" data-m="100">×100</button><button class="btn" data-m="max">Max</button>
+      </div>
+      <div class="list" id="machList"></div>
+    </div>
+    <div id="t-upg" hidden><div class="list" id="upgList"></div></div>
+    <div id="t-pre" hidden>
+      <div class="prest">
+        <div>Steige zur Oberfläche auf und sammle <b style="color:var(--star)">Sternenstaub</b>. Alles außer Sternenstaub, Sternen-Talenten und Erfolgen wird zurückgesetzt.</div>
+        <p>Jeder je verdiente Sternenstaub: <b>+10 % Schaden & Erz</b> (aktuell ×<span id="preMult">1</span>)</p>
+        <div>Belohnung jetzt: <span class="big" id="preGain">0</span> ✨</div>
+        <p id="preInfo"></p>
+        <button class="btn" id="preBtn">🌌 Aufsteigen</button>
+      </div>
+      <div class="list" id="perkList"></div>
+    </div>
+    <div id="t-ach" hidden>
+      <p style="color:var(--muted);margin-top:0;font-size:13px">Jeder Erfolg: +2 % Erz. Freigeschaltet: <b id="achCnt">0</b></p>
+      <div class="achs" id="achList"></div>
+    </div>
+    <div id="t-stat" hidden>
+      <table id="statTbl"></table>
+      <div class="row"><button class="btn" id="saveBtn">💾 Speichern</button><button class="btn" id="expBtn">📤 Export</button><button class="btn" id="impBtn">📥 Import</button></div>
+      <textarea id="saveTxt" placeholder="Spielstand-Code hier einfügen / kopieren"></textarea>
+      <div class="row"><button class="btn" id="resetBtn" style="color:var(--bad)">🗑️ Alles zurücksetzen</button></div>
+    </div>
+  </section>
+</main>
+<div class="toasts" id="toasts"></div>
+
+<script>
+"use strict";
+// ---------- Daten ----------
+const BIOMES=[
+ {n:'Mutterboden',c1:'#a0704c',c2:'#4e301c',g:'#e3c08a',bg:'#22170f'},
+ {n:'Granitschicht',c1:'#9a9cab',c2:'#45475a',g:'#ffffff',bg:'#16171f'},
+ {n:'Kupferader',c1:'#d97f3e',c2:'#6e3515',g:'#4fe0b5',bg:'#1f130b'},
+ {n:'Eisgrotte',c1:'#a8e8ff',c2:'#2f6e98',g:'#ffffff',bg:'#0c1a26'},
+ {n:'Amethysthöhle',c1:'#b98aff',c2:'#4c2385',g:'#ffb3ff',bg:'#160d26'},
+ {n:'Magmakammer',c1:'#ff7f3f',c2:'#7a1505',g:'#ffe14d',bg:'#260a05'},
+ {n:'Smaragdtiefe',c1:'#55e8a0',c2:'#0b5a3a',g:'#c8ffe0',bg:'#06190f'},
+ {n:'Obsidianschicht',c1:'#5a4c7a',c2:'#110b1d',g:'#ff5ad0',bg:'#08050e'},
+ {n:'Sternenkern',c1:'#fff07a',c2:'#b45a00',g:'#ffffff',bg:'#241800'},
+ {n:'Die Leere',c1:'#ff5ad0',c2:'#22003a',g:'#8fd3ff',bg:'#0a0012'},
+];
+const ROMAN=['','II','III','IV','V','VI','VII','VIII','IX','X'];
+const MACH=[
+ {id:'gnom',n:'Schaufel-Gnom',d:'Gräbt fröhlich vor sich hin.',cost:15,dps:0.5,ic:'🧌'},
+ {id:'bohr',n:'Handbohrer',d:'Surrt sich durch weiches Gestein.',cost:120,dps:4,ic:'🔩'},
+ {id:'tnt',n:'Sprengmeister',d:'Wirft Dynamit. Viel Dynamit.',cost:1300,dps:30,ic:'🧨'},
+ {id:'bagger',n:'Tunnelbagger',d:'Frisst Fels zum Frühstück.',cost:14000,dps:220,ic:'🚜'},
+ {id:'laser',n:'Laserbohrer',d:'Schneidet Stein wie Butter.',cost:160000,dps:1600,ic:'🔦'},
+ {id:'plasma',n:'Plasmaramme',d:'Ionisiert ganze Felswände.',cost:2e6,dps:13000,ic:'⚡'},
+ {id:'quant',n:'Quantenfräse',d:'Gräbt in mehreren Realitäten gleichzeitig.',cost:3e7,dps:110000,ic:'🌀'},
+ {id:'loch',n:'Mini-Schwarzes-Loch',d:'Bitte nicht hineinschauen.',cost:5e8,dps:1e6,ic:'🕳️'},
+ {id:'stern',n:'Sternenschmiede',d:'Formt Kristalle aus Licht.',cost:9e9,dps:9e6,ic:'🌟'},
+];
+const UPG=[];
+const TIERS=[[10,10],[25,60],[50,600],[100,8e3],[150,1e5],[200,1.5e6]];
+MACH.forEach(m=>TIERS.forEach(([t,c],k)=>UPG.push({id:m.id+t,n:m.n+' '+(['I','II','III','IV','V','VI'][k]),d:m.n+': doppelte Leistung',ic:m.ic,cost:m.cost*c,req:()=>S.m[m.id]>=t,mach:m.id})));
+UPG.push(
+ {id:'pick1',n:'Gehärtete Spitze',d:'Klickschaden ×2',ic:'🗡️',cost:500,req:()=>S.pick>=5},
+ {id:'pick2',n:'Diamantspitze',d:'Klickschaden ×3',ic:'💠',cost:2e5,req:()=>S.pick>=25},
+ {id:'pick3',n:'Sternenstahl-Spitze',d:'Klickschaden ×5',ic:'☄️',cost:5e9,req:()=>S.pick>=60},
+ {id:'crit1',n:'Glückstreffer',d:'10 % Chance auf 5× Kritischen Treffer',ic:'🎯',cost:2000,req:()=>S.st.clicks>=150},
+ {id:'crit2',n:'Präzisionsschlag',d:'+10 % Krit-Chance',ic:'🏹',cost:8e5,req:()=>S.st.clicks>=1500},
+ {id:'echo1',n:'Resonanz',d:'Klicks verursachen zusätzlich 3 % deines DPS',ic:'🔔',cost:1e4,req:()=>dps()>=40},
+ {id:'echo2',n:'Echo-Kristall',d:'Klicks: weitere +7 % deines DPS',ic:'🔮',cost:5e6,req:()=>dps()>=5000},
+ {id:'ore1',n:'Erzsieb',d:'Erz ×1,5',ic:'🧺',cost:3000,req:()=>S.runMax>=15},
+ {id:'ore2',n:'Schmelzofen',d:'Erz ×2',ic:'🔥',cost:2e6,req:()=>S.runMax>=40},
+ {id:'ore3',n:'Alchemie',d:'Erz ×3',ic:'⚗️',cost:5e9,req:()=>S.runMax>=75},
+ {id:'boss',n:'Bossjäger',d:'Boss-Adern geben ×3 Erz',ic:'💀',cost:5e4,req:()=>S.runMax>=20},
+ {id:'vein1',n:'Wünschelrute',d:'Glänzende Adern erscheinen doppelt so oft',ic:'🪄',cost:1e5,req:()=>S.st.veins>=3},
+ {id:'vein2',n:'Goldgier',d:'Effekte glänzender Adern halten doppelt so lang',ic:'👑',cost:1e8,req:()=>S.st.veins>=10},
+ {id:'union',n:'Gnom-Gewerkschaft',d:'Alle Maschinen ×1,5',ic:'🤝',cost:1e7,req:()=>totalMach()>=100},
+ {id:'union2',n:'Maschinengeist',d:'Alle Maschinen ×2',ic:'🤖',cost:1e11,req:()=>totalMach()>=300},
+);
+const PERKS=[
+ {id:'kraft',n:'Sternenkraft',ic:'💪',max:100,cost:l=>Math.ceil(2*Math.pow(1.35,l)),txt:l=>`+${l*25} % Schaden`},
+ {id:'kapital',n:'Startkapital',ic:'💰',max:12,cost:l=>Math.ceil(Math.pow(2,l)),txt:l=>`Start mit ${fmt(l?100*Math.pow(10,l):0)} Erz`},
+ {id:'gnome',n:'Ewige Gnome',ic:'🧌',max:30,cost:l=>1+l,txt:l=>`Start mit ${l*5} Schaufel-Gnomen`},
+ {id:'auto',n:'Auto-Hacke',ic:'🤚',max:20,cost:l=>Math.ceil(3*Math.pow(1.5,l)),txt:l=>`${l} automatische Klicks/s`},
+ {id:'glueck',n:'Kristallglück',ic:'🍀',max:5,cost:l=>Math.ceil(4*Math.pow(2,l)),txt:l=>`+${l*25} % häufiger glänzende Adern`},
+ {id:'samm',n:'Sternensammler',ic:'🌠',max:25,cost:l=>Math.ceil(5*Math.pow(1.6,l)),txt:l=>`+${l*15} % Sternenstaub beim Aufstieg`},
+];
+const ACH=[
+ {ic:'👆',n:'Erster Schlag',c:()=>S.st.clicks>=1},
+ {ic:'✋',n:'100 Klicks',c:()=>S.st.clicks>=100},
+ {ic:'🙌',n:'1.000 Klicks',c:()=>S.st.clicks>=1000},
+ {ic:'🦾',n:'10.000 Klicks',c:()=>S.st.clicks>=1e4},
+ {ic:'⬇️',n:'Tiefe 10',c:()=>S.st.maxDepth>=10},
+ {ic:'🕳️',n:'Tiefe 25',c:()=>S.st.maxDepth>=25},
+ {ic:'🌋',n:'Tiefe 50',c:()=>S.st.maxDepth>=50},
+ {ic:'🌌',n:'Tiefe 100',c:()=>S.st.maxDepth>=100},
+ {ic:'🪐',n:'Tiefe 200',c:()=>S.st.maxDepth>=200},
+ {ic:'🪙',n:'1.000 Erz gesamt',c:()=>S.st.oreTotal>=1e3},
+ {ic:'💰',n:'1 Mio Erz gesamt',c:()=>S.st.oreTotal>=1e6},
+ {ic:'🏦',n:'1 Mrd Erz gesamt',c:()=>S.st.oreTotal>=1e9},
+ {ic:'👑',n:'1 Bio Erz gesamt',c:()=>S.st.oreTotal>=1e12},
+ {ic:'🏭',n:'10 Maschinen',c:()=>totalMach()>=10},
+ {ic:'🏗️',n:'100 Maschinen',c:()=>totalMach()>=100},
+ {ic:'🌆',n:'500 Maschinen',c:()=>totalMach()>=500},
+ {ic:'✦',n:'Erste glänzende Ader',c:()=>S.st.veins>=1},
+ {ic:'🌟',n:'25 glänzende Adern',c:()=>S.st.veins>=25},
+ {ic:'💥',n:'100 Kritische Treffer',c:()=>S.st.crits>=100},
+ {ic:'💀',n:'10 Bosse besiegt',c:()=>S.st.bosses>=10},
+ {ic:'🚀',n:'Erster Aufstieg',c:()=>S.st.prestiges>=1},
+ {ic:'🛸',n:'5 Aufstiege',c:()=>S.st.prestiges>=5},
+];
+
+// ---------- Zustand ----------
+let S;
+function newRun(keep){
+  const s={ore:0,depth:0,hp:0,runMax:0,pick:0,m:{},up:{},buffs:[],nextVein:Date.now()+45000,
+    shards:0,shardsTotal:0,perks:{},ach:{},buy:'1',
+    st:{clicks:0,oreTotal:0,blocks:0,veins:0,prestiges:0,maxDepth:0,crits:0,bosses:0,start:Date.now()}};
+  MACH.forEach(m=>s.m[m.id]=0);
+  if(keep){s.shards=keep.shards;s.shardsTotal=keep.shardsTotal;s.perks=keep.perks;s.ach=keep.ach;s.st=keep.st;s.buy=keep.buy}
+  return s;
+}
+function applyStartPerks(){
+  const k=perk('kapital'); S.ore=k?100*Math.pow(10,k):0;
+  S.m.gnom=perk('gnome')*5;
+  S.hp=maxHp(S.depth);
+}
+const perk=id=>S.perks[id]||0;
+
+// ---------- Formeln ----------
+const SUF=['','K','Mio','Mrd','Bio','Brd','Trio','Trd','Quad','Qrd','Quin','Qnd'];
+function fmt(n){
+  if(!isFinite(n))return '∞';
+  if(n<1000)return (n<100&&n%1)?n.toFixed(1).replace('.',','):Math.floor(n).toString();
+  const e=Math.floor(Math.log10(n)/3);
+  if(e<SUF.length){let v=n/Math.pow(1000,e);return v.toFixed(v<10?2:v<100?1:0).replace('.',',')+' '+SUF[e]}
+  return n.toExponential(2).replace('.',',');
+}
+const isBoss=d=>d%10===9;
+const biome=d=>BIOMES[Math.floor(d/10)%BIOMES.length];
+const biomeName=d=>{const c=Math.floor(d/10/BIOMES.length);return biome(d).n+(c?' '+ROMAN[Math.min(c,9)]:'')};
+const maxHp=d=>Math.ceil(10*Math.pow(1.13,d)*(isBoss(d)?4:1));
+const baseRew=d=>Math.ceil(3*Math.pow(1.115,d))*(isBoss(d)?6*(S.up.boss?3:1):1);
+const totalMach=()=>MACH.reduce((a,m)=>a+S.m[m.id],0);
+const buffX=t=>S.buffs.filter(b=>b.t===t).reduce((a,b)=>a*b.x,1);
+const shardBonus=()=>1+0.1*S.shardsTotal;
+const achCount=()=>Object.keys(S.ach).length;
+function dmgMult(){return shardBonus()*(1+0.25*perk('kraft'))}
+function machMult(id){
+  let x=1;for(const u of UPG)if(u.mach===id&&S.up[u.id])x*=2;
+  if(S.up.union)x*=1.5;if(S.up.union2)x*=2;return x;
+}
+function dpsRaw(){let b=0;for(const m of MACH)b+=S.m[m.id]*m.dps*machMult(m.id);return b*dmgMult()}
+function dps(){return dpsRaw()*buffX('dps')}
+function clickBase(){return (1+S.pick)*Math.pow(2,Math.floor(S.pick/10))}
+function clickDmg(){
+  let c=clickBase();if(S.up.pick1)c*=2;if(S.up.pick2)c*=3;if(S.up.pick3)c*=5;
+  c*=dmgMult();
+  const echo=(S.up.echo1?0.03:0)+(S.up.echo2?0.07:0);
+  return (c+echo*dps())*buffX('click');
+}
+function oreMult(){
+  let x=shardBonus()*(1+0.02*achCount());
+  if(S.up.ore1)x*=1.5;if(S.up.ore2)x*=2;if(S.up.ore3)x*=3;
+  return x*buffX('ore');
+}
+const reward=d=>baseRew(d)*oreMult();
+const critChance=()=>(S.up.crit1?0.1:0)+(S.up.crit2?0.1:0);
+function orePerSec(){const d=dps()+perk('auto')*clickDmg();return d/maxHp(S.depth)*reward(S.depth)}
+const pickCost=l=>Math.ceil(10*Math.pow(1.28,l));
+function machCost(m,n,k){const r=1.15,a=m.cost*Math.pow(r,n);return a*(Math.pow(r,k)-1)/(r-1)}
+function machMaxBuy(m){const r=1.15,a=m.cost*Math.pow(r,S.m[m.id]);return Math.max(0,Math.floor(Math.log(S.ore*(r-1)/a+1)/Math.log(r)))}
+function prestigeGain(){
+  if(S.runMax<40)return 0;
+  return Math.floor(Math.pow((S.runMax-30)/10,1.6)*(1+0.15*perk('samm')));
+}
+
+// ---------- Spiellogik ----------
+function addOre(v){S.ore+=v;S.st.oreTotal+=v}
+function breakBlock(visual){
+  const r=reward(S.depth);addOre(r);
+  if(isBoss(S.depth))S.st.bosses++;
+  S.st.blocks++;S.depth++;
+  if(S.depth>S.runMax)S.runMax=S.depth;
+  if(S.depth>S.st.maxDepth)S.st.maxDepth=S.depth;
+  S.hp=maxHp(S.depth);
+  if(visual){burst(24);floatText('+'+fmt(r),'ore',null,null)}
+  newBlockVisual=true;
+}
+let brokeThisFrame=0;
+function dealDamage(d,visual){
+  let g=0;
+  while(d>0&&g<300){
+    if(d>=S.hp){d-=S.hp;breakBlock(visual&&brokeThisFrame<2);brokeThisFrame++;g++}
+    else{S.hp-=d;d=0}
+  }
+}
+function doClick(e){
+  S.st.clicks++;
+  let d=clickDmg(),crit=Math.random()<critChance();
+  if(crit){d*=5;S.st.crits++}
+  dealDamage(d,true);
+  const r=document.getElementById('stage').getBoundingClientRect();
+  const x=e?e.clientX-r.left:r.width/2,y=e?e.clientY-r.top:r.height/2;
+  floatText((crit?'KRIT! ':'')+fmt(d),crit?'crit':'',x,y);
+  burst(5,x,y);
+  const b=document.getElementById('block');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),70);
+}
+
+// Glänzende Adern
+let veinEl=null;
+function scheduleVein(){
+  let base=60000+Math.random()*90000;
+  if(S.up.vein1)base/=2;
+  base/=1+0.25*perk('glueck');
+  S.nextVein=Date.now()+base;
+}
+function spawnVein(){
+  const st=document.getElementById('stage');
+  veinEl=document.createElement('div');veinEl.className='vein';veinEl.textContent='✦';
+  veinEl.style.left=(10+Math.random()*75)+'%';veinEl.style.top=(10+Math.random()*70)+'%';
+  veinEl.style.color='#ffd84a';
+  veinEl.addEventListener('pointerdown',ev=>{ev.stopPropagation();catchVein()});
+  st.appendChild(veinEl);
+  const me=veinEl;setTimeout(()=>{if(veinEl===me){me.remove();veinEl=null}},13000);
+  scheduleVein();
+}
+function catchVein(){
+  if(!veinEl)return;veinEl.remove();veinEl=null;S.st.veins++;
+  const L=S.up.vein2?2:1,now=Date.now(),p=Math.random();
+  if(p<0.3){S.buffs.push({t:'ore',x:7,until:now+30000*L,n:'Erzrausch ×7'});toast('✦ <b>Erzrausch!</b> Erz ×7 für '+30*L+' s')}
+  else if(p<0.55){S.buffs.push({t:'click',x:15,until:now+15000*L,n:'Klickwut ×15'});toast('✦ <b>Klickwut!</b> Klickschaden ×15 für '+15*L+' s')}
+  else if(p<0.8){S.buffs.push({t:'dps',x:5,until:now+30000*L,n:'Bohrsturm ×5'});toast('✦ <b>Bohrsturm!</b> Maschinen ×5 für '+30*L+' s')}
+  else{const v=Math.max(reward(S.depth)*12,orePerSec()*120);addOre(v);toast('✦ <b>Schatzfund!</b> +'+fmt(v)+' Erz')}
+  burst(30);
+}
+
+// Käufe
+function buyMach(m){
+  let k=S.buy==='max'?machMaxBuy(m):+S.buy;if(k<1)return;
+  const c=machCost(m,S.m[m.id],k);if(c>S.ore)return;
+  S.ore-=c;S.m[m.id]+=k;refresh();
+}
+function pickAmt(){
+  if(S.buy!=='max')return +S.buy;
+  let k=0,c=0;while(c+pickCost(S.pick+k)<=S.ore&&k<1000){c+=pickCost(S.pick+k);k++}return k;
+}
+function pickTotal(k){let c=0;for(let i=0;i<k;i++)c+=pickCost(S.pick+i);return c}
+function buyPick(){const k=pickAmt();if(k<1)return;const c=pickTotal(k);if(c>S.ore)return;S.ore-=c;S.pick+=k;refresh()}
+function buyUpg(u){if(S.up[u.id]||S.ore<u.cost)return;S.ore-=u.cost;S.up[u.id]=1;upgKey='';refresh()}
+function buyPerk(p){const l=perk(p.id);if(l>=p.max)return;const c=p.cost(l);if(S.shards<c)return;S.shards-=c;S.perks[p.id]=l+1;refresh()}
+function prestige(){
+  const g=prestigeGain();if(g<1)return;
+  if(!confirm(`Aufsteigen und ${g} Sternenstaub erhalten?\nErz, Tiefe, Maschinen und Upgrades werden zurückgesetzt.`))return;
+  S.st.prestiges++;
+  const keep={shards:S.shards+g,shardsTotal:S.shardsTotal+g,perks:S.perks,ach:S.ach,st:S.st,buy:S.buy};
+  S=newRun(keep);applyStartPerks();scheduleVein();upgKey='';newBlockVisual=true;
+  toast('🌌 Aufgestiegen! +'+g+' ✨ Sternenstaub');save();refresh();
+}
+
+// ---------- Visuals ----------
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let newBlockVisual=true;
+function drawBlock(){
+  const d=S.depth,b=biome(d),r=rng(d*7919+17);
+  const pts=[];const n=10+Math.floor(r()*4);
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2,rad=38+r()*11;pts.push((50+Math.cos(a)*rad).toFixed(1)+'% '+(50+Math.sin(a)*rad).toFixed(1)+'%')}
+  const rock=document.getElementById('rock');
+  rock.style.clipPath='polygon('+pts.join(',')+')';
+  rock.style.background=`radial-gradient(circle at ${25+r()*20}% ${20+r()*20}%, ${b.c1}, ${b.c2} 75%)`;
+  rock.innerHTML='';
+  const gems=3+Math.floor(r()*5)+(isBoss(d)?5:0);
+  for(let i=0;i<gems;i++){const g=document.createElement('div');g.className='gem';const s=6+r()*16;
+    g.style.cssText=`width:${s}px;height:${s}px;left:${18+r()*60}%;top:${18+r()*60}%;background:${b.g};--g:${b.g};opacity:${.6+r()*.4}`;rock.appendChild(g)}
+  let svg='';
+  for(let i=0;i<6;i++){let x=50,y=50,a=r()*Math.PI*2,p=`M50 50`;
+    for(let j=0;j<4;j++){a+=(r()-.5)*1.2;x+=Math.cos(a)*(6+r()*6);y+=Math.sin(a)*(6+r()*6);p+=` L${x.toFixed(1)} ${y.toFixed(1)}`}
+    svg+=`<path d="${p}" stroke="#000" stroke-opacity=".7" stroke-width="1.6" fill="none" stroke-linecap="round" style="display:none"/>`}
+  document.getElementById('cracks').innerHTML=svg;
+  const st=document.getElementById('stage');
+  st.style.setProperty('--stagebg',b.bg);st.classList.toggle('isboss',isBoss(d));
+  document.getElementById('bw').classList.toggle('boss',isBoss(d));
+  document.getElementById('biome').textContent=biomeName(d);
+  document.getElementById('biome').style.color=b.c1;
+  const lay=document.getElementById('layers');let h='';
+  for(let i=0;i<10;i++){const dd=Math.floor(d/10)*10+i;h+=`<span class="${dd<d?'done':dd===d?'cur':''} ${isBoss(dd)?'boss':''}" style="--c1:${b.c1}"></span>`}
+  lay.innerHTML=h;
+}
+const particles=[];
+function burst(n,x,y){
+  const st=document.getElementById('stage'),r=st.getBoundingClientRect(),b=biome(S.depth);
+  if(x==null){x=r.width/2;y=r.height/2}
+  for(let i=0;i<n&&particles.length<160;i++){
+    const e=document.createElement('div');e.className='part';e.style.background=Math.random()<.3?b.g:(Math.random()<.5?b.c1:b.c2);
+    st.appendChild(e);const a=Math.random()*Math.PI*2,v=2+Math.random()*6;
+    particles.push({e,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,life:40+Math.random()*25});
+  }
+}
+let floats=0;
+function floatText(t,cls,x,y){
+  if(floats>25)return;
+  const st=document.getElementById('stage'),r=st.getBoundingClientRect();
+  if(x==null){x=r.width/2;y=r.height/2-60}
+  const e=document.createElement('div');e.className='float '+cls;e.textContent=t;
+  e.style.left=(x-20+Math.random()*30)+'px';e.style.top=(y-30)+'px';st.appendChild(e);floats++;
+  setTimeout(()=>{e.remove();floats--},900);
+}
+function toast(html){
+  const t=document.createElement('div');t.className='toast';t.innerHTML=html;
+  const box=document.getElementById('toasts');box.appendChild(t);
+  while(box.children.length>5)box.firstChild.remove();
+  setTimeout(()=>t.remove(),4500);
+}
+
+// ---------- UI ----------
+const $=id=>document.getElementById(id);
+function buildMach(){
+  $('machList').innerHTML=MACH.map(m=>`<div class="item" id="mi-${m.id}"><div class="ic">${m.ic}</div><div class="info"><b>${m.n}</b><small>${m.d}</small><small class="pr"></small><span class="cost"></span></div><div class="cnt">0</div></div>`).join('');
+  MACH.forEach(m=>$('mi-'+m.id).onclick=()=>buyMach(m));
+  $('perkList').innerHTML=PERKS.map(p=>`<div class="item" id="pk-${p.id}"><div class="ic">${p.ic}</div><div class="info"><b>${p.n}</b><small class="pr"></small><span class="cost star"></span></div><div class="cnt">0</div></div>`).join('');
+  PERKS.forEach(p=>$('pk-'+p.id).onclick=()=>buyPerk(p));
+  $('achList').innerHTML=ACH.map((a,i)=>`<div class="ach" id="ac-${i}" title="${a.n}">${a.ic}</div>`).join('');
+}
+let upgKey='';
+function renderUpg(){
+  const av=UPG.filter(u=>!S.up[u.id]&&u.req()).sort((a,b)=>a.cost-b.cost);
+  const key=av.map(u=>u.id).join();
+  if(key!==upgKey){
+    upgKey=key;
+    $('upgList').innerHTML=av.length?av.map(u=>`<div class="item" id="up-${u.id}"><div class="ic">${u.ic}</div><div class="info"><b>${u.n}</b><small>${u.d}</small><span class="cost">⛏ ${fmt(u.cost)}</span></div></div>`).join('')
+      :'<p style="color:var(--muted);text-align:center">Keine Upgrades verfügbar. Grabe tiefer, kaufe Maschinen und klicke mehr!</p>';
+    av.forEach(u=>$('up-'+u.id).onclick=()=>buyUpg(u));
+  }
+  let any=false;av.forEach(u=>{const ok=S.ore>=u.cost;any=any||ok;$('up-'+u.id).classList.toggle('no',!ok)});
+  $('dotUpg').classList.toggle('show',any);
+}
+function refresh(){
+  $('ore').textContent=fmt(S.ore);$('ops').textContent=fmt(orePerSec());
+  $('shards').textContent=fmt(S.shards);
+  $('depth').textContent=S.depth;$('maxd').textContent=S.st.maxDepth;
+  $('sClick').textContent=fmt(clickDmg());$('sDps').textContent=fmt(dps()+perk('auto')*clickDmg());$('sRew').textContent=fmt(reward(S.depth));
+  // Maschinen
+  let shownNext=0;
+  MACH.forEach((m,i)=>{
+    const el=$('mi-'+m.id),n=S.m[m.id];
+    const visible=n>0||i===0||S.m[MACH[i-1].id]>0||S.st.oreTotal>=m.cost*0.5;
+    let k=S.buy==='max'?Math.max(1,machMaxBuy(m)):+S.buy;
+    const c=machCost(m,n,k);
+    if(!visible){shownNext++;el.style.display=shownNext>1?'none':'';el.classList.add('locked');el.querySelector('b').textContent='???';el.querySelector('.cost').textContent='⛏ '+fmt(c);return}
+    el.style.display='';el.classList.remove('locked');el.querySelector('b').textContent=m.n;
+    el.querySelector('.cost').textContent=`⛏ ${fmt(c)}${k>1?' (×'+k+')':''}`;
+    el.querySelector('.pr').textContent=`${fmt(m.dps*machMult(m.id)*dmgMult())} DPS je · gesamt ${fmt(n*m.dps*machMult(m.id)*dmgMult())}`;
+    el.querySelector('.cnt').textContent=n;
+    el.classList.toggle('no',c>S.ore);
+  });
+  // Spitzhacke
+  const pk=Math.max(1,pickAmt()),pc=pickTotal(pk);
+  $('pickLvl').textContent='Stufe '+S.pick;
+  const nb=(1+S.pick+pk)*Math.pow(2,Math.floor((S.pick+pk)/10));
+  $('pickDesc').textContent=`Basis ${fmt(clickBase())} → ${fmt(nb)}  (×2 alle 10 Stufen)`;
+  $('pickCost').textContent='⛏ '+fmt(pc)+(pk>1?' (×'+pk+')':'');
+  $('pickbtn').classList.toggle('no',pc>S.ore);
+  renderUpg();
+  // Prestige
+  const g=prestigeGain();
+  $('preGain').textContent=fmt(g);$('preMult').textContent=fmt(shardBonus());
+  $('preInfo').textContent=S.runMax<40?`Erreiche Tiefe 40, um aufzusteigen (aktuell ${S.runMax}).`:`Mehr Tiefe = mehr Sternenstaub. Nächster Sprung bei Tiefe ${nextGainDepth()}.`;
+  $('preBtn').classList.toggle('no',g<1);$('dotPre').classList.toggle('show',g>=1&&g>=S.shardsTotal*0.5);
+  PERKS.forEach(p=>{const el=$('pk-'+p.id),l=perk(p.id),mx=l>=p.max;
+    el.querySelector('.pr').textContent=p.txt(l)+(mx?' (Maximum)':' → '+p.txt(l+1));
+    el.querySelector('.cost').textContent=mx?'MAX':'✨ '+fmt(p.cost(l));
+    el.querySelector('.cnt').textContent=l;el.classList.toggle('no',mx||S.shards<p.cost(l))});
+  // Buffs
+  $('buffs').innerHTML=S.buffs.map(b=>`<span class="buff">${b.n} · ${Math.ceil((b.until-Date.now())/1000)}s</span>`).join('');
+}
+function nextGainDepth(){const g=prestigeGain();let d=Math.max(40,S.runMax);while(d<S.runMax+500){d++;const v=Math.floor(Math.pow((d-30)/10,1.6)*(1+0.15*perk('samm')));if(v>g)return d}return '?'}
+function renderStats(){
+  const rows=[['Klicks',fmt(S.st.clicks)],['Kritische Treffer',fmt(S.st.crits)],['Blöcke abgebaut',fmt(S.st.blocks)],['Bosse besiegt',fmt(S.st.bosses)],
+    ['Erz gesamt (alle Zeit)',fmt(S.st.oreTotal)],['Tiefster Punkt',S.st.maxDepth],['Glänzende Adern',S.st.veins],['Aufstiege',S.st.prestiges],
+    ['Sternenstaub gesamt',fmt(S.shardsTotal)],['Maschinen',totalMach()],['Spielzeit',fmtTime(Date.now()-S.st.start)]];
+  $('statTbl').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+}
+function fmtTime(ms){const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} h ${m} min`:`${m} min ${s%60} s`}
+function checkAch(){ACH.forEach((a,i)=>{if(!S.ach[i]&&a.c()){S.ach[i]=1;toast('🏆 Erfolg: <b>'+a.n+'</b> (+2 % Erz)')}$('ac-'+i).classList.toggle('got',!!S.ach[i])});$('achCnt').textContent=achCount()+' / '+ACH.length}
+
+// ---------- Loop ----------
+let last=performance.now(),autoAcc=0,uiAcc=0,slowAcc=0;
+function frame(t){
+  let dt=Math.min((t-last)/1000,60);last=t;brokeThisFrame=0;
+  const now=Date.now();
+  S.buffs=S.buffs.filter(b=>b.until>now);
+  dealDamage(dps()*dt,true);
+  const ac=perk('auto');
+  if(ac){autoAcc+=dt*ac;const n=Math.floor(autoAcc);if(n){autoAcc-=n;S.st.clicks+=n;dealDamage(clickDmg()*n,true)}}
+  if(!veinEl&&now>S.nextVein)spawnVein();
+  if(newBlockVisual){newBlockVisual=false;drawBlock()}
+  const max=maxHp(S.depth),frac=S.hp/max;
+  $('hpfill').style.width=(frac*100)+'%';$('hptxt').textContent=fmt(Math.ceil(S.hp))+' / '+fmt(max);
+  const cr=$('cracks').children,dmg=1-frac;
+  for(let i=0;i<cr.length;i++)cr[i].style.display=dmg>(i+.5)/cr.length?'':'none';
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.life--;
+    p.e.style.transform=`translate(${p.x}px,${p.y}px)`;p.e.style.opacity=Math.min(1,p.life/20);
+    if(p.life<=0){p.e.remove();particles.splice(i,1)}}
+  uiAcc+=dt;if(uiAcc>0.1){uiAcc=0;refresh()}
+  slowAcc+=dt;if(slowAcc>1){slowAcc=0;checkAch();if(!$('t-stat').hidden)renderStats()}
+  requestAnimationFrame(frame);
+}
+// Hintergrund-Fortschritt, falls rAF pausiert (Tab im Hintergrund)
+let bgLast=Date.now();
+setInterval(()=>{const now=Date.now();if(document.hidden){const dt=Math.min((now-bgLast)/1000,60);dealDamage(dps()*dt,false);newBlockVisual=true}bgLast=now},1000);
+
+// ---------- Speichern ----------
+const KEY='kristallTiefenSave1';
+function save(){S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){
+  let raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}
+  S=newRun();applyStartPerks();
+  if(!raw)return;
+  try{const o=JSON.parse(raw);Object.assign(S,o);S.m=Object.assign(newRun().m,o.m);S.st=Object.assign(newRun().st,o.st);
+    if(!S.hp||S.hp>maxHp(S.depth))S.hp=maxHp(S.depth);
+    const away=Math.min((Date.now()-(o.saved||Date.now()))/1000,8*3600);
+    if(away>60){const g=dpsRaw()*away/maxHp(S.depth)*baseRew(S.depth)*oreMult()*0.5;
+      if(g>0){addOre(g);setTimeout(()=>modal('Willkommen zurück!',`Deine Maschinen haben in ${fmtTime(away*1000)} <b style="color:var(--accent)">${fmt(g)} Erz</b> gesammelt.`),300)}}
+  }catch(e){console.warn(e)}
+}
+function modal(title,html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="box"><h2>${title}</h2><p>${html}</p><button class="btn">Weiter</button></div>`;m.querySelector('button').onclick=()=>m.remove();document.body.appendChild(m)}
+
+// ---------- Events ----------
+$('bw').addEventListener('pointerdown',e=>{e.preventDefault();doClick(e)});
+$('pickbtn').onclick=buyPick;
+$('preBtn').onclick=prestige;
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  ['mach','upg','pre','ach','stat'].forEach(t=>$('t-'+t).hidden=t!==b.dataset.t);
+  if(b.dataset.t==='stat')renderStats();
+});
+document.querySelectorAll('#modes .btn').forEach(b=>b.onclick=()=>{S.buy=b.dataset.m;document.querySelectorAll('#modes .btn').forEach(x=>x.classList.toggle('on',x===b));refresh()});
+$('saveBtn').onclick=()=>{save();toast('💾 Gespeichert')};
+$('expBtn').onclick=()=>{save();$('saveTxt').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('saveTxt').select();toast('📤 Code erstellt – kopieren!')};
+$('impBtn').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim()))));localStorage.setItem(KEY,JSON.stringify(o));location.reload()}catch(e){toast('❌ Ungültiger Code')}};
+$('resetBtn').onclick=()=>{if(confirm('Wirklich ALLES löschen (auch Sternenstaub & Erfolge)?')){try{localStorage.removeItem(KEY)}catch(e){}S=null;location.reload()}};
+window.addEventListener('beforeunload',()=>{if(S)save()});
+setInterval(save,10000);
+
+// ---------- Start ----------
+load();buildMach();
+document.querySelectorAll('#modes .btn').forEach(x=>x.classList.toggle('on',x.dataset.m===S.buy));
+if(S.nextVein<Date.now())scheduleVein();
+checkAch();refresh();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

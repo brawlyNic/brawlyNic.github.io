@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalcFight ⚡</title>
+<style>
+/*rgba(8,8,24,.95),11*/
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#080818;color:#e0e0ff;font-family:'Courier New',monospace;min-height:100vh;overflow-x:hidden;user-select:none}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:
+  radial-gradient(ellipse at 50% 45%,rgba(255,130,0,.13),transparent 55%),
+  radial-gradient(circle at 88% 12%,rgba(255,40,80,.22),transparent 42%),
+  radial-gradient(circle at 12% 88%,rgba(0,255,120,.18),transparent 42%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192' font-family='Courier New,monospace' font-weight='900' fill='%236666cc' fill-opacity='.13'%3E%3Ctext x='22' y='44' font-size='26'%3E+%3C/text%3E%3Ctext x='122' y='70' font-size='22'%3E%C3%97%3C/text%3E%3Ctext x='70' y='130' font-size='24'%3E%C3%B7%3C/text%3E%3Ctext x='158' y='168' font-size='20'%3E=%3C/text%3E%3Ctext x='16' y='176' font-size='20'%3E7%3C/text%3E%3Ctext x='150' y='22' font-size='16'%3E%E2%88%92%3C/text%3E%3C/svg%3E") 0 0/192px 192px,
+  linear-gradient(rgba(100,100,255,.06) 1px,transparent 1px) 0 0/32px 32px,
+  linear-gradient(90deg,rgba(100,100,255,.06) 1px,transparent 1px) 0 0/32px 32px,
+  #080818;
+  z-index:50;padding:20px;overflow-y:auto}
+.screen.hidden{display:none}
+.card{background:#111128;border:1px solid #2a2a5a;border-radius:16px;padding:32px;max-width:540px;width:100%;text-align:center;box-shadow:0 0 40px rgba(100,100,255,.12),0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.04)}
+.game-title{font-size:2.8em;font-weight:900;letter-spacing:6px;margin-bottom:6px;background:linear-gradient(135deg,#ff4444 0%,#ffaa00 50%,#ff4444 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 12px rgba(255,100,0,.4));cursor:pointer;display:inline-block}
+.subtitle{color:#7777aa;margin-bottom:20px;font-size:.9em;letter-spacing:2px}
+.input-row{display:flex;gap:10px;margin:16px 0}
+.text-input{flex:1;background:#0d0d22;border:1px solid #333366;border-radius:8px;color:#fff;font-family:inherit;font-size:1.1em;padding:10px 14px;outline:none}
+.text-input:focus{border-color:#6666cc}
+.btn{background:#1a1a4a;border:1px solid #3333aa;border-radius:8px;color:#8888ff;cursor:pointer;font-family:inherit;font-size:1em;padding:10px 20px;transition:all .15s;white-space:nowrap}
+.btn:hover{background:#22224a;border-color:#5555cc;color:#aaaaff}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:#1a3a1a;border-color:#33aa33;color:#44ff88;font-size:1.1em;padding:12px 28px}
+.btn.primary:hover{background:#1f4a1f;border-color:#44cc44}
+.btn.danger{background:#3a1a1a;border-color:#aa3333;color:#ff5555}
+.btn.danger:hover{background:#4a1f1f}
+.btn.gold{background:#2a2000;border-color:#886600;color:#ffdd00}
+.btn.gold:hover{background:#332800}
+.btn.coin{background:#1a1500;border-color:#665500;color:#ffcc00}
+.btn.coin:hover{background:#252000}
+.lb-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.9em}
+.lb-table th{color:#7777aa;text-align:left;padding:6px 10px;border-bottom:1px solid #222244;font-size:.75em;letter-spacing:2px}
+.lb-table td{padding:7px 10px;border-bottom:1px solid #111133}
+.lb-table tr:nth-child(1) td{color:#ffdd00}
+.lb-table tr:nth-child(2) td{color:#cccccc}
+.lb-table tr:nth-child(3) td{color:#cc8844}
+.rank-num{color:#555577;width:30px}
+.result-title{font-size:2.2em;font-weight:900;letter-spacing:4px;margin-bottom:10px}
+.result-win{color:#44ff88;text-shadow:0 0 20px rgba(68,255,136,.5)}
+.result-lose{color:#ff4444;text-shadow:0 0 20px rgba(255,68,68,.5)}
+.trophy-earned{font-size:2.4em;color:#ffdd00;margin:6px 0}
+.coin-earned{font-size:1.3em;color:#ffcc00;margin-bottom:8px}
+.stats-row{display:flex;justify-content:center;gap:24px;margin:16px 0;font-size:.88em;color:#9999bb}
+.stat-val{color:#fff;font-size:1.3em;display:block;font-weight:bold}
+.game-wrapper{display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px;gap:10px}
+.top-bar{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:880px;flex-wrap:wrap;gap:6px}
+.top-title{font-size:1.3em;letter-spacing:4px;color:#ff6644;font-weight:900}
+.top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.trophy-chip{background:#1a1a0a;border:1px solid #886600;border-radius:20px;padding:4px 14px;color:#ffdd00;font-size:.95em}
+.coin-chip{background:#1a1500;border:1px solid #665500;border-radius:20px;padding:4px 14px;color:#ffcc00;font-size:.95em}
+.arena{width:100%;max-width:880px;background:#0e0e25;border:1px solid #1f1f4a;border-radius:14px;padding:16px 20px}
+.combatant{display:flex;align-items:center;gap:12px;padding:5px 0}
+.c-label{width:100px;font-size:.88em;font-weight:bold;letter-spacing:1px}
+.c-label.ai{color:#ff6666}
+.c-label.pl{color:#44ff88}
+.hp-track{flex:1;height:24px;background:#0a0a1e;border-radius:12px;overflow:hidden;border:1px solid #1a1a3a;position:relative}
+.hp-fill{height:100%;border-radius:12px;transition:width .5s cubic-bezier(.4,0,.2,1);position:relative}
+.hp-fill::after{content:'';position:absolute;top:3px;left:6px;right:12px;height:5px;background:rgba(255,255,255,.18);border-radius:3px}
+.hp-fill.ai-bar{background:linear-gradient(90deg,#cc2222,#ff5555)}
+.hp-fill.pl-bar{background:linear-gradient(90deg,#00cc66,#44ff99)}
+.hp-num{width:70px;text-align:right;font-size:.82em;color:#667;font-variant-numeric:tabular-nums}
+.vs-row{display:flex;align-items:center;gap:12px;padding:8px 0}
+.vs-line{flex:1;height:1px;background:#1a1a3a}
+.vs-text{color:#333355;font-size:.75em;letter-spacing:3px}
+.ai-thinking{height:20px;display:flex;align-items:center;gap:5px;font-size:.75em;color:#555577;padding-left:112px;margin-bottom:2px}
+.ai-thinking span{animation:blink 1s infinite}
+.ai-thinking span:nth-child(2){animation-delay:.33s}
+.ai-thinking span:nth-child(3){animation-delay:.66s}
+@keyframes blink{0%,80%,100%{opacity:.15}40%{opacity:1}}
+.battle-log{margin-top:12px;min-height:75px;max-height:120px;overflow-y:auto;padding:10px 14px;background:#0a0a1e;border-radius:8px;border:1px solid #121230;font-size:.86em;line-height:1.75;color:#9999bb;scrollbar-width:thin;scrollbar-color:#1a1a3a transparent}
+.log-entry.atk{color:#ff8866}
+.log-entry.def{color:#6699ff}
+.log-entry.info{color:#778899}
+.log-entry.res{color:#ffdd88;font-weight:bold}
+.log-entry.good{color:#44ff88;font-weight:bold}
+.log-entry.bad{color:#ff5555;font-weight:bold}
+.log-entry.egg{color:#ff88ff;font-weight:bold}
+.log-entry.coin{color:#ffcc00;font-weight:bold}
+.timer-area{width:100%;max-width:880px}
+.timer-header{display:flex;justify-content:space-between;font-size:.78em;color:#445566;margin-bottom:4px}
+.timer-track{height:8px;background:#0a0a1e;border-radius:4px;overflow:hidden;border:1px solid #111132}
+.timer-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#33ff88,#ffdd00);transition:width .1s linear,background .4s}
+.timer-fill.urgent{background:linear-gradient(90deg,#ff4444,#ff8800);animation:flashbar .4s infinite alternate}
+@keyframes flashbar{from{opacity:1}to{opacity:.55}}
+.bottom-section{display:grid;grid-template-columns:1fr 265px;gap:10px;width:100%;max-width:880px}
+.move-list{background:#0e0e25;border:1px solid #1f1f4a;border-radius:14px;padding:14px;overflow-y:auto;max-height:370px;scrollbar-width:thin;scrollbar-color:#1a1a3a transparent}
+.move-list-hdr{color:#555577;font-size:.72em;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+.move-section-hdr{font-size:.72em;letter-spacing:2px;margin:10px 0 6px}
+.move-section-hdr.atk-hdr{color:#ff6644}
+.move-section-hdr.def-hdr{color:#4488ff}
+.move-section-hdr.shop-hdr{color:#ffcc00}
+.move-entry{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:6px;margin:2px 0;font-size:.8em;border:1px solid transparent;cursor:pointer;transition:background .12s}
+.move-entry.atk{border-color:#ff440020;background:#ff440009}
+.move-entry.atk:hover{background:#ff44001a}
+.move-entry.def{border-color:#4488ff20;background:#4488ff09}
+.move-entry.def:hover{background:#4488ff1a}
+.move-entry.special{border-color:#ffcc0030;background:#ffcc0009}
+.move-entry.special:hover{background:#ffcc001a}
+.move-tag{background:#0d0d22;border:1px solid #2a2a50;border-radius:4px;padding:2px 6px;color:#ffdd88;min-width:78px;text-align:center;font-weight:bold;font-size:.93em}
+.move-icon{font-size:1em}
+.move-desc{flex:1;color:#9999bb}
+.move-stat{font-weight:bold;white-space:nowrap}
+.move-stat.a{color:#ff8866}
+.move-stat.d{color:#88aaff}
+.move-stat.s{color:#ffcc00}
+.calculator{background:#0e0e25;border:1px solid #1f1f4a;border-radius:14px;padding:14px}
+.calc-display-area{background:#050510;border:1px solid #00aa4488;border-radius:8px;padding:10px 14px;margin-bottom:10px;min-height:54px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px}
+.calc-display{font-size:1.55em;color:#44ff88;word-break:break-all;text-align:right;line-height:1.2}
+.calc-hint{font-size:.7em;color:#336644;height:14px}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.c-btn{background:#141430;border:1px solid #242450;border-radius:8px;color:#ccccee;cursor:pointer;font-family:inherit;font-size:1.1em;padding:11px 6px;transition:all .1s;text-align:center}
+.c-btn:hover{background:#1e1e48;border-color:#3a3a80}
+.c-btn:active{transform:scale(.92);background:#282860}
+.c-btn.op{color:#ffaa44}
+.c-btn.eq{background:#0d2a0d;border-color:#2a7a2a;color:#44ff88;font-weight:bold}
+.c-btn.eq:hover{background:#102f10;border-color:#33aa33}
+.c-btn.cl{background:#2a0d0d;border-color:#7a2a2a;color:#ff5555;font-size:.85em}
+.c-btn.cl:hover{background:#2f1010}
+.c-btn.bk{background:#1a1a2a;border-color:#333366;color:#aaaacc;font-size:.95em}
+.c-btn.bk:hover{background:#222244}
+/* ── SHOP ── */
+.shop-tabs{display:flex;margin-bottom:14px;border-radius:8px;overflow:hidden;border:1px solid #222244}
+.shop-tab{flex:1;padding:9px;background:#0d0d22;color:#556688;cursor:pointer;font-family:inherit;font-size:.8em;letter-spacing:1px;border:none;transition:all .15s}
+.shop-tab.active{background:#1a1a4a;color:#aaaaff}
+.shop-tab:hover:not(.active){background:#111133}
+.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:340px;overflow-y:auto;padding-right:2px;scrollbar-width:thin;scrollbar-color:#1a1a3a transparent}
+.shop-item{background:#0d0d22;border:1px solid #222244;border-radius:10px;padding:11px;cursor:pointer;transition:all .15s;position:relative;text-align:left}
+.shop-item:hover:not(.owned):not(.cant-afford){border-color:#3333aa;background:#111133}
+.shop-item.owned{border-color:#336633!important;background:#0d1a0d!important;cursor:default}
+.shop-item.cant-afford{opacity:.4;cursor:not-allowed}
+.shop-item-icon{font-size:1.5em;margin-bottom:3px}
+.shop-item-name{font-weight:bold;font-size:.82em;color:#ccccee;margin-bottom:2px}
+.shop-item-stat{font-size:.74em;margin-bottom:5px}
+.shop-item-stat.a{color:#ff8866}
+.shop-item-stat.d{color:#88aaff}
+.shop-item-cost{font-size:.8em;font-weight:bold}
+.shop-item-cost.can{color:#ffcc00}
+.shop-item-cost.locked{color:#554400}
+.shop-item-cost.bought{color:#44ff88}
+.shop-badge{position:absolute;top:5px;right:7px;font-size:.68em;font-weight:bold;color:#44ff88}
+.shop-coins-hdr{color:#778899;font-size:.8em;margin-bottom:12px}
+/* ── QUESTS ── */
+.quest-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto;padding-right:2px;scrollbar-width:thin;scrollbar-color:#1a1a3a transparent}
+.quest-item{background:#0d0d22;border:1px solid #222244;border-radius:10px;padding:11px;display:flex;align-items:flex-start;gap:10px}
+.quest-item.done{border-color:#336633;background:#0a1a0a}
+.quest-body{flex:1}
+.quest-name{font-weight:bold;font-size:.85em;color:#ccccee;margin-bottom:2px}
+.quest-desc{font-size:.75em;color:#556688;margin-bottom:6px}
+.quest-bar{height:4px;background:#111133;border-radius:2px;overflow:hidden}
+.quest-bar-fill{height:100%;background:linear-gradient(90deg,#3366ff,#44ffaa);border-radius:2px;transition:width .3s}
+.quest-prog-txt{font-size:.68em;color:#446655;margin-top:3px}
+.quest-reward{color:#ffcc00;font-size:.8em;font-weight:bold;white-space:nowrap;margin-top:2px}
+.quest-icon{font-size:1.3em;flex-shrink:0;margin-top:1px}
+/* ── TOAST ── */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:#1a1a3a;border:1px solid #4444aa;border-radius:10px;padding:11px 22px;color:#aaaaff;font-size:.88em;z-index:999;transition:transform .3s cubic-bezier(.4,0,.2,1),opacity .3s;opacity:0;pointer-events:none;text-align:center;max-width:320px;white-space:pre-line}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.gold{border-color:#886600;color:#ffdd00;background:#1a1500}
+.toast.green{border-color:#336633;color:#44ff88;background:#0d1a0d}
+.toast.egg{border-color:#884488;color:#ff88ff;background:#160500}
+/* ── FLASH / SHAKE ── */
+.round-flash{position:fixed;inset:0;pointer-events:none;z-index:200;opacity:0;transition:opacity .08s}
+.round-flash.red{background:rgba(255,0,0,.14)}
+.round-flash.green{background:rgba(0,200,100,.07)}
+.round-flash.purple{background:rgba(180,0,255,.2)}
+.round-flash.on{opacity:1}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-.4deg)}40%{transform:translateX(7px) rotate(.4deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.shaking{animation:shake .4s ease}
+@keyframes tpop{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
+.tpop{animation:tpop .35s ease}
+@keyframes rainbow{0%{filter:hue-rotate(0deg) brightness(1.2)}100%{filter:hue-rotate(360deg) brightness(1.2)}}
+.rainbow-anim{animation:rainbow 1.2s linear infinite}
+/* Geheimes Statistik-Menü */
+.secret-btn{position:absolute;left:0;bottom:0;width:56px;height:56px;background:transparent;border:none;opacity:0;cursor:default;z-index:60}
+.stats-overlay{position:fixed;inset:0;background:rgba(4,4,16,.85);display:flex;align-items:center;justify-content:center;z-index:400;padding:20px}
+.stats-overlay.hidden{display:none}
+.stats-box{background:#111128;border:1px solid #2a2a5a;border-radius:16px;padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:0 0 40px rgba(100,100,255,.2)}
+.stats-box h2{color:#ff6644;letter-spacing:4px;font-size:1.2em;margin-bottom:16px}
+.stats-err{color:#ff5555;font-size:.85em;min-height:1.2em;margin-top:8px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.stats-tile{background:#0d0d22;border:1px solid #222244;border-radius:10px;padding:14px 8px}
+.stats-tile .v{font-size:1.9em;font-weight:900;color:#44ff88}
+.stats-tile .l{font-size:.72em;color:#7777aa;letter-spacing:1px;margin-top:4px}
+.stats-tile.live .v{color:#ff4466}
+.stats-note{font-size:.72em;color:#555577;line-height:1.5;margin-top:6px}
+@media(max-width:700px){
+  .bottom-section{grid-template-columns:1fr}
+  .game-title{font-size:2em}
+  .shop-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="round-flash" id="flash"></div>
+<div class="toast" id="toast"></div>
+
+<!-- ══ WELCOME ══ -->
+<div class="screen" id="sWelcome">
+  <div class="card">
+    <div class="game-title" id="mainTitle" onclick="titleClick()">CALCFIGHT</div>
+    <div class="subtitle">⚡ TASCHENRECHNER · KAMPF · RUHM ⚡</div>
+    <p style="color:#7777aa;font-size:.88em;line-height:1.7;margin-bottom:20px">
+      Gib Tastenkombinationen auf dem Taschenrechner ein, um Angriffe und Verteidigungen auszuführen.<br>
+      Bringe die KI auf 0 HP — bevor sie dich besiegt!
+    </p>
+    <div class="input-row">
+      <input type="text" class="text-input" id="nameInput" placeholder="Dein Name..." maxlength="16" />
+      <button class="btn primary" onclick="startGame()">KÄMPFEN</button>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap">
+      <button class="btn gold" onclick="showLb()">🏆 Leaderboard</button>
+      <button class="btn coin" onclick="showShop()">🛒 Shop</button>
+    </div>
+  </div>
+  <button class="secret-btn" aria-hidden="true" tabindex="-1" onclick="openStatsMenu()"></button>
+</div>
+
+<!-- ══ GEHEIMES STATISTIK-MENÜ ══ -->
+<div class="stats-overlay hidden" id="statsOverlay" onclick="if(event.target===this)closeStatsMenu()">
+  <div class="stats-box">
+    <div id="statsLogin">
+      <h2>🔒 ZUGANG</h2>
+      <div class="input-row">
+        <input type="password" class="text-input" id="statsPw" placeholder="Passwort..." />
+        <button class="btn primary" onclick="checkStatsPw()">OK</button>
+      </div>
+      <div class="stats-err" id="statsErr"></div>
+    </div>
+    <div id="statsView" style="display:none">
+      <h2>📊 STATISTIKEN</h2>
+      <div class="stats-grid">
+        <div class="stats-tile live"><div class="v" id="stLive">–</div><div class="l">🔴 GERADE LIVE</div></div>
+        <div class="stats-tile"><div class="v" id="stPlayers">–</div><div class="l">SPIELER GESAMT</div></div>
+        <div class="stats-tile"><div class="v" id="stSessions">–</div><div class="l">AUFRUFE GESAMT</div></div>
+        <div class="stats-tile"><div class="v" id="stBattles">–</div><div class="l">KÄMPFE GESAMT</div></div>
+      </div>
+      <div class="stats-note" id="stUpdated">Lade…</div>
+      <div class="stats-note">„Live" = Spieler mit offenem Spiel in den letzten ~2 Minuten. „Spieler gesamt" zählt jedes Gerät/jeden Browser einmal.</div>
+    </div>
+    <button class="btn" style="margin-top:14px" onclick="closeStatsMenu()">Schließen</button>
+  </div>
+</div>
+
+<!-- ══ LEADERBOARD ══ -->
+<div class="screen hidden" id="sLb">
+  <div class="card" style="max-width:460px">
+    <div style="font-size:1.5em;font-weight:900;color:#ffdd00;letter-spacing:3px;margin-bottom:4px">🏆 LEADERBOARD</div>
+    <div style="color:#556;font-size:.78em;letter-spacing:2px;margin-bottom:16px">TOP KÄMPFER</div>
+    <table class="lb-table">
+      <thead><tr><th class="rank-num">#</th><th>NAME</th><th style="text-align:right">TROPHÄEN</th><th style="text-align:right">SIEGE</th></tr></thead>
+      <tbody id="lbBody"></tbody>
+    </table>
+    <button class="btn" onclick="hideLb()" style="margin-top:8px">← ZURÜCK</button>
+  </div>
+</div>
+
+<!-- ══ SHOP ══ -->
+<div class="screen hidden" id="sShop">
+  <div class="card" style="max-width:540px">
+    <div style="font-size:1.5em;font-weight:900;color:#ffcc00;letter-spacing:3px;margin-bottom:4px">🛒 SHOP</div>
+    <div class="shop-coins-hdr">Deine Münzen: <span class="coin-disp" style="color:#ffcc00;font-weight:bold">0</span> 🪙</div>
+    <div class="shop-tabs">
+      <button class="shop-tab active" id="tabShop" onclick="switchShopTab('shop')">🗡️ ATTACKEN &amp; SCHILDE</button>
+      <button class="shop-tab" id="tabQuests" onclick="switchShopTab('quests')">📋 QUESTS</button>
+    </div>
+    <div id="shopPanel"><div class="shop-grid" id="shopGrid"></div></div>
+    <div id="questsPanel" style="display:none"><div class="quest-list" id="questList"></div></div>
+    <button class="btn" onclick="hideShop()" style="margin-top:14px">← ZURÜCK</button>
+  </div>
+</div>
+
+<!-- ══ BATTLE END ══ -->
+<div class="screen hidden" id="sBattleEnd">
+  <div class="card">
+    <div class="result-title" id="rTitle">SIEG!</div>
+    <div id="rMsg" style="color:#9999bb;font-size:.88em;line-height:1.7;margin-bottom:10px"></div>
+    <div class="trophy-earned" id="rTrophies">+50 🏆</div>
+    <div class="coin-earned" id="rCoins">+30 🪙</div>
+    <div class="stats-row">
+      <div><span class="stat-val" id="rDealt">0</span>Schaden gemacht</div>
+      <div><span class="stat-val" id="rTaken">0</span>Schaden erhalten</div>
+      <div><span class="stat-val" id="rRounds">0</span>Runden</div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">
+      <button class="btn primary" onclick="playAgain()">NOCHMAL</button>
+      <button class="btn coin" onclick="showShop()">🛒 Shop</button>
+      <button class="btn" onclick="goMenu()">MENÜ</button>
+      <button class="btn gold" onclick="showLb()">🏆 Leaderboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MAIN GAME ══ -->
+<div class="game-wrapper" id="sGame" style="display:none">
+
+  <div class="top-bar">
+    <div class="top-title">CALCFIGHT</div>
+    <div class="top-right">
+      <div class="trophy-chip" id="trophyChip">🏆 <span id="trophyDisp">0</span></div>
+      <div class="coin-chip">🪙 <span class="coin-disp">0</span></div>
+      <button class="btn gold" onclick="showLb()" style="font-size:.8em;padding:5px 12px">Leaderboard</button>
+      <button class="btn danger" onclick="goMenu()" style="font-size:.8em;padding:5px 12px">Menü</button>
+    </div>
+  </div>
+
+  <div class="arena" id="arena">
+    <div class="combatant">
+      <div class="c-label ai" id="aiLabel">OMEGA-7</div>
+      <div class="hp-track"><div class="hp-fill ai-bar" id="aiBar" style="width:100%"></div></div>
+      <div class="hp-num" id="aiHpNum">100 / 100</div>
+    </div>
+    <div class="ai-thinking" id="aiThink"><span>•</span><span>•</span><span>•</span><span style="margin-left:4px">KI überlegt</span></div>
+    <div class="vs-row"><div class="vs-line"></div><div class="vs-text">VS</div><div class="vs-line"></div></div>
+    <div class="combatant">
+      <div class="c-label pl" id="plLabel">SPIELER</div>
+      <div class="hp-track"><div class="hp-fill pl-bar" id="plBar" style="width:100%"></div></div>
+      <div class="hp-num" id="plHpNum">200 / 200</div>
+    </div>
+    <div class="battle-log" id="log"></div>
+  </div>
+
+  <div class="timer-area">
+    <div class="timer-header"><span>EINGABE</span><span id="timerSec">10s</span></div>
+    <div class="timer-track"><div class="timer-fill" id="timerFill" style="width:100%"></div></div>
+  </div>
+
+  <div class="bottom-section">
+    <div class="move-list">
+      <div class="move-list-hdr">Kampfkombinationen — klick zum Einfügen</div>
+      <div id="moveListEl"></div>
+    </div>
+    <div class="calculator">
+      <div class="calc-display-area">
+        <div class="calc-display" id="cDisp">_</div>
+        <div class="calc-hint" id="cHint"></div>
+      </div>
+      <div class="calc-grid">
+        <button class="c-btn cl" onclick="cClear()">C</button>
+        <button class="c-btn op" onclick="cIn('/')">÷</button>
+        <button class="c-btn op" onclick="cIn('*')">×</button>
+        <button class="c-btn bk" onclick="cBack()">⌫</button>
+        <button class="c-btn" onclick="cIn('7')">7</button>
+        <button class="c-btn" onclick="cIn('8')">8</button>
+        <button class="c-btn" onclick="cIn('9')">9</button>
+        <button class="c-btn op" onclick="cIn('-')">−</button>
+        <button class="c-btn" onclick="cIn('4')">4</button>
+        <button class="c-btn" onclick="cIn('5')">5</button>
+        <button class="c-btn" onclick="cIn('6')">6</button>
+        <button class="c-btn op" onclick="cIn('+')">+</button>
+        <button class="c-btn" onclick="cIn('1')">1</button>
+        <button class="c-btn" onclick="cIn('2')">2</button>
+        <button class="c-btn" onclick="cIn('3')">3</button>
+        <button class="c-btn eq" onclick="cEq()" style="grid-row:span 2">=</button>
+        <button class="c-btn" onclick="cIn('0')" style="grid-column:span 2">0</button>
+        <button class="c-btn op" onclick="cIn('.')">.</button>
+        <button class="c-btn" onclick="cIn('woody')" style="grid-column:span 2">woody</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// ATTACK / DEFENSE DEFINITIONS
+// ═══════════════════════════════════════════════════════════════
+const ATTACK_DEFS = [
+  {name:'Funken-Schlag',    dmg:12,  icon:'⚡',  tier:1},
+  {name:'Quad-Knall',       dmg:20,  icon:'💥',  tier:1},
+  {name:'Differenz-Hieb',   dmg:15,  icon:'🗡️', tier:1},
+  {name:'Divisions-Stoß',   dmg:18,  icon:'🔱',  tier:1},
+  {name:'Doppel-Wucht',     dmg:25,  icon:'🔥',  tier:1},
+  {name:'Dezimal-Blitz',    dmg:30,  icon:'⚡',  tier:2},
+  {name:'Hexa-Donner',      dmg:32,  icon:'🌩️', tier:2},
+  {name:'Doppel-Acht',      dmg:28,  icon:'♾️',  tier:2},
+  {name:'Quadrat-Bombe',    dmg:38,  icon:'💣',  tier:2},
+  {name:'Triforce-Sturm',   dmg:48,  icon:'🌟',  tier:3},
+  {name:'MEGA-QUAD',        dmg:58,  icon:'☄️',  tier:3},
+  {name:'Krater-Blitz',     dmg:68,  icon:'🌋',  tier:3},
+  {name:'Der wilde Papa',   dmg:100, icon:'🚽',  tier:4},
+  {name:'Der wilde Woody',  dmg:130, icon:'👑',  tier:4},
+  {name:'Omega-Nova',       dmg:115, icon:'💫',  tier:4},
+  {name:'Götterschlag',     dmg:200, icon:'🌌',  tier:5},
+  {name:'Weltenzerstörer',  dmg:175, icon:'💀',  tier:5},
+  {name:'Kosmischer Zorn',  dmg:160, icon:'🔮',  tier:5},
+];
+
+const DEFENSE_DEFS = [
+  {name:'Null-Schild',      block:.50, icon:'🛡️'},
+  {name:'Leere Hülle',      block:.75, icon:'💎'},
+  {name:'Einheits-Wand',    block:.60, icon:'🔷'},
+  {name:'Totalauslöschung', block:1.00,icon:'✨'},
+];
+
+// ═══════════════════════════════════════════════════════════════
+// SHOP ITEMS
+// ═══════════════════════════════════════════════════════════════
+const SHOP_ITEMS = [
+  {id:'s1',  name:'Blitz-Klinge',       t:'a', dmg:35,   icon:'⚡', cost:60,   desc:'Schneller Lichtangriff'},
+  {id:'s2',  name:'Turbo-Schlag',       t:'a', dmg:50,   icon:'🚀', cost:120,  desc:'Überschallhieb'},
+  {id:'s3',  name:'Plasma-Welle',       t:'a', dmg:65,   icon:'🌊', cost:200,  desc:'Blaue Energiewelle'},
+  {id:'s4',  name:'Dunkler Puls',       t:'a', dmg:80,   icon:'🌑', cost:350,  desc:'Dunkler Pulsangriff'},
+  {id:'s5',  name:'Quantenbrecher',     t:'a', dmg:100,  icon:'⚛️', cost:500,  desc:'Quantenmechanischer Zerstörer'},
+  {id:'s6',  name:'Chronos-Klinge',     t:'a', dmg:130,  icon:'⌛', cost:750,  desc:'Zeitverzerrungsklinge'},
+  {id:'s7',  name:'Götterblitz',        t:'a', dmg:170,  icon:'🌟', cost:1200, desc:'Blitz vom Olymp'},
+  {id:'s8',  name:'Zeit-Schild',        t:'d', block:.80, icon:'🕰️',cost:180,  desc:'Verlangsamt eingehenden Schaden'},
+  {id:'s9',  name:'Omega-Schild',       t:'d', block:.95, icon:'🔰',cost:450,  desc:'Fast unzerstörbare Barriere'},
+  {id:'s10', name:'Absoluter Nullpunkt',t:'d', block:.50, icon:'❄️',cost:80,   desc:'Gefrierende Schutzaura'},
+];
+
+// ═══════════════════════════════════════════════════════════════
+// QUESTS
+// ═══════════════════════════════════════════════════════════════
+const QUESTS = [
+  {id:'q1', name:'Erster Schritt',    desc:'Gewinne deinen ersten Kampf',   type:'wins',    goal:1,  reward:50,  repeatable:false},
+  {id:'q2', name:'Kämpfer',           desc:'Gewinne 5 Kämpfe insgesamt',    type:'wins',    goal:5,  reward:100, repeatable:false},
+  {id:'q3', name:'Veteran',           desc:'Gewinne 20 Kämpfe insgesamt',   type:'wins',    goal:20, reward:300, repeatable:false},
+  {id:'q4', name:'Perfektionist 🔄',  desc:'Gewinne ohne Schaden zu nehmen',type:'perfect', goal:1,  reward:75,  repeatable:true},
+  {id:'q5', name:'Überlebenskünstler 🔄',desc:'Gewinne mit unter 25 HP',    type:'lowHp',   goal:1,  reward:80,  repeatable:true},
+  {id:'q6', name:'Seriensieger 🔄',   desc:'Gewinne 3 Kämpfe in Folge',     type:'streak',  goal:3,  reward:90,  repeatable:true},
+];
+
+const COMBO_POOLS = {
+  easy:   ['1+1','2+2','3+3','4+4','5+5','6+6','2*2','3*3','4-1','5-2','6/2','8/4','9-3','7-4','0+5','1+3'],
+  medium: ['7*7','9*9','6*6','5*5','4*4','100/10','50/5','3+4+5','1+2+3','8+8','4*5','3*6','9-4-3','5+4+3','2*8','6*4'],
+  hard:   ['9*9+1','7*7+1','5*5*2','100/5','3*4*2','2+3+4+5','1+2+3+4','15/3+2','8*8-4','6*7-2','4*4+9','9*8-2'],
+  expert: ['1+2+3+4+5','1+23*8','9*9+9','5*5*5','100/4','3*3*3+3','7*8-6','99/9+8','4*4*4-6','8*9+8','6*6*6-6','woody'],
+};
+const DEF_COMBO_POOL = ['0+0','1-1','2/2','0*5','3-3','4/4','5*0','6-6','7/7','0*9','8-8','9*0','2-2','0*0'];
+
+const TIER_CONFIG = [
+  {min:0,    aiHp:120, combo:['easy'],          atkTiers:[1],   aiDefChance:0.20, label:'ROOKIE',  aiNames:['ALPHA-1','BASIC-9','ROOKIE-7','STARTER']},
+  {min:100,  aiHp:200, combo:['easy','medium'],  atkTiers:[1,2], aiDefChance:0.28, label:'FIGHTER', aiNames:['NEXUS','CIPHER','VECTOR','PULSE']},
+  {min:300,  aiHp:300, combo:['medium','hard'],  atkTiers:[2,3], aiDefChance:0.35, label:'ELITE',   aiNames:['MATRIX','OMEGA-7','BINARY','SIGMA']},
+  {min:600,  aiHp:450, combo:['hard','expert'],  atkTiers:[3,4], aiDefChance:0.42, label:'MASTER',  aiNames:['NEMESIS','APEX','TITAN','KRAKEN']},
+  {min:1000, aiHp:700, combo:['expert'],         atkTiers:[4,5], aiDefChance:0.50, label:'LEGEND',  aiNames:['OMEGA-∞','ULTIMA','GÖTTERFÜRST','ETERNAL','Woody']},
+];
+
+const PLAYER_HP = 200;
+const ROUND_SEC = 10;
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let G = {
+  pName:'', pHp:PLAYER_HP, aiHp:0, aiMaxHp:0, aiName:'',
+  trophies:0, wins:0, streak:0, coins:0, ownedAttacks:[],
+  bDealt:0, bTaken:0, bRounds:0, perfect:true,
+  input:'', timerIv:null, timerLeft:ROUND_SEC,
+  roundActive:false, aiDefChance:.28,
+  currentMoves:{},
+  lossesSinceWin:0,
+};
+
+// Easter egg session state
+let titleClicks = 0, titleTimer = null;
+const eggFound = new Set();
+
+// ═══════════════════════════════════════════════════════════════
+// COINS & PLAYER DATA
+// ═══════════════════════════════════════════════════════════════
+function addCoins(n){
+  G.coins = (G.coins||0) + n;
+  updateCoinDisplays();
+  _saveExtras();
+}
+
+function updateCoinDisplays(){
+  document.querySelectorAll('.coin-disp').forEach(el => el.textContent = G.coins||0);
+}
+
+function _saveExtras(){
+  if(!G.pName) return;
+  let lb = lbLoad();
+  let e = lb.find(x => x.name === G.pName);
+  if(!e){ e={name:G.pName,trophies:0,wins:0,coins:0,owned:[]}; lb.push(e); }
+  e.coins = G.coins||0;
+  e.owned = G.ownedAttacks||[];
+  lbSave(lb.sort((a,b)=>b.trophies-a.trophies));
+}
+
+function loadPlayerExtras(name){
+  const lb = lbLoad();
+  const e = lb.find(x => x.name === name);
+  if(e){ G.coins = e.coins||0; G.ownedAttacks = e.owned||[]; }
+  else { G.coins = 0; G.ownedAttacks = []; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// QUEST STATE
+// ═══════════════════════════════════════════════════════════════
+function loadQS(){ try{ return JSON.parse(localStorage.getItem('cf_qs_'+G.pName)||'{}') }catch{return{}} }
+function saveQS(qs){ localStorage.setItem('cf_qs_'+G.pName, JSON.stringify(qs)) }
+
+function checkQuestsAfterBattle(won){
+  if(!G.pName) return;
+  const qs = loadQS();
+  const completed = [];
+  let totalCoins = 0;
+
+  for(const q of QUESTS){
+    const done = qs[q.id]||0;
+    if(!q.repeatable && done>0) continue;
+
+    let achieved = false;
+    if(q.type==='wins'   && won && G.wins===q.goal && done===0) achieved=true;
+    if(q.type==='perfect'&& won && G.perfect)                   achieved=true;
+    if(q.type==='lowHp'  && won && G.pHp>0 && G.pHp<25)        achieved=true;
+    if(q.type==='streak' && won && G.streak>0 && G.streak%q.goal===0) achieved=true;
+
+    if(achieved){
+      qs[q.id] = done+1;
+      totalCoins += q.reward;
+      completed.push(q);
+    }
+  }
+
+  if(totalCoins>0){
+    saveQS(qs);
+    addCoins(totalCoins);
+    completed.forEach((q,i)=>{
+      setTimeout(()=> showToast('✅ Quest: '+q.name+'\n+'+q.reward+' 🪙','green'), 600+i*1200);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════
+let _toastTimer = null;
+function showToast(msg, type=''){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast'+(type?' '+type:'');  // 'toast egg'
+  void t.offsetWidth;
+  t.classList.add('show');
+  if(_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(()=>{ t.classList.remove('show') }, 2800);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TIER + ROUND COMBO GENERATOR
+// ═══════════════════════════════════════════════════════════════
+function getTier(){
+  for(let i=TIER_CONFIG.length-1;i>=0;i--)
+    if(G.trophies>=TIER_CONFIG[i].min) return TIER_CONFIG[i];
+  return TIER_CONFIG[0];
+}
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function generateRoundMoves(){
+  const tier = getTier();
+  let combos=[];
+  for(const pool of tier.combo) combos.push(...COMBO_POOLS[pool]);
+  combos = shuffle([...new Set(combos)]);
+
+  // Base attacks for tier
+  const baseAtks = ATTACK_DEFS.filter(a=>tier.atkTiers.includes(a.tier));
+
+  // Owned shop attacks
+  const shopAtks = SHOP_ITEMS.filter(i=>i.t==='a'&&G.ownedAttacks.includes(i.id))
+    .map(i=>({name:i.name, dmg:i.dmg, icon:i.icon, tier:99, isShop:true}));
+
+  // Easter egg name-based attacks (always available for those players)
+  const eeAtks = [];
+  if(G.ownedAttacks.includes('ee_papa'))  eeAtks.push({name:'Der wilde Papa', dmg:100,icon:'🚽',tier:99,isShop:true});
+  if(G.ownedAttacks.includes('ee_woody')) eeAtks.push({name:'Der wilde Woody',dmg:130,icon:'👑',tier:99,isShop:true});
+
+  const allAtks = shuffle([...baseAtks,...eeAtks,...shopAtks]);
+  const selectedAtks = allAtks.slice(0, Math.min(9, allAtks.length));
+
+  const moves = {};
+  let ci=0;
+  for(const atk of selectedAtks){
+    if(ci>=combos.length) break;
+    moves[combos[ci]+'='] = {name:atk.name, t:'a', dmg:atk.dmg, icon:atk.icon, isShop:!!atk.isShop};
+    ci++;
+  }
+
+  // Base defenses
+  const defCombos = shuffle([...DEF_COMBO_POOL]);
+  let di=0;
+  for(let i=0;i<DEFENSE_DEFS.length&&di<defCombos.length;i++,di++){
+    moves[defCombos[di]+'='] = {name:DEFENSE_DEFS[i].name, t:'d', block:DEFENSE_DEFS[i].block, icon:DEFENSE_DEFS[i].icon};
+  }
+
+  // Owned shop defenses
+  const shopDefs = SHOP_ITEMS.filter(i=>i.t==='d'&&G.ownedAttacks.includes(i.id));
+  for(const sd of shopDefs){
+    if(di>=defCombos.length) break;
+    moves[defCombos[di]+'='] = {name:sd.name, t:'d', block:sd.block, icon:sd.icon, isShop:true};
+    di++;
+  }
+
+  return moves;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LEADERBOARD
+// ═══════════════════════════════════════════════════════════════
+function lbLoad(){ try{return JSON.parse(localStorage.getItem('cf_lb')||'[]')}catch{return[]} }
+function lbSave(lb){ localStorage.setItem('cf_lb',JSON.stringify(lb)) }
+function lbUpdate(name,earned){
+  let lb=lbLoad();
+  let e=lb.find(x=>x.name===name);
+  if(e){ e.trophies+=earned; e.wins++; }
+  else lb.push({name,trophies:earned,wins:1,coins:G.coins||0,owned:G.ownedAttacks||[]});
+  if(e){ e.coins=G.coins||0; e.owned=G.ownedAttacks||[]; }
+  lb.sort((a,b)=>b.trophies-a.trophies);
+  lbSave(lb.slice(0,20));
+}
+function lbRender(){
+  const lb=lbLoad();
+  const medals=['🥇','🥈','🥉'];
+  document.getElementById('lbBody').innerHTML = lb.length===0
+    ?'<tr><td colspan="4" style="color:#444466;text-align:center;padding:20px">Noch keine Einträge</td></tr>'
+    :lb.slice(0,25).map((e,i)=>`<tr>
+      <td class="rank-num">${medals[i]||i+1}</td>
+      <td>${esc(e.name)}</td>
+      <td style="text-align:right">🏆 ${e.trophies}</td>
+      <td style="text-align:right">${e.wins||0}</td>
+    </tr>`).join('');
+}
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+// ═══════════════════════════════════════════════════════════════
+// SCREEN MANAGEMENT
+// ═══════════════════════════════════════════════════════════════
+let _prevScreen = 'sWelcome';
+function showScreen(id){
+  ['sWelcome','sLb','sBattleEnd','sShop'].forEach(s=>document.getElementById(s).classList.add('hidden'));
+  document.getElementById('sGame').style.display='none';
+  if(id==='sGame') document.getElementById('sGame').style.display='flex';
+  else document.getElementById(id).classList.remove('hidden');
+}
+function showLb(){
+  _prevScreen = document.getElementById('sGame').style.display!=='none'?'sGame':
+                !document.getElementById('sBattleEnd').classList.contains('hidden')?'sBattleEnd':'sWelcome';
+  lbRender(); showScreen('sLb');
+}
+function hideLb(){ showScreen(_prevScreen) }
+function goMenu(){ clearTimer(); showScreen('sWelcome') }
+
+// ═══════════════════════════════════════════════════════════════
+// SHOP SCREEN
+// ═══════════════════════════════════════════════════════════════
+let _prevShopScreen = 'sWelcome';
+function showShop(){
+  const nameVal = G.pName || document.getElementById('nameInput').value.trim();
+  if(!nameVal){ showToast('Bitte erst deinen Namen eingeben!'); return; }
+  if(!G.pName) G.pName = nameVal;
+  loadPlayerExtras(G.pName);
+  _prevShopScreen = !document.getElementById('sBattleEnd').classList.contains('hidden')?'sBattleEnd':'sWelcome';
+  updateCoinDisplays();
+  renderShop();
+  renderQuests();
+  showScreen('sShop');
+}
+function hideShop(){ showScreen(_prevShopScreen) }
+
+function switchShopTab(tab){
+  document.getElementById('tabShop').classList.toggle('active', tab==='shop');
+  document.getElementById('tabQuests').classList.toggle('active', tab==='quests');
+  document.getElementById('shopPanel').style.display = tab==='shop'?'':'none';
+  document.getElementById('questsPanel').style.display = tab==='quests'?'':'none';
+}
+
+function renderShop(){
+  const grid = document.getElementById('shopGrid');
+  if(!grid) return;
+  let h='';
+  for(const item of SHOP_ITEMS){
+    const owned = G.ownedAttacks.includes(item.id);
+    const canAfford = G.coins>=item.cost;
+    let cls='shop-item';
+    if(owned) cls+=' owned';
+    else if(!canAfford) cls+=' cant-afford';
+    const statTxt = item.t==='a' ? `⚔️ ${item.dmg} Schaden` : `🛡️ ${Math.round(item.block*100)}% Block`;
+    const statCls = item.t==='a'?'a':'d';
+    const costEl = owned
+      ? `<div class="shop-item-cost bought">✅ Gekauft</div>`
+      : canAfford
+        ? `<div class="shop-item-cost can">${item.cost} 🪙 kaufen</div>`
+        : `<div class="shop-item-cost locked">🔒 ${item.cost} 🪙</div>`;
+    h+=`<div class="${cls}" onclick="${owned?'':'buyAttack(\''+item.id+'\')'}" title="${item.desc}">
+      ${owned?'<div class="shop-badge">✅</div>':''}
+      <div class="shop-item-icon">${item.icon}</div>
+      <div class="shop-item-name">${item.name}</div>
+      <div class="shop-item-stat ${statCls}">${statTxt}</div>
+      ${costEl}
+    </div>`;
+  }
+  grid.innerHTML = h;
+}
+
+function buyAttack(id){
+  const item = SHOP_ITEMS.find(i=>i.id===id);
+  if(!item||G.ownedAttacks.includes(id)) return;
+  if(G.coins<item.cost){ showToast('Zu wenig Münzen! 🪙'); beep(200,.08,.1); return; }
+  G.coins -= item.cost;
+  G.ownedAttacks.push(id);
+  _saveExtras();
+  updateCoinDisplays();
+  renderShop();
+  showToast('✅ '+item.name+' gekauft!','green');
+  beep(880,.1,.2);
+}
+
+function renderQuests(){
+  const list = document.getElementById('questList');
+  if(!list) return;
+  const qs = loadQS();
+  let h='';
+  for(const q of QUESTS){
+    const completions = qs[q.id]||0;
+    const isDone = !q.repeatable && completions>0;
+    let progress=0;
+    if(q.type==='wins')   progress=Math.min(G.wins||0, q.goal);
+    else if(q.type==='streak') progress=Math.min(G.streak||0, q.goal);
+    else progress = completions>0 ? q.goal : 0;
+    const pct = Math.min(100,(progress/q.goal)*100);
+    const progTxt = (q.type==='perfect'||q.type==='lowHp')
+      ? (completions>0?`${completions}× abgeschlossen`:'Noch nicht erfüllt')
+      : `${progress} / ${q.goal}`;
+    const icon = isDone?'✅': completions>0&&q.repeatable?`×${completions}`:'⏳';
+    h+=`<div class="quest-item${isDone?' done':''}">
+      <div class="quest-icon">${icon}</div>
+      <div class="quest-body">
+        <div class="quest-name">${q.name}</div>
+        <div class="quest-desc">${q.desc}</div>
+        <div class="quest-bar"><div class="quest-bar-fill" style="width:${pct}%"></div></div>
+        <div class="quest-prog-txt">${progTxt}</div>
+      </div>
+      <div class="quest-reward">+${q.reward} 🪙</div>
+    </div>`;
+  }
+  list.innerHTML = h;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GAME START / BATTLE
+// ═══════════════════════════════════════════════════════════════
+function startGame(){
+  let n = document.getElementById('nameInput').value.trim()||'Kämpfer';
+  G.pName = n;
+  const lb=lbLoad(), me=lb.find(x=>x.name===n);
+  G.trophies = me?me.trophies:0;
+  G.wins = me?me.wins||0:0;
+  loadPlayerExtras(n);
+  G.streak = 0;
+  G.lossesSinceWin = 0;
+
+  // Easter egg: name-based free attacks
+  if(n.toLowerCase()==='papa' && !G.ownedAttacks.includes('ee_papa')){
+    G.ownedAttacks.push('ee_papa');
+    _saveExtras();
+    setTimeout(()=>showToast('👨 Papa kämpft!\nDer wilde Papa gehört dir!','egg'),800);
+  }
+  if(n.toLowerCase()==='woody' && !G.ownedAttacks.includes('ee_woody')){
+    G.ownedAttacks.push('ee_woody');
+    _saveExtras();
+    setTimeout(()=>showToast('👑 Woody ist bereit!\nDer wilde Woody gehört dir!','egg'),800);
+  }
+
+  updateCoinDisplays();
+  newBattle();
+  showScreen('sGame');
+}
+
+function newBattle(){
+  statsHit('battles');
+  const tier = getTier();
+  G.pHp=PLAYER_HP; G.aiHp=tier.aiHp; G.aiMaxHp=tier.aiHp;
+  G.bDealt=0; G.bTaken=0; G.bRounds=0; G.perfect=true;
+  G.aiName = tier.aiNames[Math.floor(Math.random()*tier.aiNames.length)];
+  G.aiDefChance = tier.aiDefChance + Math.random()*.1 - .05;
+
+  document.getElementById('aiLabel').textContent = `${G.aiName} [${tier.label}]`;
+  document.getElementById('plLabel').textContent = G.pName.toUpperCase().slice(0,10);
+  document.getElementById('trophyDisp').textContent = G.trophies;
+  updateCoinDisplays();
+  updateBars();
+  log('clear');
+  log('info',`⚔️  Kampf: ${G.pName} vs ${G.aiName} (${tier.label})`);
+  log('info',`🔥 Gegner HP: ${tier.aiHp} — Kombinationen ändern sich jede Runde!`);
+  startRound();
+}
+
+function playAgain(){ showScreen('sGame'); newBattle() }
+
+// ═══════════════════════════════════════════════════════════════
+// ROUND
+// ═══════════════════════════════════════════════════════════════
+function startRound(){
+  G.currentMoves = generateRoundMoves();
+  renderMoves();
+  G.input='';
+  updateDisplay();
+  G.roundActive=true;
+  document.getElementById('aiThink').style.display='flex';
+  startTimer();
+}
+
+function startTimer(){
+  clearTimer();
+  G.timerLeft=ROUND_SEC;
+  updateTimer();
+  G.timerIv=setInterval(()=>{
+    G.timerLeft-=.1;
+    if(G.timerLeft<=0){G.timerLeft=0;updateTimer();clearTimer();if(G.roundActive)resolveRound('')}
+    else updateTimer();
+  },100);
+}
+
+function clearTimer(){ if(G.timerIv){clearInterval(G.timerIv);G.timerIv=null} }
+
+function updateTimer(){
+  const pct=(G.timerLeft/ROUND_SEC)*100;
+  const f=document.getElementById('timerFill');
+  f.style.width=pct+'%';
+  document.getElementById('timerSec').textContent=Math.ceil(G.timerLeft)+'s';
+  G.timerLeft<=2?f.classList.add('urgent'):f.classList.remove('urgent');
+}
+
+function resolveRound(pInput){
+  if(!G.roundActive) return;
+  G.roundActive=false;
+  clearTimer();
+  document.getElementById('aiThink').style.display='none';
+  G.bRounds++;
+
+  const pm = G.currentMoves[pInput]||null;
+  const am = pickAi();
+
+  // Check easter eggs for calc inputs
+  if(!pm && pInput.endsWith('=') && pInput.length>1){
+    checkEasterEgg(pInput.slice(0,-1));
+  }
+
+  log('clear');
+
+  if(!pm){
+    log('info', pInput===''?'⏱️  Zeit abgelaufen! Kein Angriff.':'❓  Ungültige Kombination — Runde verschwendet.');
+  } else if(pm.t==='a'){
+    log('atk',`${pm.icon} Du: ${pm.name} (${pm.dmg} Schaden)`);
+  } else {
+    log('def',`${pm.icon} Du: ${pm.name} (${Math.round(pm.block*100)}% Block)`);
+  }
+
+  if(am.t==='a'){
+    log('atk',`${am.icon} ${G.aiName}: ${am.name} (${am.dmg} Schaden)`);
+  } else {
+    log('def',`${am.icon} ${G.aiName}: ${am.name} (${Math.round(am.block*100)}% Block)`);
+  }
+
+  let pDmg=0, aDmg=0;
+
+  if(am.t==='a'){
+    pDmg=am.dmg;
+    if(pm&&pm.t==='d'){
+      pDmg=Math.floor(pDmg*(1-pm.block));
+      if(pDmg===0) log('def','✅ Angriff vollständig geblockt!');
+      else log('def',`🔷 Teilblockt! Nur ${pDmg} Schaden erhalten.`);
+    }
+  }
+
+  if(pm&&pm.t==='a'){
+    aDmg=pm.dmg;
+    if(am.t==='d'){
+      aDmg=Math.floor(aDmg*(1-am.block));
+      if(aDmg===0) log('def',`🔴 ${G.aiName} vollständig geblockt!`);
+      else log('def',`🔸 ${G.aiName} teilblockt. Nur ${aDmg} Schaden.`);
+    }
+  }
+
+  if(pDmg>0){G.pHp=Math.max(0,G.pHp-pDmg);G.bTaken+=pDmg;G.perfect=false;flash('red');shakeArena()}
+  if(aDmg>0){G.aiHp=Math.max(0,G.aiHp-aDmg);G.bDealt+=aDmg;flash('green')}
+
+  if(pm&&pm.t==='a') G.aiDefChance=Math.min(.55,G.aiDefChance+.04);
+  else if(pm&&pm.t==='d') G.aiDefChance=Math.max(.08,G.aiDefChance-.05);
+
+  updateBars();
+
+  if(aDmg>0&&pDmg>0) log('res',`📊 Du: −${pDmg} HP | ${G.aiName}: −${aDmg} HP`);
+  else if(aDmg>0)     log('good',`⚔️  ${G.aiName} verliert ${aDmg} HP! (${G.aiHp} verbleiben)`);
+  else if(pDmg>0)     log('bad',`💢 Du verlierst ${pDmg} HP! (${G.pHp} verbleiben)`);
+  else                log('res','🔄 Patt! Kein Schaden diese Runde.');
+
+  if(G.pHp<=0||G.aiHp<=0) setTimeout(endBattle,1600);
+  else setTimeout(startRound,1900);
+}
+
+function pickAi(){
+  const moves=G.currentMoves;
+  const atks=Object.keys(moves).filter(k=>moves[k].t==='a');
+  const defs=Object.keys(moves).filter(k=>moves[k].t==='d');
+  if(atks.length===0) return defs.length>0?moves[defs[0]]:{name:'Warten',t:'d',block:0,icon:'😴'};
+  if(defs.length>0&&Math.random()<G.aiDefChance)
+    return moves[defs[Math.floor(Math.random()*defs.length)]];
+  const weighted=atks.map(k=>({k,w:G.aiHp<G.aiMaxHp*.3&&moves[k].dmg>=40?3:1}));
+  const total=weighted.reduce((s,x)=>s+x.w,0);
+  let r=Math.random()*total;
+  for(const {k,w} of weighted){r-=w;if(r<=0)return moves[k]}
+  return moves[atks[0]];
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BATTLE END
+// ═══════════════════════════════════════════════════════════════
+function endBattle(){
+  const won = G.pHp>0;
+  let earned=0, earnedCoins=0;
+
+  if(won){
+    earned = 50+Math.floor((G.pHp/PLAYER_HP)*30);
+    earnedCoins = 30;
+    if(G.perfect){ earned+=50; earnedCoins+=20; }
+    G.streak++;
+    if(G.streak>=3)  { earned=Math.floor(earned*1.5); earnedCoins+=15; }
+    if(G.streak>=8)  { earned=Math.floor(earned*5);   earnedCoins+=30; }
+    if(G.streak>=20) { earned=Math.floor(earned*1000);earnedCoins+=100; }
+    G.wins++;
+    G.lossesSinceWin=0;
+    lbUpdate(G.pName,earned);
+  } else {
+    earned=5; earnedCoins=5;
+    G.streak=0;
+    G.lossesSinceWin=(G.lossesSinceWin||0)+1;
+    lbUpdate(G.pName,0);
+  }
+
+  G.trophies+=earned;
+  addCoins(earnedCoins);
+
+  document.getElementById('trophyDisp').textContent=G.trophies;
+  document.getElementById('trophyChip').classList.add('tpop');
+  setTimeout(()=>document.getElementById('trophyChip').classList.remove('tpop'),400);
+
+  // Easter egg #10: win with exactly 1 HP
+  if(won && G.pHp===1 && !eggFound.has('1hp')){
+    eggFound.add('1hp');
+    addCoins(50); earnedCoins+=50;
+    setTimeout(()=>showToast('🩸 1 HP ÜBERLEBT!\nLegendärer Sieg! +50 🪙','egg'),500);
+  }
+
+  // Easter egg: 5 losses in a row
+  if(!won && G.lossesSinceWin===5 && !eggFound.has('loser5')){
+    eggFound.add('loser5');
+    addCoins(25); earnedCoins+=25;
+    setTimeout(()=>showToast('💀 5 Niederlagen... Respekt für den Durchhaltewillen!\n+25 🪙 Trostpreis','egg'),500);
+  }
+
+  checkQuestsAfterBattle(won);
+
+  const rTitle=document.getElementById('rTitle');
+  rTitle.textContent=won?'SIEG!':'NIEDERLAGE';
+  rTitle.className='result-title '+(won?'result-win':'result-lose');
+
+  const nextTier=getTier();
+  let msgs=[];
+  if(won){
+    msgs.push(`Du hast ${G.aiName} besiegt!`);
+    if(G.perfect) msgs.push('🌟 PERFEKTER SIEG! Kein Schaden erhalten. +50 Bonus!');
+    if(G.streak>=20)     msgs.push(`🔥 ${G.streak}er Serie! ×1000 Multiplikator!`);
+    else if(G.streak>=8) msgs.push(`🔥 ${G.streak}er Serie! ×5 Multiplikator!`);
+    else if(G.streak>=3) msgs.push(`🔥 ${G.streak}er Serie! ×1.5 Multiplikator!`);
+    msgs.push(`⚡ Nächster Kampf: ${nextTier.label} — Gegner HP: ${nextTier.aiHp}`);
+  } else {
+    msgs.push(`${G.aiName} hat dich besiegt. Gib nicht auf!`);
+    msgs.push('Du erhältst 5 Teilnahme-Trophäen.');
+  }
+  document.getElementById('rMsg').innerHTML=msgs.map(m=>`<div>${m}</div>`).join('');
+  document.getElementById('rTrophies').textContent=`+${earned} 🏆`;
+  document.getElementById('rCoins').textContent=`+${earnedCoins} 🪙`;
+  document.getElementById('rDealt').textContent=G.bDealt;
+  document.getElementById('rTaken').textContent=G.bTaken;
+  document.getElementById('rRounds').textContent=G.bRounds;
+
+  showScreen('sBattleEnd');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EASTER EGGS
+// ═══════════════════════════════════════════════════════════════
+function checkEasterEgg(inp){
+  // EE1: LEET
+  if(inp==='1337'){
+    if(!eggFound.has('1337')){ eggFound.add('1337'); addCoins(13); }
+    log('egg','🤓 1337 H4X0R M0DE AKTIVIERT! +13 Münzen');
+    showToast('🤓 LEET!\n+13 🪙','egg'); flash('purple');
+    return true;
+  }
+  // EE2: The Answer
+  if(inp==='42'){
+    if(!eggFound.has('42')){ eggFound.add('42'); addCoins(42); }
+    log('egg','🌌 Die Antwort auf Leben, Universum und alles! +42 Münzen');
+    showToast('🌌 42... +42 🪙','egg');
+    return true;
+  }
+  // EE3: Devil
+  if(inp==='666'){
+    G.aiName='TEUFEL 👹';
+    document.getElementById('aiLabel').textContent='TEUFEL 👹 [DÄMON]';
+    flash('purple');
+    log('egg','👹 666... Der Rechenteufel ist erschienen!');
+    showToast('👹 DER RECHENTEUFEL!','egg');
+    return true;
+  }
+  // EE4: 1+1
+  if(inp==='1+1'){
+    addCoins(1);
+    log('egg','🧠 1+1 eingegeben... +1 Münze. Mathematisches Genie.');
+    return true;
+  }
+  // EE5: NaN
+  if(inp==='0/0'){
+    log('egg','💀 0÷0 = NaN — Undefiniert. Genau wie deine Strategie 😈');
+    showToast('💀 NaN detected!','egg');
+    return true;
+  }
+  // EE6: Binary 42
+  if(inp==='101010'){
+    if(!eggFound.has('101010')){ eggFound.add('101010'); addCoins(42); }
+    log('egg','💻 101010 = 42 in Binär! Informatiker erkannt! +42 Münzen');
+    showToast('💻 Binär-42!\n+42 🪙','egg');
+    return true;
+  }
+  return false;
+}
+
+// EE7: Title clicks (5x rainbow + coins)
+function titleClick(){
+  titleClicks++;
+  if(titleTimer) clearTimeout(titleTimer);
+  titleTimer = setTimeout(()=>{ titleClicks=0; },1500);
+  if(titleClicks>=5){
+    titleClicks=0;
+    clearTimeout(titleTimer);
+    const t=document.getElementById('mainTitle');
+    t.classList.add('rainbow-anim');
+    setTimeout(()=>t.classList.remove('rainbow-anim'),3000);
+    if(!eggFound.has('title')){
+      eggFound.add('title');
+      const nameVal=G.pName||document.getElementById('nameInput').value.trim();
+      if(nameVal){
+        if(!G.pName) G.pName=nameVal;
+        loadPlayerExtras(G.pName);
+        addCoins(100);
+      }
+      showToast('🌈 CHEAT CODE!\n+100 🪙','egg');
+    } else {
+      showToast('🌈 Schon gefunden!','egg');
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CALCULATOR
+// ═══════════════════════════════════════════════════════════════
+function cIn(ch){
+  if(!G.roundActive||G.input.length>=16) return;
+  G.input+=ch;
+  updateDisplay();
+  beep(420+Math.random()*180,.05,.09);
+}
+function cBack(){ if(!G.roundActive) return; G.input=G.input.slice(0,-1); updateDisplay() }
+function cClear(){ if(!G.roundActive) return; G.input=''; updateDisplay() }
+function cEq(){
+  if(!G.roundActive) return;
+  beep(880,.1,.15);
+  resolveRound(G.input+'=');
+}
+
+function updateDisplay(){
+  const d=document.getElementById('cDisp');
+  const h=document.getElementById('cHint');
+  if(!G.input){d.textContent='_';h.textContent='';h.style.color='#336644';return}
+  d.textContent=G.input;
+  const full=G.input+'=';
+  const m=G.currentMoves[full];
+  if(m){
+    h.textContent=`→ ${m.icon} ${m.name}`;
+    h.style.color=m.t==='a'?'#ff8866':'#88aaff';
+  } else {
+    const possible=Object.keys(G.currentMoves).filter(k=>k.startsWith(G.input));
+    if(possible.length>0){h.textContent=`${possible.length} mögliche Kombination(en)`;h.style.color='#556'}
+    else{h.textContent='⚠️ Unbekannte Kombination';h.style.color='#885544'}
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════════════════
+function updateBars(){
+  document.getElementById('aiBar').style.width=(G.aiHp/G.aiMaxHp*100)+'%';
+  document.getElementById('plBar').style.width=(G.pHp/PLAYER_HP*100)+'%';
+  document.getElementById('aiHpNum').textContent=`${G.aiHp} / ${G.aiMaxHp}`;
+  document.getElementById('plHpNum').textContent=`${G.pHp} / ${PLAYER_HP}`;
+}
+
+function log(type,text){
+  const el=document.getElementById('log');
+  if(type==='clear'){el.innerHTML='';return}
+  const d=document.createElement('div');
+  d.className='log-entry '+type;
+  d.textContent=text;
+  el.appendChild(d);
+  el.scrollTop=el.scrollHeight;
+}
+
+function flash(col){
+  const f=document.getElementById('flash');
+  f.className='round-flash '+col+' on';
+  setTimeout(()=>f.classList.remove('on'),280);
+}
+
+function shakeArena(){
+  const a=document.getElementById('arena');
+  a.classList.add('shaking');
+  setTimeout(()=>a.classList.remove('shaking'),420);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SOUND
+// ═══════════════════════════════════════════════════════════════
+let _actx=null;
+function beep(freq,gain,dur){
+  try{
+    if(!_actx)_actx=new(window.AudioContext||window.webkitAudioContext)();
+    const o=_actx.createOscillator(),g=_actx.createGain();
+    o.connect(g);g.connect(_actx.destination);
+    o.frequency.value=freq;o.type='square';
+    g.gain.setValueAtTime(gain,_actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,_actx.currentTime+dur);
+    o.start();o.stop(_actx.currentTime+dur);
+  }catch{}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MOVE LIST
+// ═══════════════════════════════════════════════════════════════
+function renderMoves(){
+  const moves=G.currentMoves;
+  const tier=getTier();
+  const atks=Object.entries(moves).filter(([,m])=>m.t==='a');
+  const defs=Object.entries(moves).filter(([,m])=>m.t==='d');
+
+  const normalAtks=atks.filter(([,m])=>!m.isShop);
+  const shopAtks=atks.filter(([,m])=>m.isShop);
+  const normalDefs=defs.filter(([,m])=>!m.isShop);
+  const shopDefs=defs.filter(([,m])=>m.isShop);
+
+  let h=`<div class="move-section-hdr atk-hdr">⚔️ ANGRIFFE — Stufe: ${tier.label} 🔄</div>`;
+  for(const [combo,m] of normalAtks){
+    const c=combo.slice(0,-1);
+    h+=`<div class="move-entry atk" onclick="fillCombo('${c}')">
+      <span class="move-icon">${m.icon}</span>
+      <span class="move-tag">${c}</span>
+      <span class="move-desc">${m.name}</span>
+      <span class="move-stat a">${m.dmg}♥</span>
+    </div>`;
+  }
+  if(shopAtks.length>0){
+    h+=`<div class="move-section-hdr shop-hdr" style="margin-top:8px">🛒 SHOP-ATTACKEN</div>`;
+    for(const [combo,m] of shopAtks){
+      const c=combo.slice(0,-1);
+      h+=`<div class="move-entry special" onclick="fillCombo('${c}')">
+        <span class="move-icon">${m.icon}</span>
+        <span class="move-tag">${c}</span>
+        <span class="move-desc">${m.name}</span>
+        <span class="move-stat s">${m.dmg}♥</span>
+      </div>`;
+    }
+  }
+  h+='<div class="move-section-hdr def-hdr" style="margin-top:12px">🛡️ VERTEIDIGUNG</div>';
+  for(const [combo,m] of normalDefs){
+    const c=combo.slice(0,-1);
+    h+=`<div class="move-entry def" onclick="fillCombo('${c}')">
+      <span class="move-icon">${m.icon}</span>
+      <span class="move-tag">${c}</span>
+      <span class="move-desc">${m.name}</span>
+      <span class="move-stat d">${Math.round(m.block*100)}%</span>
+    </div>`;
+  }
+  if(shopDefs.length>0){
+    h+=`<div class="move-section-hdr shop-hdr" style="margin-top:8px">🛒 SHOP-SCHILDE</div>`;
+    for(const [combo,m] of shopDefs){
+      const c=combo.slice(0,-1);
+      h+=`<div class="move-entry special" onclick="fillCombo('${c}')">
+        <span class="move-icon">${m.icon}</span>
+        <span class="move-tag">${c}</span>
+        <span class="move-desc">${m.name}</span>
+        <span class="move-stat s">${Math.round(m.block*100)}%</span>
+      </div>`;
+    }
+  }
+  document.getElementById('moveListEl').innerHTML=h;
+}
+
+function fillCombo(c){
+  if(!G.roundActive) return;
+  G.input=c;
+  updateDisplay();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(!G.roundActive) return;
+  const k=e.key;
+  if('0123456789'.includes(k)) cIn(k);
+  else if('+-'.includes(k)) cIn(k);
+  else if(k==='*') cIn('*');
+  else if(k==='/'){ e.preventDefault(); cIn('/') }
+  else if(k==='.') cIn('.');
+  else if(k==='Enter'||k==='='){ e.preventDefault(); cEq() }
+  else if(k==='Backspace') cBack();
+  else if(k==='Escape'||k.toLowerCase()==='c') cClear();
+});
+
+document.getElementById('nameInput').addEventListener('keydown',e=>{ if(e.key==='Enter') startGame() });
+
+// ═══════════════════════════════════════════════════════════════
+// ONLINE-STATISTIKEN (Zähler über abacus.jasoncameron.dev)
+// ═══════════════════════════════════════════════════════════════
+const STATS_API = 'https://abacus.jasoncameron.dev';
+const STATS_NS  = 'calcfight-yun-k7q2xw';
+const STATS_PW_HASH = 'c7e050d6508e403173c75df2a865466ca73aa6ee45f6c2c2ca6dfafc9438431f';
+const LIVE_BUCKET_MS = 120000; // 2-Minuten-Fenster für "live"
+let _lastLiveBucket = -1, _statsRefreshIv = null;
+
+function statsHit(key){
+  return fetch(`${STATS_API}/hit/${STATS_NS}/${key}`).then(r=>r.json()).then(d=>d.value).catch(()=>null);
+}
+function statsGet(key){
+  return fetch(`${STATS_API}/get/${STATS_NS}/${key}`).then(r=>r.json()).then(d=>d.value??0).catch(()=>null);
+}
+// Jeder offene Spiel-Tab meldet sich genau einmal pro 2-Minuten-Fenster
+function liveHeartbeat(){
+  if(document.hidden) return;
+  const b = Math.floor(Date.now()/LIVE_BUCKET_MS);
+  if(b===_lastLiveBucket) return;
+  _lastLiveBucket = b;
+  statsHit('live-'+b);
+}
+(function initStats(){
+  statsHit('sessions');
+  let known=false;
+  try{ known = localStorage.getItem('cf_counted')==='1' }catch{}
+  if(!known){
+    statsHit('players');
+    try{ localStorage.setItem('cf_counted','1') }catch{}
+  }
+  liveHeartbeat();
+  setInterval(liveHeartbeat, 15000);
+  document.addEventListener('visibilitychange', liveHeartbeat);
+})();
+
+function openStatsMenu(){
+  document.getElementById('statsOverlay').classList.remove('hidden');
+  document.getElementById('statsLogin').style.display='';
+  document.getElementById('statsView').style.display='none';
+  document.getElementById('statsErr').textContent='';
+  const pw=document.getElementById('statsPw'); pw.value=''; setTimeout(()=>pw.focus(),50);
+}
+function closeStatsMenu(){
+  document.getElementById('statsOverlay').classList.add('hidden');
+  if(_statsRefreshIv){ clearInterval(_statsRefreshIv); _statsRefreshIv=null }
+}
+async function checkStatsPw(){
+  const _h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(document.getElementById('statsPw').value)))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(_h===STATS_PW_HASH){
+    document.getElementById('statsLogin').style.display='none';
+    document.getElementById('statsView').style.display='';
+    refreshStats();
+    _statsRefreshIv = setInterval(refreshStats, 20000);
+  } else {
+    document.getElementById('statsErr').textContent='Falsches Passwort!';
+  }
+}
+async function refreshStats(){
+  document.getElementById('stUpdated').textContent='Lade…';
+  const b = Math.floor(Date.now()/LIVE_BUCKET_MS);
+  const [cur, prev, players, sessions, battles] = await Promise.all([
+    statsGet('live-'+b), statsGet('live-'+(b-1)), statsGet('players'), statsGet('sessions'), statsGet('battles')
+  ]);
+  const show=(id,v)=>document.getElementById(id).textContent = v===null ? '?' : v;
+  show('stLive', cur===null&&prev===null ? null : Math.max(cur||0, prev||0));
+  show('stPlayers', players); show('stSessions', sessions); show('stBattles', battles);
+  document.getElementById('stUpdated').textContent = (cur===null||players===null)
+    ? '⚠️ Server nicht erreichbar'
+    : 'Aktualisiert: '+new Date().toLocaleTimeString('de-AT')+' (alle 20s)';
+}
+document.getElementById('statsPw').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') checkStatsPw() });
+</script>
+</body>
+</html>

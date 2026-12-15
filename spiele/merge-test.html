@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+  body { 
+    background: #0d0820; 
+    color: #fff; 
+    font-family: sans-serif; 
+    margin: 0; 
+    height: 100vh; 
+    overflow: hidden; 
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .ui {
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 100;
+    pointer-events: none;
+    width: 90%;
+    max-width: 400px;
+  }
+  .stats { font-size: 1.2em; font-weight: bold; color: #60a5fa; text-shadow: 0 2px 4px rgba(0,0,0,0.6); }
+  .btn-container { display: flex; gap: 6px; width: 100%; justify-content: center; }
+  .btn { 
+    padding: 10px 14px; 
+    font-size: 0.85em; 
+    font-weight: bold; 
+    background: #a855f7; 
+    color: white; 
+    border: none; 
+    border-radius: 15px; 
+    cursor: pointer; 
+    pointer-events: auto;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    transition: background 0.2s;
+  }
+  .btn:disabled { background: #444 !important; opacity: 0.5; cursor: not-allowed; }
+  .btn.active { background: #ef4444; }
+  .hidden { display: none; }
+  #spawn-btn { background: #22c55e; }
+  #automerge-btn { background: #eab308; color: #000; }
+  #shop-btn { background: #2d8adb; color: #000; }
+
+  .shop {
+    padding: 50px;
+    position: fixed;
+    background:#201452;
+    bottom:50%;
+    left:50%;
+
+  }
+
+  .item {
+    width: 75px;
+    height: 75px;
+    background: #1c1540;
+    border: 2px solid #3b2d72;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    cursor: grab;
+    font-weight: bold;
+    font-size: 0.8em;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+    touch-action: none;
+  }
+  .item:active { cursor: grabbing; transform: scale(1.1); }
+  .item[data-lvl="15"] { border-color: #fbbf24; box-shadow: 0 0 15px #fbbf24; }
+</style>
+</head>
+<body>
+
+  <div class="ui">
+    <div class="stats">Energie: <span id="energy-display">10000</span> ⚡</div>
+    <div class="btn-container">
+      <button class="btn" id="spawn-btn" onclick="spawnItem()">🌱 Spawn</button>
+      <button class="btn" id="autoclick-btn" onclick="toggleAutoclick()">🤖 Autoclick</button>
+      <button class="btn" id="automerge-btn" onclick="toggleAutomerge()">🔄 Automerge</button>
+      <button class="btn" id="shop-btn" onclick="openshop()">🏪 Shop</button>
+    </div>
+  </div>
+
+  <div class="hidden" id="shop">
+    <button class="btn" id="spawn-btn" onclick="toggleAutoclick()">troll</button>
+  </div>
+
+
+
+
+<script>
+let energy = 10000; // 10000 Start-Energie
+let maxEnergy = 100000;
+let autoclickTimer = null;
+let automergeTimer = null;
+
+const itemsData = {
+  1:  { e: "🌱", n: "Samen" }, 2:  { e: "🌿", n: "Spross" }, 3:  { e: "🌸", n: "Blüte" },
+  4:  { e: "🌳", n: "Baum" },  5:  { e: "🍎", n: "Apfel" },  6:  { e: "🧺", n: "Korb" },
+  7:  { e: "🪵", n: "Holz" },  8:  { e: "🔥", n: "Feuer" },  9:  { e: "✨", n: "Funke" },
+  10: { e: "🔮", n: "Kristall" },11: { e: "💎", n: "Diamant" },12: { e: "👑", n: "Krone" },
+  13: { e: "🏰", n: "Schloss" },14: { e: "🌍", n: "Welt" },   15: { e: "🌌", n: "Urknall" }
+};
+
+// Energie-Regen im Hintergrund
+setInterval(() => {
+  if (energy < maxEnergy) {
+    energy+=1;
+    document.getElementById('energy-display').textContent = energy;
+  }
+}, 1);
+
+function spawnItem() {
+  if (energy <= 0) return false;
+
+  energy--;
+  document.getElementById('energy-display').textContent = energy;
+
+  const el = document.createElement('div');
+  el.className = 'item';
+  el.dataset.lvl = "1";
+  updateItemLook(el, 1);
+
+  const padding = 80;
+  const x = padding + Math.random() * (window.innerWidth - padding * 2);
+  const y = padding + 120 + Math.random() * (window.innerHeight - padding * 2 - 120);
+  
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+
+  initDrag(el);
+  document.body.appendChild(el);
+  return true;
+}
+
+// 30ms Intervall für ultraschnellen Spawn
+function toggleAutoclick() {
+  const btn = document.getElementById('autoclick-btn');
+  if (autoclickTimer) {
+    clearInterval(autoclickTimer);
+    autoclickTimer = null;
+    btn.classList.remove('active');
+    btn.textContent = "🤖 Autoclick";
+  } else {
+    btn.classList.add('active');
+    btn.textContent = "⏹ Stop Click";
+    autoclickTimer = setInterval(() => {
+      if (energy <= 0) toggleAutoclick();
+      else spawnItem();
+    }, .1); 
+  }
+}
+
+
+function openshop() {
+  const shop = document.getElementById('shop');
+  if (shop.classList.contains("hidden")) {
+  shop.classList.remove('hidden');
+  }
+  else {
+   shop.classList.add('hidden');
+  }
+   
+  
+}
+
+
+
+
+// 50ms Intervall für heftigen Automerge
+function toggleAutomerge() {
+  const btn = document.getElementById('automerge-btn');
+  if (automergeTimer) {
+    clearInterval(automergeTimer);
+    automergeTimer = null;
+    btn.classList.remove('active');
+    btn.textContent = "🔄 Automerge";
+  } else {
+    btn.classList.add('active');
+    btn.textContent = "⏹ Stop Merge";
+    automergeTimer = setInterval(executeMassMerge, 50); 
+  }
+}
+
+// Massen-Merger: Schmilzt ALLE Paare im selben Frame zusammen
+function executeMassMerge() {
+  let allItems = Array.from(document.querySelectorAll('.item'));
+  let removedIds = new Set();
+
+  for (let i = 0; i < allItems.length; i++) {
+    if (removedIds.has(allItems[i])) continue;
+
+    for (let j = i + 1; j < allItems.length; j++) {
+      if (removedIds.has(allItems[j])) continue;
+
+      const itemA = allItems[i];
+      const itemB = allItems[j];
+      const lvlA = parseInt(itemA.dataset.lvl);
+      const lvlB = parseInt(itemB.dataset.lvl);
+
+      if (lvlA === lvlB && lvlA < 15) {
+        const nextLvl = lvlA + 1;
+        
+        // Item B springt sofort zu Item A
+        itemA.dataset.lvl = nextLvl;
+        updateItemLook(itemA, nextLvl);
+        
+        itemB.remove();
+        removedIds.add(itemB);
+        break; // Such das nächste Level für Item A
+      }
+    }
+  }
+}
+
+function updateItemLook(el, lvl) {
+  el.innerHTML = `${itemsData[lvl].e}<br>Lv.${lvl}`;
+}
+
+function initDrag(el) {
+  let offsetX = 0, offsetY = 0;
+  el.addEventListener('pointerdown', (e) => {
+    el.setPointerCapture(e.pointerId);
+    offsetX = e.clientX - el.offsetLeft;
+    offsetY = e.clientY - el.offsetTop;
+    el.style.zIndex = "10";
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!el.hasPointerCapture(e.pointerId)) return;
+    let x = e.clientX - offsetX;
+    let y = e.clientY - offsetY;
+    x = Math.max(0, Math.min(x, window.innerWidth - 75));
+    y = Math.max(0, Math.min(y, window.innerHeight - 75));
+    el.style.left = `${x}px`; el.style.top = `${y}px`;
+  });
+  el.addEventListener('pointerup', (e) => {
+    el.releasePointerCapture(e.pointerId);
+    el.style.zIndex = "1";
+    checkMerge(el);
+  });
+}
+
+function checkMerge(draggedEl) {
+  const draggedRect = draggedEl.getBoundingClientRect();
+  const draggedLvl = parseInt(draggedEl.dataset.lvl);
+  if (draggedLvl >= 15) return;
+
+  const allItems = document.querySelectorAll('.item');
+  for (let otherEl of allItems) {
+    if (otherEl === draggedEl) continue;
+    const otherRect = otherEl.getBoundingClientRect();
+    const dist = Math.hypot((draggedRect.left + 37) - (otherRect.left + 37), (draggedRect.top + 37) - (otherRect.top + 37));
+
+    if (dist < 45) {
+      const otherLvl = parseInt(otherEl.dataset.lvl);
+      if (draggedLvl === otherLvl) {
+        const nextLvl = draggedLvl + 1;
+        otherEl.dataset.lvl = nextLvl;
+        updateItemLook(otherEl, nextLvl);
+        draggedEl.remove();
+        return;
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>

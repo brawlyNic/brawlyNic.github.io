@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+  body { 
+    background: #0d0820; 
+    color: #fff; 
+    font-family: sans-serif; 
+    margin: 0; 
+    height: 100vh; 
+    overflow: hidden; 
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .ui {
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 100;
+    pointer-events: none;
+    width: 90%;
+    max-width: 400px;
+  }
+  .stats { font-size: 1.2em; font-weight: bold; color: #60a5fa; text-shadow: 0 2px 4px rgba(0,0,0,0.6); }
+  .btn-container { display: flex; gap: 6px; width: 100%; justify-content: center; }
+  .btn { 
+    padding: 10px 14px; 
+    font-size: 0.85em; 
+    font-weight: bold; 
+    background: #a855f7; 
+    color: white; 
+    border: none; 
+    border-radius: 15px; 
+    cursor: pointer; 
+    pointer-events: auto;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    transition: background 0.2s;
+  }
+  .btn:disabled { background: #444 !important; opacity: 0.5; cursor: not-allowed; }
+  .btn.active { background: #ef4444; }
+  #spawn-btn { background: #22c55e; }
+  #automerge-btn { background: #eab308; color: #000; }
+  
+  .item {
+    padding: 0 15px;
+    min-width: 70px;
+    height: 45px;
+    background: #1c1540;
+    border: 2px solid #3b2d72;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: absolute;
+    cursor: grab;
+    font-weight: bold;
+    font-size: 0.85em;
+    white-space: nowrap;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+    touch-action: none;
+  }
+  .item:active { cursor: grabbing; transform: scale(1.05); }
+  .epic { border-color: #fbbf24; box-shadow: 0 0 15px #fbbf24; }
+</style>
+</head>
+<body>
+
+  <div class="ui">
+    <div class="stats">Energie: <span id="energy-display">1000</span> ⚡</div>
+    <div class="btn-container">
+      <button class="btn" id="spawn-btn" onclick="spawnRandomBaseItem()">🌱 Spawn</button>
+      <button class="btn" id="autoclick-btn" onclick="toggleAutoclick()">🤖 Autoclick</button>
+      <button class="btn" id="automerge-btn" onclick="toggleAutomerge()">🔄 Rnd Merge</button>
+    </div>
+  </div>
+
+<script>
+let energy = 1000;
+let maxEnergy = 1000;
+let autoclickTimer = null;
+let automergeTimer = null;
+
+const itemsData = {};
+const recipes = {};
+const baseItems = [];
+
+// 25 Materialien
+const materials = [
+  {n: "Feuer", e: "🔥"}, {n: "Wasser", e: "💧"}, {n: "Erde", e: "⛰️"}, {n: "Luft", e: "💨"}, 
+  {n: "Eis", e: "❄️"}, {n: "Stein", e: "🪨"}, {n: "Magie", e: "✨"}, {n: "Licht", e: "☀️"}, 
+  {n: "Schatten", e: "🌑"}, {n: "Gold", e: "💰"}, {n: "Kristall", e: "💎"}, {n: "Blut", e: "🩸"}, 
+  {n: "Gift", e: "🧪"}, {n: "Traum", e: "💤"}, {n: "Stern", e: "⭐"}, {n: "Sturm", e: "🌪️"}, 
+  {n: "Chaos", e: "🌌"}, {n: "Geist", e: "👻"}, {n: "Knochen", e: "🦴"}, {n: "Schleim", e: "🦠"}, 
+  {n: "Metall", e: "🔗"}, {n: "Holz", e: "🪵"}, {n: "Sand", e: "⏳"}, {n: "Glas", e: "🫙"}, {n: "Plasma", e: "⚡"}
+];
+
+// 40 Objekte
+const objects = [
+  {n: "Drache", e: "🐉"}, {n: "Schwert", e: "⚔️"}, {n: "Schild", e: "🛡️"}, {n: "Krone", e: "👑"}, 
+  {n: "Ring", e: "💍"}, {n: "Ritter", e: "🗡️"}, {n: "Magier", e: "🔮"}, {n: "Dämon", e: "👹"}, 
+  {n: "Engel", e: "👼"}, {n: "Bestie", e: "🐺"}, {n: "Wolf", e: "🐾"}, {n: "Bär", e: "🐻"}, 
+  {n: "Adler", e: "🦅"}, {n: "Schlange", e: "🐍"}, {n: "Spinne", e: "🕷️"}, {n: "Baum", e: "🌳"}, 
+  {n: "Insel", e: "🏝️"}, {n: "Planet", e: "🪐"}, {n: "Auge", e: "👁️"}, {n: "Herz", e: "❤️"}, 
+  {n: "Seele", e: "🤍"}, {n: "Buch", e: "📖"}, {n: "Schlüssel", e: "🗝️"}, {n: "Tor", e: "🚪"}, 
+  {n: "Turm", e: "🗼"}, {n: "Schloss", e: "🏰"}, {n: "Stadt", e: "🏙️"}, {n: "Schiff", e: "⛵"}, 
+  {n: "Rad", e: "⚙️"}, {n: "Uhr", e: "⌛"}, {n: "Spiegel", e: "🪞"}, {n: "Glocke", e: "🔔"}, 
+  {n: "Kelch", e: "🍷"}, {n: "Schädel", e: "💀"}, {n: "Gott", e: "✨"}, {n: "König", e: "🤴"}, 
+  {n: "Krieger", e: "🪓"}, {n: "Jäger", e: "🏹"}, {n: "Dieb", e: "🥷"}, {n: "Maschine", e: "🤖"}
+];
+
+// Base Items initialisieren
+materials.forEach(m => {
+  let id = m.n.toLowerCase();
+  itemsData[id] = { e: m.e, n: m.n };
+  baseItems.push(id);
+});
+objects.forEach(o => {
+  let id = o.n.toLowerCase();
+  itemsData[id] = { e: o.e, n: o.n };
+  baseItems.push(id);
+});
+
+// Generiere exakt 1000 feste Rezepte im Hintergrund
+materials.forEach(m => {
+  objects.forEach(o => {
+    let resultId = `${m.n.toLowerCase()}-${o.n.toLowerCase()}`;
+    let resultName = `${m.n}-${o.n}`;
+    // Kombiniert die Emojis
+    itemsData[resultId] = { e: m.e + o.e, n: resultName };
+    // Vorwärts & Rückwärts speichern
+    recipes[`${m.n.toLowerCase()}+${o.n.toLowerCase()}`] = resultId;
+    recipes[`${o.n.toLowerCase()}+${m.n.toLowerCase()}`] = resultId;
+  });
+});
+
+setInterval(() => {
+  if (energy < maxEnergy) {
+    energy++;
+    document.getElementById('energy-display').textContent = energy;
+  }
+}, 1000);
+
+function spawnRandomBaseItem() {
+  const randomType = baseItems[Math.floor(Math.random() * baseItems.length)];
+  return spawnItem(randomType);
+}
+
+function spawnItem(type, isEpic = false) {
+  if (energy <= 0) return false;
+
+  energy--;
+  document.getElementById('energy-display').textContent = energy;
+
+  const el = document.createElement('div');
+  el.className = 'item';
+  el.dataset.type = type;
+  
+  el.innerHTML = `<span>${itemsData[type].e}</span> <span>${itemsData[type].n}</span>`;
+
+  if (isEpic || type.includes('-')) {
+    el.classList.add('epic');
+  }
+
+  const padding = 50;
+  const x = padding + Math.random() * (window.innerWidth - padding * 2 - 100);
+  const y = padding + 120 + Math.random() * (window.innerHeight - padding * 2 - 170);
+  
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+
+  initDrag(el);
+  document.body.appendChild(el);
+  return true;
+}
+
+function getResult(typeA, typeB) {
+  const key = `${typeA}+${typeB}`;
+  if (recipes[key]) {
+    return { type: recipes[key] };
+  }
+  return null;
+}
+
+function toggleAutoclick() {
+  const btn = document.getElementById('autoclick-btn');
+  if (autoclickTimer) {
+    clearInterval(autoclickTimer);
+    autoclickTimer = null;
+    btn.classList.remove('active');
+    btn.textContent = "🤖 Autoclick";
+  } else {
+    btn.classList.add('active');
+    btn.textContent = "⏹ Stop Click";
+    autoclickTimer = setInterval(() => {
+      if (energy <= 0) toggleAutoclick();
+      else spawnRandomBaseItem();
+    }, 30); 
+  }
+}
+
+function toggleAutomerge() {
+  const btn = document.getElementById('automerge-btn');
+  if (automergeTimer) {
+    clearInterval(automergeTimer);
+    automergeTimer = null;
+    btn.classList.remove('active');
+    btn.textContent = "🔄 Rnd Merge";
+  } else {
+    btn.classList.add('active');
+    btn.textContent = "⏹ Stop Merge";
+    automergeTimer = setInterval(executeRandomMerge, 80); 
+  }
+}
+
+function shuffle(array) {
+  return array.sort(() => Math.random() - 0.5);
+}
+
+function executeRandomMerge() {
+  let allItems = Array.from(document.querySelectorAll('.item'));
+  if (allItems.length < 2) return;
+
+  shuffle(allItems);
+
+  const itemA = allItems[0];
+  const itemB = allItems[1];
+  
+  const typeA = itemA.dataset.type;
+  const typeB = itemB.dataset.type;
+
+  const res = getResult(typeA, typeB);
+
+  if (res) {
+    itemA.dataset.type = res.type;
+    itemA.innerHTML = `<span>${itemsData[res.type].e}</span> <span>${itemsData[res.type].n}</span>`;
+    itemA.classList.add('epic');
+    
+    itemB.style.left = itemA.style.left;
+    itemB.style.top = itemA.style.top;
+    
+    setTimeout(() => itemB.remove(), 20);
+  }
+}
+
+function initDrag(el) {
+  let offsetX = 0, offsetY = 0;
+  el.addEventListener('pointerdown', (e) => {
+    el.setPointerCapture(e.pointerId);
+    offsetX = e.clientX - el.offsetLeft;
+    offsetY = e.clientY - el.offsetTop;
+    el.style.zIndex = "10";
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!el.hasPointerCapture(e.pointerId)) return;
+    let x = e.clientX - offsetX;
+    let y = e.clientY - offsetY;
+    x = Math.max(0, Math.min(x, window.innerWidth - el.offsetWidth));
+    y = Math.max(0, Math.min(y, window.innerHeight - el.offsetHeight));
+    el.style.left = `${x}px`; el.style.top = `${y}px`;
+  });
+  el.addEventListener('pointerup', (e) => {
+    el.releasePointerCapture(e.pointerId);
+    el.style.zIndex = "1";
+    checkMerge(el);
+  });
+}
+
+function checkMerge(draggedEl) {
+  if (!draggedEl.parentNode) return;
+  const draggedRect = draggedEl.getBoundingClientRect();
+  const typeA = draggedEl.dataset.type;
+
+  const allItems = document.querySelectorAll('.item');
+  for (let otherEl of allItems) {
+    if (otherEl === draggedEl) continue;
+    const otherRect = otherEl.getBoundingClientRect();
+    
+    const dist = Math.hypot(
+      (draggedRect.left + draggedEl.offsetWidth/2) - (otherRect.left + otherEl.offsetWidth/2), 
+      (draggedRect.top + 45/2) - (otherRect.top + 45/2)
+    );
+
+    if (dist < 50) {
+      const typeB = otherEl.dataset.type;
+      const res = getResult(typeA, typeB);
+
+      if (res) {
+        otherEl.dataset.type = res.type;
+        otherEl.innerHTML = `<span>${itemsData[res.type].e}</span> <span>${itemsData[res.type].n}</span>`;
+        otherEl.classList.add('epic');
+        draggedEl.remove();
+        return;
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>

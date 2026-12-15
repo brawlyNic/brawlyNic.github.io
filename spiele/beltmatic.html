@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beltmatic</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14161b; color: #e6e8ee;
+    font-family: "Segoe UI", system-ui, sans-serif; user-select: none; }
+  canvas { display: block; touch-action: none; }
+  .panel { position: fixed; background: rgba(24,27,34,.92); border: 1px solid #333846; border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+  #hud { top: 12px; left: 50%; transform: translateX(-50%); padding: 10px 18px; min-width: 330px; text-align: center; }
+  #hud .lvl { font-size: 13px; color: #9aa1b3; letter-spacing: .08em; text-transform: uppercase; }
+  #hud .goal { font-size: 20px; margin: 2px 0 6px; }
+  #hud .num { display: inline-block; min-width: 38px; padding: 1px 10px; border-radius: 999px; font-weight: 700;
+    background: #6c4cf0; color: #fff; }
+  #hud .bar { height: 8px; background: #2a2e38; border-radius: 99px; overflow: hidden; }
+  #bar { height: 100%; width: 0; background: linear-gradient(90deg,#7c5cff,#3fd0ff); transition: width .2s; }
+  #hud .sub { font-size: 12px; color: #8b92a5; margin-top: 6px; }
+  #toolbar { bottom: 12px; left: 50%; transform: translateX(-50%); padding: 6px; display: flex; gap: 5px; }
+  .tool { width: 58px; height: 62px; border-radius: 9px; border: 1px solid #3a4050; background: #232731; color: #e6e8ee;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative;
+    font-family: inherit; padding: 0; }
+  .tool:hover { background: #2c313d; }
+  .tool.active { border-color: #7c5cff; background: #322b52; box-shadow: 0 0 0 2px #7c5cff55; }
+  .tool.locked { opacity: .38; cursor: not-allowed; }
+  .tool .ic { font-size: 22px; line-height: 26px; font-weight: 700; }
+  .tool .nm { font-size: 9.5px; color: #aab0c0; margin-top: 2px; white-space: nowrap; }
+  .tool .hk { position: absolute; top: 3px; left: 5px; font-size: 10px; color: #6f7689; }
+  #side { top: 12px; right: 12px; padding: 12px; width: 220px; font-size: 13px; }
+  #side h3 { margin: 0 0 8px; font-size: 13px; color: #9aa1b3; text-transform: uppercase; letter-spacing: .08em; }
+  .uprow { display: flex; align-items: center; justify-content: space-between; margin: 6px 0; }
+  .uprow small, .stat { color: #8b92a5; }
+  .stat { font-size: 12px; line-height: 1.5; }
+  .stat b { color: #e6e8ee; font-weight: 600; }
+  button.b { background: #2c313d; color: #e6e8ee; border: 1px solid #3f4556; border-radius: 7px; padding: 4px 9px;
+    cursor: pointer; font-family: inherit; font-size: 12px; }
+  button.b:hover:not(:disabled) { background: #3a4050; }
+  button.b:disabled { opacity: .4; cursor: default; }
+  button.b.on { background: #6c4cf0; border-color: #8c74ff; }
+  .row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+  hr { border: 0; border-top: 1px solid #333846; margin: 10px 0; }
+  #info { left: 12px; bottom: 100px; padding: 10px 12px; width: 280px; font-size: 12.5px; line-height: 1.45; color: #c4c9d6; min-height: 40px; }
+  #info b { color: #fff; }
+  #mini { right: 12px; bottom: 12px; width: 200px; height: 200px; padding: 0; image-rendering: pixelated; cursor: crosshair; }
+  #toast { top: 175px; left: 50%; transform: translate(-50%, -20px); padding: 14px 26px; text-align: center; opacity: 0;
+    pointer-events: none; transition: opacity .35s, transform .35s; border-color: #7c5cff; z-index: 5; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast .t1 { font-size: 22px; font-weight: 700; }
+  #toast .t2 { font-size: 14px; color: #b9bfd0; margin-top: 4px; }
+  .overlay { inset: 0; position: fixed; background: rgba(8,9,12,.7); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .overlay.hidden { display: none; }
+  .overlay .box { max-width: 680px; width: calc(100% - 32px); max-height: calc(100% - 32px); overflow: auto; padding: 22px 26px; position: relative; }
+  .overlay h2 { margin: 0 0 6px; font-size: 26px; }
+  .overlay h2 span { color: #7c5cff; }
+  .overlay h4 { margin: 16px 0 6px; font-size: 13px; color: #9aa1b3; text-transform: uppercase; letter-spacing: .08em; }
+  .overlay p, .overlay li { font-size: 14px; line-height: 1.55; color: #c4c9d6; }
+  .overlay ul { padding-left: 18px; margin: 6px 0; }
+  .overlay .close { position: absolute; top: 14px; right: 14px; }
+  .overlay textarea, .overlay input { width: 100%; background: #14161b; color: #e6e8ee; border: 1px solid #3f4556; border-radius: 7px;
+    padding: 7px 9px; font-family: Consolas, monospace; font-size: 12px; }
+  .overlay textarea { height: 80px; resize: vertical; }
+  .overlay input { font-family: inherit; font-size: 13px; width: auto; flex: 1; }
+  .statgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+  .statgrid div { background: #1f232c; border-radius: 8px; padding: 7px 10px; font-size: 12px; color: #8b92a5; }
+  .statgrid b { display: block; font-size: 16px; color: #fff; }
+  .achgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+  .ach { background: #1f232c; border: 1px solid #333846; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #8b92a5; opacity: .5; }
+  .ach.done { opacity: 1; border-color: #d8b13a; background: #2a2618; }
+  .ach b { display: block; color: #fff; font-size: 13px; }
+  .bprow { display: flex; align-items: center; gap: 8px; background: #1f232c; border-radius: 8px; padding: 6px 10px; margin: 5px 0; font-size: 13px; }
+  .bprow span { flex: 1; }
+  .bprow small { color: #8b92a5; }
+  #orders { top: 12px; left: 12px; padding: 10px 12px; width: 236px; font-size: 13px; }
+  #orders h3 { margin: 0 0 6px; font-size: 13px; color: #9aa1b3; text-transform: uppercase; letter-spacing: .08em; }
+  .ord { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin: 7px 0; }
+  .ord .pill { min-width: 34px; text-align: center; padding: 1px 8px; border-radius: 999px; font-weight: 700; color: #fff; cursor: help; }
+  .ord .pb { height: 5px; background: #2a2e38; border-radius: 9px; overflow: hidden; margin-top: 3px; }
+  .ord .pb div { height: 100%; background: #d8b13a; }
+  .ord small { color: #8b92a5; font-size: 11px; }
+  #hintTxt { color: #ffd25a; }
+  .numlink { color: #8fd3ff; text-decoration: underline dotted; cursor: pointer; }
+  #toolopts { bottom: 88px; left: 50%; transform: translateX(-50%); padding: 4px; display: none; gap: 4px; }
+  #toolopts.show { display: flex; }
+  #menuBtn { display: none; top: 12px; right: 12px; z-index: 4; font-size: 18px; padding: 6px 11px; }
+  .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
+  .mode { background: #1f232c; border: 1px solid #3a4050; border-radius: 10px; padding: 12px; cursor: pointer; text-align: left;
+    color: #c4c9d6; font-family: inherit; font-size: 12.5px; line-height: 1.45; }
+  .mode:hover { border-color: #7c5cff; background: #262043; }
+  .mode b { display: block; font-size: 16px; color: #fff; margin-bottom: 4px; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 14px; color: #c4c9d6; cursor: pointer; }
+  .opt input { width: 18px; height: 18px; accent-color: #7c5cff; flex: none; }
+  .opt small { display: block; color: #8b92a5; font-size: 12px; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: #3a2f12; color: #ffd25a; margin-left: 6px; vertical-align: middle; }
+  #btnHint { padding: 1px 7px; font-size: 11px; }
+  kbd { background: #2c313d; border: 1px solid #454c5e; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; font-family: inherit; color: #fff; }
+  @media (max-width: 1300px) {
+    .tool { width: 48px; height: 52px; }
+    .tool .nm { display: none; }
+  }
+  #toolbar { max-width: calc(100% - 24px); overflow-x: auto; }
+  .tool { flex: none; }
+  @media (max-width: 900px) {
+    #info, #mini, #orders { display: none; }
+    #side { display: none; top: 60px; max-height: calc(100% - 170px); overflow-y: auto; z-index: 4; }
+    #side.open { display: block; }
+    #menuBtn { display: block; }
+    #hud { top: 58px; min-width: 0; width: calc(100% - 24px); }
+    .tool { width: 44px; height: 48px; }
+    .tool .ic { font-size: 18px; }
+    #toolopts { bottom: 76px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="panel">
+  <div class="lvl">Level <span id="lvl">1</span><span id="modeTag"></span></div>
+  <div class="goal">Liefere <span id="goalNum" class="num">1</span> &nbsp;<span id="goalCnt">0 / 10</span></div>
+  <div class="bar"><div id="bar"></div></div>
+  <div class="sub"><span id="rate">0</span> pro Minute · <span id="nextUnlock"></span></div>
+  <div class="sub"><button class="b" id="btnHint">💡 Rechentipp (I)</button> <button class="b" id="btnFind">🔍 Vorkommen (J)</button> <span id="hintTxt"></span></div>
+</div>
+
+<div id="orders" class="panel">
+  <h3>Bonusaufträge</h3>
+  <div id="orderList"></div>
+</div>
+
+<div id="side" class="panel">
+  <h3>Upgrades · <span id="pts">0</span> Punkte</h3>
+  <div id="ups"></div>
+  <hr>
+  <h3>Geschwindigkeit</h3>
+  <div class="row" id="speeds"></div>
+  <hr>
+  <div class="row">
+    <button class="b" id="btnAch">🏆 Erfolge & Statistik</button>
+    <button class="b" id="btnBp">📐 Blaupausen (B)</button>
+    <button class="b" id="btnSave">💾 Spielstand</button>
+    <button class="b" id="btnOpts">⚙ Einstellungen</button>
+  </div>
+  <hr>
+  <div class="row">
+    <button class="b" id="btnHelp">Hilfe (?)</button>
+    <button class="b" id="btnCenter">Zum Hub (H)</button>
+    <button class="b" id="btnMute"></button>
+    <button class="b" id="btnNew">Neues Spiel</button>
+  </div>
+</div>
+
+<div id="info" class="panel"></div>
+<canvas id="mini" class="panel" width="240" height="240" title="Minikarte – klicken zum Springen"></canvas>
+<div id="toolbar" class="panel"></div>
+<div id="toolopts" class="panel">
+  <button class="b" id="optRot" title="Drehen (R)">⟳ Drehen</button>
+  <button class="b" id="optMir" title="Spiegeln (F)">⇋ Spiegeln</button>
+  <button class="b" id="optEsc" title="Abbrechen (Esc)">✕</button>
+</div>
+<button class="b panel" id="menuBtn" title="Menü">☰</button>
+<div id="toast" class="panel"><div class="t1"></div><div class="t2"></div></div>
+
+<div id="modal" class="overlay hidden">
+  <div class="box panel"><button class="b close" id="modalClose">✕</button><div id="modalBody"></div></div>
+</div>
+
+<div id="help" class="overlay">
+  <div class="box panel">
+    <h2>Belt<span>matic</span></h2>
+    <p>Baue eine Fabrik aus Förderbändern und Rechenmaschinen. Fördere Zahlen aus den Vorkommen,
+      kombiniere sie mit Rechnern und liefere die gesuchte Zahl zum <b>Hub</b> in der Mitte.</p>
+    <ul>
+      <li><b>Extraktor</b> auf ein Zahlenvorkommen setzen – er fördert die Zahl in Pfeilrichtung.</li>
+      <li><b>Bänder</b> mit gedrückter Maustaste ziehen. Bänder können seitlich ineinander münden.</li>
+      <li><b>Rechner</b> (+ − × ÷ ^ %) sind 2 Felder breit: Eingänge <b>A</b> und <b>B</b> hinten, Ausgang vorne bei A.</li>
+      <li><b>Tunnel</b>: erst den Eingang, dann bis zu 5 Felder (per Upgrade mehr) weiter den Ausgang in gleicher Richtung setzen.</li>
+      <li><b>Sortierer</b>: lässt seine Zahl geradeaus durch, alles andere geht zur Seite. Standard = aktuelles Ziel, mit <kbd>E</kbd> ändern.</li>
+      <li><b>Zähler</b> zeigt den Durchsatz pro Minute, das <b>Lager</b> puffert bis zu 100 Zahlen.</li>
+      <li>Jedes Level und jeder <b>Bonusauftrag</b> (oben links) bringt einen <b>Upgrade-Punkt</b>. Neue Gebäude werden nach und nach freigeschaltet.</li>
+      <li>Kommst du nicht weiter? Der <b>💡 Rechentipp</b> (<kbd>I</kbd>) sucht einen Rechenweg aus Vorkommen nahe dem Hub.</li>
+    </ul>
+    <p><b>Steuerung</b></p>
+    <ul>
+      <li><kbd>Linksklick</kbd> bauen · <kbd>Rechtsklick</kbd> (ziehen) abreißen · <kbd>Strg</kbd>+<kbd>Z</kbd> rückgängig</li>
+      <li><kbd>R</kbd> drehen · <kbd>F</kbd> spiegeln (A/B bzw. Sortier-Seite) · <kbd>Q</kbd> Gebäude unter Maus kopieren · <kbd>E</kbd> Sortierer einstellen</li>
+      <li><kbd>Shift</kbd>+Ziehen: Bereich auswählen → <kbd>Strg</kbd>+<kbd>C</kbd> kopieren, <kbd>Strg</kbd>+<kbd>X</kbd> ausschneiden, <kbd>Entf</kbd> löschen, <kbd>Strg</kbd>+<kbd>V</kbd> einfügen</li>
+      <li><kbd>1</kbd>–<kbd>0</kbd>, <kbd>T</kbd>, <kbd>G</kbd>, <kbd>C</kbd>, <kbd>L</kbd>, <kbd>X</kbd> Werkzeug wählen · <kbd>Esc</kbd> abbrechen · <kbd>B</kbd> Blaupausen-Bibliothek</li>
+      <li><kbd>WASD</kbd> / Pfeiltasten / mittlere Maustaste / Ziehen ohne Werkzeug / Minikarte: Kamera bewegen</li>
+      <li><kbd>Mausrad</kbd> zoomen · <kbd>H</kbd> zum Hub · <kbd>P</kbd> Pause · <kbd>M</kbd> Ton an/aus</li>
+      <li><kbd>Strg</kbd>+<kbd>Y</kbd> wiederherstellen · <kbd>V</kbd> Stau-Ansicht · <kbd>J</kbd> Vorkommen suchen · <kbd>⌫</kbd> Abriss-Werkzeug</li>
+      <li>Touch: 1 Finger bauen/verschieben · 2 Finger zoomen</li>
+    </ul>
+    <p style="color:#8b92a5;font-size:12px">Der Spielstand wird automatisch im Browser gespeichert.</p>
+    <div style="text-align:right"><button class="b on" id="btnStart" style="font-size:15px;padding:8px 18px">Los geht's!</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ================= Grundlagen =================
+const W = 240, H = 240, HUB_X = 118, HUB_Y = 118, HUB_S = 4, STORE_CAP = 100;
+const tunRange = () => 5 + (S ? S.up.tun || 0 : 0);
+const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1]; // 0=Ost 1=Süd 2=West 3=Nord
+const idx = (x, y) => y * W + x;
+const inMap = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const ore = new Int32Array(W * H);
+const grid = new Array(W * H).fill(null);
+const buildings = new Set();
+let hub = null;
+
+const DEFS = {
+  belt:      { name: 'Band',           ic: '➜', key: '1', unlock: 1, desc: 'Transportiert Zahlen. Mit gedrückter Maustaste ziehen, um Bänder zu verlegen.' },
+  extractor: { name: 'Extraktor',      ic: '⛏', key: '2', unlock: 1, desc: 'Auf ein Zahlenvorkommen setzen. Fördert die Zahl in Pfeilrichtung.' },
+  add:       { name: 'Addierer',       ic: '+', op: '+', key: '3', unlock: 1, desc: 'Rechnet A + B. Eingänge hinten, Ausgang vorne bei A.' },
+  sub:       { name: 'Subtrahierer',   ic: '−', op: '−', key: '4', unlock: 3, desc: 'Rechnet A − B. Ergebnisse ≤ 0 werden vernichtet.' },
+  mul:       { name: 'Multiplizierer', ic: '×', op: '×', key: '5', unlock: 5, desc: 'Rechnet A × B.' },
+  div:       { name: 'Dividierer',     ic: '÷', op: '÷', key: '6', unlock: 7, desc: 'Rechnet A ÷ B (abgerundet). Ergebnisse ≤ 0 werden vernichtet.' },
+  pow:       { name: 'Potenzierer',    ic: 'xʸ', op: '^', key: '7', unlock: 9, desc: 'Rechnet A hoch B.' },
+  mod:       { name: 'Modulo',         ic: '%', op: '%', key: '8', unlock: 12, desc: 'Rest von A ÷ B. Rest 0 wird vernichtet.' },
+  split:     { name: 'Verteiler',      ic: '⑂', key: '9', unlock: 4, desc: 'Verteilt Zahlen abwechselnd nach vorne, links und rechts.' },
+  cross:     { name: 'Kreuzung',       ic: '✚', key: '0', unlock: 2, desc: 'Zwei Bänder können sich hier kreuzen.' },
+  tunnel:    { name: 'Tunnel',         ic: '⊓', key: 'T', unlock: 6, desc: 'Unterirdisches Band: Eingang setzen, dann in Reichweite (Upgrade) den Ausgang in gleicher Richtung.' },
+  sort:      { name: 'Sortierer',      ic: '⇶', key: 'G', unlock: 8, desc: 'Seine Zahl geht geradeaus, alle anderen zur Seite. E = Zahl einstellen.' },
+  count:     { name: 'Zähler',         ic: '⏱', key: 'C', unlock: 2, desc: 'Lässt Zahlen durch und zeigt den Durchsatz pro Minute an.' },
+  store:     { name: 'Lager',          ic: '▦', key: 'L', unlock: 10, desc: `Puffert bis zu ${STORE_CAP} Zahlen. Nimmt von hinten und den Seiten an, gibt vorne aus.` },
+  trash:     { name: 'Mülleimer',      ic: '🗑', key: 'X', unlock: 1, desc: 'Vernichtet alle Zahlen, die hineinkommen.' },
+};
+const TOOLS = ['belt', 'extractor', 'add', 'sub', 'mul', 'div', 'pow', 'mod', 'split', 'cross', 'tunnel', 'sort', 'count', 'store', 'trash'];
+const SYM = { add: '+', sub: '−', mul: '×', div: '÷', pow: '^', mod: '%' };
+const OPS = { add: (a, b) => a + b, sub: (a, b) => a - b, mul: (a, b) => a * b, div: (a, b) => Math.floor(a / b),
+              pow: (a, b) => Math.pow(a, b), mod: (a, b) => a % b };
+const OPCOL = { add: ['#1f3f78', '#4f8ff7'], sub: ['#6b3a1a', '#f0924a'], mul: ['#55206a', '#c46af0'],
+                div: ['#14524b', '#3fd0bd'], pow: ['#5e5214', '#ecd24a'], mod: ['#5a1f2f', '#f06a8a'] };
+const isOp = t => t in OPS;
+
+// ================= Spielzustand =================
+let S = null;          // persistenter Zustand
+let simT = 0;          // Simulationszeit
+let recent = [];       // Zeitpunkte der Ziel-Lieferungen (für Rate)
+let hubFlash = 0;
+let gameSpeed = 1, paused = false;
+let quiet = true;      // keine Effekte beim Laden
+const RACE_GOAL = 10;
+
+// ---- Einstellungen & Rekorde (spielstandübergreifend) ----
+const OPT_KEY = 'beltmatic_settings', REC_KEY = 'beltmatic_records';
+const OPT = { grid: true, oreNums: true, particles: true, jam: false, autosave: true };
+try { Object.assign(OPT, JSON.parse(localStorage.getItem(OPT_KEY))); } catch (e) {}
+function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); } catch (e) {} }
+function loadRecords() { try { return JSON.parse(localStorage.getItem(REC_KEY)) || {}; } catch (e) { return {}; } }
+function saveRecords(r) { try { localStorage.setItem(REC_KEY, JSON.stringify(r)); } catch (e) {} }
+
+// ---- Partikel ----
+let parts = [], flash = null;
+function puff(x, y, col, n = 6, spd = 1.2) {
+  if (!OPT.particles || parts.length > 700) return;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = spd * (.4 + Math.random() * .8), life = .35 + Math.random() * .35;
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, col, r: .05 + Math.random() * .05, g: 0 });
+  }
+}
+function confetti() {
+  if (!OPT.particles) return;
+  const cols = ['#7c5cff', '#3fd0ff', '#ffd25a', '#f06a8a', '#7ee081'];
+  for (let i = 0; i < 90; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, s = 4 + Math.random() * 6, life = 1 + Math.random() * .9;
+    parts.push({ x: HUB_X + 2, y: HUB_Y + 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life,
+                 col: cols[i % cols.length], r: .08 + Math.random() * .08, g: 9 });
+  }
+}
+function updateParts(dt) {
+  for (const p of parts) { p.life -= dt; p.vy += p.g * dt; p.vx *= .97; p.vy *= .97; p.x += p.vx * dt; p.y += p.vy * dt; }
+  parts = parts.filter(p => p.life > 0);
+}
+
+const beltSpeed = () => 1.6 * (1 + 0.2 * S.up.belt);
+const extRate = () => 0.5 * (1 + 0.25 * S.up.ext);
+const opRate = () => 1.0 * (1 + 0.3 * S.up.op);
+const UPS = [
+  { k: 'belt', name: 'Bandtempo', max: 10, fx: () => `${beltSpeed().toFixed(1)} Felder/s` },
+  { k: 'ext', name: 'Extraktoren', max: 10, fx: () => `${(extRate() * 60).toFixed(0)} /min` },
+  { k: 'op', name: 'Rechner', max: 10, fx: () => `${(opRate() * 60).toFixed(0)} /min` },
+  { k: 'tun', name: 'Tunnel-Reichweite', max: 5, fx: () => `${tunRange()} Felder` },
+];
+
+const FIXED = [[1, 10], [4, 20], [7, 30], [12, 40], [30, 50], [47, 60], [100, 80], [13, 80], [256, 100], [99, 120],
+               [343, 120], [61, 140]];
+function levelInfo(n) {
+  if (n <= FIXED.length) return { t: FIXED[n - 1][0], n: FIXED[n - 1][1] };
+  const r = mulberry32((S.seed ^ (n * 7919)) >>> 0);
+  const k = n - FIXED.length;
+  const max = Math.floor(150 * Math.pow(1.3, k)), min = Math.floor(max * 0.45);
+  return { t: min + Math.floor(r() * (max - min)), n: Math.min(500, 140 + k * 20) };
+}
+const target = () => levelInfo(S.level).t;
+
+// ================= Gebäude =================
+function pushOut(x, y, d, v) {
+  const tx = x + DX[d], ty = y + DY[d];
+  if (!inMap(tx, ty)) return false;
+  const b = grid[idx(tx, ty)];
+  return b ? b.accept(v, (d + 2) % 4, tx, ty) : false;
+}
+
+class Building {
+  constructor(type, x, y, d = 0, m = false) { this.type = type; this.x = x; this.y = y; this.d = d; this.m = !!m; }
+  cells() { return [[this.x, this.y]]; }
+  outs() { return []; }
+  accept() { return false; }
+  update() {}
+  extra() { return 0; }
+}
+class Belt extends Building {
+  constructor(x, y, d) { super('belt', x, y, d); this.items = []; }
+  accept(v, from) {
+    if (from === this.d) return false;
+    const last = this.items[this.items.length - 1];
+    if (last && last.p < 0.5) return false;
+    this.items.push({ v, p: 0, f: from });
+    return true;
+  }
+  update(dt) {
+    const s = beltSpeed() * dt, it = this.items;
+    for (let i = 0; i < it.length; i++) {
+      const max = i === 0 ? 1 : it[i - 1].p - 0.5;
+      it[i].p = Math.max(it[i].p, Math.min(it[i].p + s, max));
+    }
+    if (it.length && it[0].p >= 1 && pushOut(this.x, this.y, this.d, it[0].v)) it.shift();
+  }
+  outs() { return [[this.x, this.y, this.d]]; }
+}
+class Extractor extends Building {
+  constructor(x, y, d) { super('extractor', x, y, d); this.t = 0; this.buf = 0; }
+  update(dt) {
+    if (!this.buf) { this.t += dt * extRate(); if (this.t >= 1) { this.t = 0; this.buf = ore[idx(this.x, this.y)]; } }
+    if (this.buf && pushOut(this.x, this.y, this.d, this.buf)) this.buf = 0;
+  }
+  outs() { return [[this.x, this.y, this.d]]; }
+}
+class Operator extends Building {
+  constructor(type, x, y, d, m) { super(type, x, y, d, m); this.a = []; this.b = []; this.out = []; this.t = 0; }
+  side() { return this.m ? (this.d + 3) % 4 : (this.d + 1) % 4; }
+  cells() { const s = this.side(); return [[this.x, this.y], [this.x + DX[s], this.y + DY[s]]]; }
+  accept(v, from, cx, cy) {
+    if (from !== (this.d + 2) % 4) return false;
+    const q = (cx === this.x && cy === this.y) ? this.a : this.b;
+    if (q.length >= 2) return false;
+    q.push(v); return true;
+  }
+  update(dt) {
+    if (this.a.length && this.b.length && this.out.length < 2) {
+      this.t += dt * opRate();
+      if (this.t >= 1) {
+        this.t = 0;
+        const r = OPS[this.type](this.a.shift(), this.b.shift());
+        if (Number.isSafeInteger(r) && r > 0) this.out.push(r);
+      }
+    } else if (!(this.a.length && this.b.length)) this.t = 0;
+    if (this.out.length && pushOut(this.x, this.y, this.d, this.out[0])) this.out.shift();
+  }
+  outs() { return [[this.x, this.y, this.d]]; }
+}
+class Splitter extends Building {
+  constructor(x, y, d) { super('split', x, y, d); this.buf = null; this.p = 0; this.rr = 0; }
+  dirs() { return [this.d, (this.d + 3) % 4, (this.d + 1) % 4]; }
+  accept(v, from) {
+    if (from !== (this.d + 2) % 4 || this.buf !== null) return false;
+    this.buf = v; this.p = 0; return true;
+  }
+  update(dt) {
+    if (this.buf === null) return;
+    this.p = Math.min(1, this.p + beltSpeed() * dt * 2);
+    if (this.p < 1) return;
+    const ds = this.dirs();
+    for (let k = 0; k < 3; k++) {
+      const i = (this.rr + k) % 3;
+      if (pushOut(this.x, this.y, ds[i], this.buf)) { this.buf = null; this.rr = (i + 1) % 3; return; }
+    }
+  }
+  outs() { return this.dirs().map(d => [this.x, this.y, d]); }
+}
+class Sorter extends Building {
+  constructor(x, y, d, m, fv) { super('sort', x, y, d, m); this.fv = fv || 0; this.buf = null; this.p = 0; }
+  val() { return this.fv || target(); }
+  sideDir() { return this.m ? (this.d + 3) % 4 : (this.d + 1) % 4; }
+  accept(v, from) {
+    if (from !== (this.d + 2) % 4 || this.buf !== null) return false;
+    this.buf = v; this.p = 0; return true;
+  }
+  update(dt) {
+    if (this.buf === null) return;
+    this.p = Math.min(1, this.p + beltSpeed() * dt * 2);
+    if (this.p < 1) return;
+    if (pushOut(this.x, this.y, this.buf === this.val() ? this.d : this.sideDir(), this.buf)) this.buf = null;
+  }
+  outs() { return [[this.x, this.y, this.d], [this.x, this.y, this.sideDir()]]; }
+  extra() { return this.fv; }
+}
+class Tunnel extends Building {
+  constructor(x, y, d, exit) { super('tunnel', x, y, d); this.exit = !!exit; this.q = []; }
+  partner() {
+    if (this.exit) return null;
+    for (let k = 1, R = tunRange(); k <= R + 1; k++) {
+      const b = at(this.x + DX[this.d] * k, this.y + DY[this.d] * k);
+      if (b && b.type === 'tunnel' && b.d === this.d) return b.exit ? { b, k } : null;
+    }
+    return null;
+  }
+  accept(v, from) {
+    if (this.exit || from !== (this.d + 2) % 4 || !this.partner()) return false;
+    const last = this.q[this.q.length - 1];
+    if (last && last.p < 0.5) return false;
+    this.q.push({ v, p: 0 }); return true;
+  }
+  update(dt) {
+    if (this.exit || !this.q.length) return;
+    const pt = this.partner(); if (!pt) return;
+    const s = beltSpeed() * dt, q = this.q;
+    for (let i = 0; i < q.length; i++) {
+      const max = i === 0 ? pt.k : q[i - 1].p - 0.5;
+      q[i].p = Math.max(q[i].p, Math.min(q[i].p + s, max));
+    }
+    if (q[0].p >= pt.k && pushOut(pt.b.x, pt.b.y, this.d, q[0].v)) q.shift();
+  }
+  outs() { return this.exit ? [[this.x, this.y, this.d]] : []; }
+  extra() { return this.exit ? 1 : 0; }
+}
+class Counter extends Building {
+  constructor(x, y, d) { super('count', x, y, d); this.buf = null; this.p = 0; this.log = []; this.t0 = simT; this.last = 0; }
+  accept(v, from) {
+    if (from !== (this.d + 2) % 4 || this.buf !== null) return false;
+    this.buf = v; this.p = 0; return true;
+  }
+  update(dt) {
+    if (this.buf === null) return;
+    this.p = Math.min(1, this.p + beltSpeed() * dt * 2);
+    if (this.p >= 1 && pushOut(this.x, this.y, this.d, this.buf)) { this.log.push(simT); this.last = this.buf; this.buf = null; }
+  }
+  rate() {
+    while (this.log.length && this.log[0] < simT - 60) this.log.shift();
+    return Math.round(this.log.length / Math.min(60, Math.max(5, simT - this.t0)) * 60);
+  }
+  outs() { return [[this.x, this.y, this.d]]; }
+}
+class Storage extends Building {
+  constructor(x, y, d) { super('store', x, y, d); this.q = []; this.cd = 0; }
+  accept(v, from) {
+    if (from === this.d || this.q.length >= STORE_CAP) return false;
+    this.q.push(v); return true;
+  }
+  update(dt) {
+    this.cd -= dt;
+    if (this.q.length && this.cd <= 0 && pushOut(this.x, this.y, this.d, this.q[0])) { this.q.shift(); this.cd = .5 / beltSpeed(); }
+  }
+  outs() { return [[this.x, this.y, this.d]]; }
+}
+class Cross extends Building {
+  constructor(x, y) { super('cross', x, y, 0); this.s = [null, null]; }
+  accept(v, from) {
+    const a = from % 2;
+    if (this.s[a]) return false;
+    this.s[a] = { v, p: 0, d: (from + 2) % 4 }; return true;
+  }
+  update(dt) {
+    for (let a = 0; a < 2; a++) {
+      const it = this.s[a]; if (!it) continue;
+      it.p = Math.min(1, it.p + beltSpeed() * dt);
+      if (it.p >= 1 && pushOut(this.x, this.y, it.d, it.v)) this.s[a] = null;
+    }
+  }
+}
+class Trash extends Building {
+  constructor(x, y) { super('trash', x, y, 0); }
+  accept() { S.trashed++; return true; }
+}
+class Hub extends Building {
+  constructor() { super('hub', HUB_X, HUB_Y, 0); }
+  cells() { const c = []; for (let y = 0; y < HUB_S; y++) for (let x = 0; x < HUB_S; x++) c.push([HUB_X + x, HUB_Y + y]); return c; }
+  accept(v, from, cx, cy) { deliver(v, cx, cy); return true; }
+}
+
+const at = (x, y) => inMap(x, y) ? grid[idx(x, y)] : null;
+// Tunnel ohne festgelegten Typ: Ausgang, wenn dahinter ein freier Eingang gleicher Richtung liegt
+function autoExit(x, y, d) {
+  for (let k = 1, R = tunRange(); k <= R + 1; k++) {
+    const b = at(x - DX[d] * k, y - DY[d] * k);
+    if (b && b.type === 'tunnel' && b.d === d) return !b.exit;
+  }
+  return false;
+}
+function make(type, x, y, d, m, extra) {
+  switch (type) {
+    case 'belt': return new Belt(x, y, d);
+    case 'extractor': return new Extractor(x, y, d);
+    case 'split': return new Splitter(x, y, d);
+    case 'sort': return new Sorter(x, y, d, m, extra);
+    case 'tunnel': return new Tunnel(x, y, d, extra === undefined || extra === null ? autoExit(x, y, d) : extra);
+    case 'cross': return new Cross(x, y);
+    case 'count': return new Counter(x, y, d);
+    case 'store': return new Storage(x, y, d);
+    case 'trash': return new Trash(x, y);
+    default: return new Operator(type, x, y, d, m);
+  }
+}
+const ser = b => [b.type, b.x, b.y, b.d, b.m ? 1 : 0, b.extra()];
+
+// ---- Rückgängig ----
+let undoStack = [], redoStack = [], curGroup = null;
+const beginGroup = () => { curGroup = []; };
+function endGroup() {
+  if (curGroup && curGroup.length) { undoStack.push(curGroup); if (undoStack.length > 150) undoStack.shift(); redoStack = []; }
+  curGroup = null;
+}
+const rec = a => { if (curGroup) curGroup.push(a); };
+// Kehrt eine Aktionsgruppe um und liefert die Gegen-Gruppe (für Redo bzw. Undo)
+function invert(g) {
+  curGroup = [];
+  for (let i = g.length - 1; i >= 0; i--) {
+    const a = g[i];
+    if (a.k === 'add') { const b = at(a.x, a.y); if (b && b.type === a.t && b.x === a.x && b.y === a.y) removeB(b); }
+    else if (a.k === 'del') place(...a.s);
+    else if (a.k === 'rot') { const b = at(a.x, a.y); if (b && b.type === 'belt') setBeltDir(b, a.from); }
+  }
+  const inv = curGroup; curGroup = null;
+  return inv;
+}
+function undo() {
+  const g = undoStack.pop();
+  if (!g) { toast('Nichts rückgängig zu machen'); return; }
+  redoStack.push(invert(g)); sfx.remove(); save();
+}
+function redo() {
+  const g = redoStack.pop();
+  if (!g) { toast('Nichts wiederherzustellen'); return; }
+  undoStack.push(invert(g)); sfx.place(); save();
+}
+
+function canPlace(b) {
+  const single = b.cells().length === 1;
+  for (const [cx, cy] of b.cells()) {
+    if (!inMap(cx, cy)) return false;
+    const o = grid[idx(cx, cy)];
+    if (o && !(o.type === 'belt' || (single && o.type === b.type && o.cells().length === 1))) return false;
+  }
+  if (b.type === 'extractor' && !ore[idx(b.x, b.y)]) return false;
+  return true;
+}
+function setBeltDir(b, d) { if (b.d !== d) { rec({ k: 'rot', x: b.x, y: b.y, from: b.d }); b.d = d; } }
+function place(type, x, y, d, m, extra) {
+  if (!inMap(x, y)) return false;
+  const o = at(x, y);
+  if (o && type === 'belt' && o.type === 'belt') { if (o.d === d) return false; setBeltDir(o, d); return true; }
+  const b = make(type, x, y, d, m, extra);
+  if (o && o.type === type && o.x === x && o.y === y && o.d === b.d && o.m === b.m && o.extra() === b.extra()) return false;
+  if (!canPlace(b)) return false;
+  for (const [cx, cy] of b.cells()) { const e = grid[idx(cx, cy)]; if (e) removeB(e); }
+  for (const [cx, cy] of b.cells()) grid[idx(cx, cy)] = b;
+  buildings.add(b);
+  rec({ k: 'add', t: type, x, y });
+  miniDirty = true;
+  if (!quiet) for (const [cx, cy] of b.cells()) puff(cx + .5, cy + .5, '#9aa1b3', 5);
+  return true;
+}
+function removeB(b) {
+  if (!b || b.type === 'hub') return false;
+  rec({ k: 'del', s: ser(b) });
+  for (const [cx, cy] of b.cells()) if (grid[idx(cx, cy)] === b) grid[idx(cx, cy)] = null;
+  buildings.delete(b);
+  miniDirty = true;
+  return true;
+}
+
+// ================= Welt =================
+function genWorld(seed) {
+  ore.fill(0); grid.fill(null); buildings.clear();
+  const r = mulberry32(seed);
+  const cx = HUB_X + HUB_S / 2, cy = HUB_Y + HUB_S / 2;
+  const okOre = (x, y) => inMap(x, y) && !ore[idx(x, y)] && !(Math.abs(x + .5 - cx) < 4.5 && Math.abs(y + .5 - cy) < 4.5);
+  const blob = (x0, y0, v, size) => {
+    if (!okOre(x0, y0)) return;
+    const cells = [[x0, y0]]; ore[idx(x0, y0)] = v;
+    for (let tries = 0; cells.length < size && tries < size * 25; tries++) {
+      const [x, y] = cells[Math.floor(r() * cells.length)], d = Math.floor(r() * 4);
+      const nx = x + DX[d], ny = y + DY[d];
+      if (okOre(nx, ny)) { ore[idx(nx, ny)] = v; cells.push([nx, ny]); }
+    }
+  };
+  const start = [[6, -1, 1, 9], [-8, 2, 1, 8], [1, -8, 2, 9], [-2, 8, 2, 8], [-9, -7, 3, 8], [9, 7, 3, 7],
+    [13, -5, 5, 8], [-13, 6, 4, 7], [4, 13, 7, 7], [-5, -14, 6, 7], [16, 12, 1, 9], [-16, -2, 2, 9]];
+  for (const [dx, dy, v, s] of start) blob(Math.floor(cx + dx), Math.floor(cy + dy), v, s);
+  for (let i = 0; i < 560; i++) {
+    const x = Math.floor(r() * W), y = Math.floor(r() * H);
+    const dist = Math.hypot(x - cx, y - cy);
+    if (dist < 18) continue;
+    const maxV = Math.min(40, 4 + Math.floor(dist / 7));
+    blob(x, y, 1 + Math.floor(Math.pow(r(), 1.7) * maxV), 4 + Math.floor(r() * 12));
+  }
+  hub = new Hub();
+  for (const [x, y] of hub.cells()) grid[idx(x, y)] = hub;
+  oreValues = new Set(ore);
+  buildMiniBase();
+}
+
+let lastDeliverSfx = 0;
+function deliver(v, cx, cy) {
+  hubFlash = 1; S.total++;
+  if (v > S.maxDel) S.maxDel = v;
+  const o = S.orders.find(o => o.v === v);
+  if (o) {
+    o.got++;
+    if (o.got >= o.n) {
+      S.points++; S.ordersDone++;
+      S.orders[S.orders.indexOf(o)] = newOrder();
+      toast('Bonusauftrag erfüllt!', `${o.n}× ${fmt(o.v)} geliefert · +1 Upgrade-Punkt`);
+      sfx.level(); buildSide();
+    }
+  }
+  const L = levelInfo(S.level);
+  if (v !== L.t) return;
+  S.progress++;
+  recent.push(simT);
+  if (cx !== undefined) puff(cx + .5, cy + .5, itemCol(v)[1], 4, 2.2);
+  if (performance.now() - lastDeliverSfx > 140) { lastDeliverSfx = performance.now(); sfx.deliver(); }
+  if (S.progress >= L.n) levelUp();
+}
+function levelUp() {
+  S.level++; S.progress = 0; S.points++; recent = [];
+  confetti();
+  if (S.mode === 'race' && S.level === RACE_GOAL + 1 && !S.raceDone) {
+    S.raceDone = Math.max(S.time, .01);
+    const rec = loadRecords(), best = rec.race;
+    if (!best || S.time < best) { rec.race = S.time; saveRecords(rec); }
+    toast('🏁 Zeitrennen geschafft!', `Zeit: ${fmtTime(S.time)}${!best || S.time < best ? ' · Neuer Rekord!' : ` · Rekord: ${fmtTime(best)}`}`);
+  }
+  const un = TOOLS.filter(t => DEFS[t].unlock === S.level).map(t => DEFS[t].name);
+  toast(`Level ${S.level - 1} geschafft!`, `+1 Upgrade-Punkt${un.length ? ' · Neu: ' + un.join(', ') : ''}`);
+  sfx.level();
+  if (tool && tool !== 'bp' && !unlocked(tool)) tool = null;
+  hint = null;
+  buildToolbar(); buildSide(); save();
+}
+const unlocked = t => S.mode === 'sandbox' || S.level >= DEFS[t].unlock;
+
+// ---- Bonusaufträge ----
+function newOrder() {
+  const max = 12 + S.level * 10;
+  let v, guard = 0;
+  do { v = 2 + Math.floor(Math.random() * max); } while ((v === target() || S.orders.some(o => o && o.v === v)) && guard++ < 50);
+  return { v, n: Math.min(150, 15 + S.level * 4), got: 0 };
+}
+function ensureOrders() {
+  S.orders = (S.orders || []).filter(o => o && o.v);
+  while (S.orders.length < 3) S.orders.push(newOrder());
+}
+function rerollOrder(i) {
+  if (S.time < S.rerollAt) return;
+  S.orders[i] = null; S.orders[i] = newOrder();
+  S.rerollAt = S.time + 120;
+  sfx.place(); save();
+}
+let lastOrders = '';
+function renderOrders() {
+  const cd = Math.max(0, Math.ceil(S.rerollAt - S.time));
+  const key = JSON.stringify(S.orders) + cd;
+  if (key === lastOrders) return;
+  lastOrders = key;
+  const el = $('orderList'); el.innerHTML = '';
+  S.orders.forEach((o, i) => {
+    const row = document.createElement('div'); row.className = 'ord';
+    row.innerHTML = `<span class="pill" style="background:${itemCol(o.v)[0]}" title="Klicken für einen Rechentipp">${fmt(o.v)}</span>
+      <div><small>${o.got} / ${o.n} · Belohnung: 1 Punkt</small><div class="pb"><div style="width:${100 * o.got / o.n}%"></div></div></div>`;
+    const btn = document.createElement('button'); btn.className = 'b'; btn.textContent = cd ? cd + 's' : '↻';
+    btn.title = cd ? 'Neu würfeln (Abklingzeit)' : 'Auftrag neu würfeln (2 min Abklingzeit)';
+    btn.disabled = cd > 0;
+    btn.onclick = () => rerollOrder(i);
+    row.querySelector('.pill').onclick = () => { const r = findRecipe(o.v); toast(`Tipp für ${fmt(o.v)}`, r || 'Kein kurzer Rechenweg gefunden.'); };
+    row.appendChild(btn); el.appendChild(row);
+  });
+}
+
+// ---- Rechentipp ----
+function nearbyValues() {
+  const s = new Set(), R = 50, cx = HUB_X + 2, cy = HUB_Y + 2;
+  for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++)
+    if (inMap(x, y) && ore[idx(x, y)] && Math.hypot(x - cx, y - cy) <= R) s.add(ore[idx(x, y)]);
+  return [...s].sort((a, b) => a - b);
+}
+function findRecipe(t) {
+  const base = nearbyValues();
+  if (base.includes(t)) return `${t} gibt es direkt als Vorkommen!`;
+  const ops = Object.keys(OPS).filter(unlocked);
+  const LIM = Math.max(t * 4, 200);
+  const wrap = e => e.includes(' ') ? `(${e})` : e;
+  const known = new Set(base);
+  const comb = (A, B, out) => {
+    for (const [a, ea] of A) for (const [b, eb] of B) for (const op of ops) {
+      const r = OPS[op](a, b);
+      if (!Number.isSafeInteger(r) || r <= 0 || r > LIM) continue;
+      if (r === t) return `${t} = ${wrap(ea)} ${SYM[op]} ${wrap(eb)}`;
+      if (out && out.size < 30000 && !known.has(r) && !out.has(r)) out.set(r, `${wrap(ea)} ${SYM[op]} ${wrap(eb)}`);
+    }
+    return null;
+  };
+  const L0 = new Map(base.map(v => [v, String(v)])), L1 = new Map(), L2 = new Map();
+  let f = comb(L0, L0, L1); if (f) return f;
+  for (const k of L1.keys()) known.add(k);
+  f = comb(L1, L0, L2) || comb(L0, L1, L2); if (f) return f;
+  return comb(L2, L0, null) || comb(L0, L2, null) || comb(L1, L1, null);
+}
+let hint = null;
+function showHint() {
+  const t = target();
+  hint = findRecipe(t) || 'Kein kurzer Rechenweg mit den Vorkommen nahe dem Hub gefunden – erkunde weiter draußen!';
+  lastHud = '';
+}
+
+// ---- Erfolge ----
+function typeCount() { const c = {}; for (const b of buildings) c[b.type] = (c[b.type] || 0) + 1; return c; }
+let curRate = 0;
+const ACH = [
+  ['first', 'Erste Lieferung', 'Liefere eine Zahl zum Hub.', () => S.total >= 1],
+  ['lv5', 'Rechenlehrling', 'Erreiche Level 5.', () => S.level >= 5],
+  ['lv10', 'Rechenmeister', 'Erreiche Level 10.', () => S.level >= 10],
+  ['lv20', 'Zahlenmagier', 'Erreiche Level 20.', () => S.level >= 20],
+  ['b50', 'Fabrikant', 'Besitze 50 Gebäude.', () => buildings.size >= 50],
+  ['b250', 'Industrieller', 'Besitze 250 Gebäude.', () => buildings.size >= 250],
+  ['d1k', 'Fleißig', 'Liefere insgesamt 1.000 Zahlen.', () => S.total >= 1000],
+  ['d10k', 'Unermüdlich', 'Liefere insgesamt 10.000 Zahlen.', () => S.total >= 10000],
+  ['big1k', 'Vierstellig', 'Liefere eine Zahl ≥ 1.000.', () => S.maxDel >= 1000],
+  ['big1m', 'Millionär', 'Liefere eine Zahl ≥ 1.000.000.', () => S.maxDel >= 1e6],
+  ['o5', 'Auftragsarbeiter', 'Erfülle 5 Bonusaufträge.', () => S.ordersDone >= 5],
+  ['o25', 'Lieferant des Vertrauens', 'Erfülle 25 Bonusaufträge.', () => S.ordersDone >= 25],
+  ['ops', 'Alle Rechenarten', 'Habe jede Rechner-Art gleichzeitig gebaut.', c => Object.keys(OPS).every(t => c[t])],
+  ['tun', 'Maulwurf', 'Baue ein funktionierendes Tunnelpaar.', () => [...buildings].some(b => b.type === 'tunnel' && !b.exit && b.partner())],
+  ['trash', 'Verschwender', 'Wirf 100 Zahlen in den Müll.', () => S.trashed >= 100],
+  ['maxup', 'Ausgereizt', 'Bringe ein Upgrade auf die Höchststufe.', () => UPS.some(u => S.up[u.k] >= u.max)],
+  ['fast', 'Schnellrechner', 'Erreiche Level 5 in unter 15 Minuten Spielzeit.', () => S.level >= 5 && S.time < 900],
+  ['rate', 'Fließband', 'Liefere 60 Zielzahlen pro Minute.', () => curRate >= 60],
+];
+function checkAch() {
+  if (S.mode === 'sandbox') return;
+  const c = typeCount();
+  for (const [id, name, desc, fn] of ACH) {
+    if (S.ach[id] || !fn(c)) continue;
+    S.ach[id] = true;
+    toast(`🏆 Erfolg: ${name}`, desc);
+    [784, 988, 1175].forEach((f, i) => beep(f, .25, 'sine', .05, i * .08));
+  }
+}
+
+function tick(dt) {
+  simT += dt; S.time += dt;
+  for (const b of buildings) b.update(dt);
+}
+
+// ================= Ton =================
+let actx = null, muted = false;
+function beep(freq, dur, type = 'sine', vol = .05, delay = 0) {
+  if (muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+let lastPlaceSfx = 0;
+const sfx = {
+  place: () => { const n = performance.now(); if (n - lastPlaceSfx > 45) { lastPlaceSfx = n; beep(540, .06, 'triangle', .045); } },
+  remove: () => beep(200, .09, 'square', .025),
+  deliver: () => beep(990, .05, 'sine', .018),
+  error: () => beep(130, .12, 'sawtooth', .02),
+  level: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, .3, 'triangle', .06, i * .1)),
+};
+
+// ================= Speichern =================
+const SAVE_KEY = 'beltmatic_save_v1';
+function saveData() {
+  const bs = [];
+  for (const b of buildings) bs.push(ser(b));
+  return { ...S, cam: [cam.x, cam.y, zoom], muted, bs };
+}
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) {}
+}
+function freshState(seed) {
+  return { seed, mode: 'normal', raceDone: 0, level: 1, progress: 0, points: 0, total: 0, trashed: 0, time: 0, maxDel: 0, ordersDone: 0,
+           rerollAt: 0, ach: {}, orders: [], up: { belt: 0, ext: 0, op: 0, tun: 0 } };
+}
+function loadData(data) {
+  if (!data || !data.seed) return false;
+  const f = freshState(data.seed);
+  S = Object.assign(f, data, { up: Object.assign(f.up, data.up), ach: Object.assign({}, data.ach) });
+  delete S.bs; delete S.cam; delete S.muted;
+  muted = !!data.muted;
+  genWorld(S.seed);
+  quiet = true;
+  for (const [t, x, y, d, m, e] of data.bs || []) if (DEFS[t]) place(t, x, y, d, m, t === 'tunnel' && e === undefined ? null : e);
+  quiet = false; parts = [];
+  if (data.cam) { cam.x = data.cam[0]; cam.y = data.cam[1]; zoom = data.cam[2] || 1; }
+  ensureOrders();
+  recent = []; tool = null; sel = null; bp = null; undoStack = []; hint = null;
+  buildToolbar(); buildSide();
+  return true;
+}
+function load() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
+  return loadData(data);
+}
+function newGame(mode = 'normal') {
+  S = freshState((Math.random() * 2 ** 31) >>> 0);
+  S.mode = mode;
+  if (mode === 'sandbox') S.points = 0;
+  genWorld(S.seed);
+  quiet = false; parts = [];
+  ensureOrders();
+  cam.x = HUB_X + HUB_S / 2; cam.y = HUB_Y + HUB_S / 2; zoom = 1;
+  recent = []; tool = null; sel = null; bp = null; undoStack = []; redoStack = []; hint = null;
+  buildToolbar(); buildSide(); save();
+}
+
+// ================= Rendering =================
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let dpr = 1, cw = 0, ch = 0;
+function resize() {
+  dpr = window.devicePixelRatio || 1; cw = innerWidth; ch = innerHeight;
+  canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+  canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
+}
+addEventListener('resize', resize);
+const TILE = 40;
+let zoom = 1, ts = TILE;
+const cam = { x: HUB_X + 2, y: HUB_Y + 2 };
+const setWorld = () => ctx.setTransform(dpr * ts, 0, 0, dpr * ts, dpr * (cw / 2 - cam.x * ts), dpr * (ch / 2 - cam.y * ts));
+const toScreen = (x, y) => [(x - cam.x) * ts + cw / 2, (y - cam.y) * ts + ch / 2];
+
+const hueOf = v => (v * 137.508) % 360;
+const colCache = new Map();
+function itemCol(v) {
+  let c = colCache.get(v);
+  if (!c) { const h = hueOf(v); c = [`hsl(${h},62%,46%)`, `hsl(${h},70%,72%)`, `hsl(${h},30%,22%)`, `hsl(${h},55%,68%)`]; if (colCache.size < 5000) colCache.set(v, c); }
+  return c;
+}
+function fmt(v) {
+  if (v < 1e5) return String(v);
+  for (const [n, s] of [[1e15, 'Q'], [1e12, 'T'], [1e9, 'G'], [1e6, 'M'], [1e3, 'k']])
+    if (v >= n) { const q = v / n; return q.toFixed(q < 10 ? 2 : q < 100 ? 1 : 0) + s; }
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+function tri(cx, cy, d, s, col) {
+  const fx = DX[d], fy = DY[d], px = -fy, py = fx;
+  ctx.beginPath(); ctx.moveTo(cx + fx * s, cy + fy * s);
+  ctx.lineTo(cx - fx * s * .7 + px * s, cy - fy * s * .7 + py * s);
+  ctx.lineTo(cx - fx * s * .7 - px * s, cy - fy * s * .7 - py * s);
+  ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+}
+
+let TQ = [], IQ = []; // Text- und Item-Warteschlangen
+const txt = (s, x, y, size, col, bold = true, alpha = 1) => TQ.push([s, x, y, size, col, bold, alpha]);
+const itemAt = (v, x, y, r = .28, a = 1) => IQ.push([v, x, y, r, a]);
+
+function feeds(b, s) {
+  const nx = b.x + DX[s], ny = b.y + DY[s], n = at(nx, ny);
+  if (!n || n === b) return false;
+  const want = (s + 2) % 4;
+  return n.outs().some(([ox, oy, od]) => ox === nx && oy === ny && od === want);
+}
+function beltFrom(b) {
+  const back = (b.d + 2) % 4;
+  if (feeds(b, back)) return back;
+  const sides = [(b.d + 1) % 4, (b.d + 3) % 4].filter(s => feeds(b, s));
+  return sides.length === 1 ? sides[0] : back;
+}
+
+function drawBelt(b) {
+  const f = beltFrom(b), d = b.d, cx = b.x + .5, cy = b.y + .5;
+  const ex = cx + DX[f] * .5, ey = cy + DY[f] * .5, ox = cx + DX[d] * .5, oy = cy + DY[d] * .5;
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(cx, cy); ctx.lineTo(ox, oy);
+  ctx.strokeStyle = '#4a5162'; ctx.lineWidth = .8; ctx.stroke();
+  ctx.strokeStyle = '#2f343f'; ctx.lineWidth = .64; ctx.stroke();
+  if (ts < 9) return;
+  const off = (simT * beltSpeed()) % .5;
+  ctx.beginPath();
+  for (let u = off; u < 1; u += .5) {
+    let px, py, dx, dy;
+    if (u < .5) { dx = -DX[f]; dy = -DY[f]; px = ex + dx * u; py = ey + dy * u; }
+    else { dx = DX[d]; dy = DY[d]; px = cx + dx * (u - .5); py = cy + dy * (u - .5); }
+    const qx = -dy, qy = dx;
+    ctx.moveTo(px - dx * .08 + qx * .17, py - dy * .08 + qy * .17);
+    ctx.lineTo(px + dx * .07, py + dy * .07);
+    ctx.lineTo(px - dx * .08 - qx * .17, py - dy * .08 - qy * .17);
+  }
+  ctx.strokeStyle = '#5d6577'; ctx.lineWidth = .06; ctx.lineJoin = 'miter'; ctx.stroke();
+  if (b.items) for (const it of b.items) {
+    if (it.p < .5) itemAt(it.v, cx + DX[it.f] * (.5 - it.p), cy + DY[it.f] * (.5 - it.p));
+    else itemAt(it.v, cx + DX[d] * (it.p - .5), cy + DY[d] * (it.p - .5));
+  }
+}
+function drawExtractor(b, a = 1) {
+  const x = b.x, y = b.y, v = ore[idx(x, y)] || 0, c = itemCol(v || 1);
+  rr(x + .08, y + .08, .84, .84, .14); ctx.fillStyle = '#262b33'; ctx.fill();
+  ctx.lineWidth = .05; ctx.strokeStyle = c[0]; ctx.stroke();
+  ctx.save(); ctx.translate(x + .5, y + .5); ctx.rotate(simT * 2.5 * (b.buf ? 0 : 1) + (b.x + b.y));
+  ctx.strokeStyle = c[1]; ctx.lineWidth = .05;
+  for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(0, 0, .26, k * 2.094, k * 2.094 + 1.2); ctx.stroke(); }
+  ctx.restore();
+  tri(x + .5 + DX[b.d] * .37, y + .5 + DY[b.d] * .37, b.d, .12, c[1]);
+  if (v) txt(fmt(v), x + .5, y + .5, .3, '#fff', true, a);
+}
+function drawOp(b, a = 1) {
+  const cs = b.cells(), [ax, ay] = cs[0], [bx, by] = cs[1];
+  const rx = Math.min(ax, bx), ry = Math.min(ay, by), w = Math.abs(ax - bx) + 1, h = Math.abs(ay - by) + 1;
+  const [dark, light] = OPCOL[b.type], bk = (b.d + 2) % 4;
+  for (const [cx, cy] of cs) { // Eingangsnasen
+    const px = cx + .5 + DX[bk] * .44, py = cy + .5 + DY[bk] * .44, hor = DX[bk] !== 0;
+    ctx.fillStyle = '#11141a';
+    ctx.fillRect(px - (hor ? .06 : .2), py - (hor ? .2 : .06), hor ? .12 : .4, hor ? .4 : .12);
+  }
+  rr(rx + .07, ry + .07, w - .14, h - .14, .16); ctx.fillStyle = dark; ctx.fill();
+  ctx.lineWidth = .05; ctx.strokeStyle = light; ctx.stroke();
+  tri(ax + .5 + DX[b.d] * .38, ay + .5 + DY[b.d] * .38, b.d, .13, '#fff');
+  txt('A', ax + .5 + DX[bk] * .3, ay + .5 + DY[bk] * .3, .2, light, true, a);
+  txt('B', bx + .5 + DX[bk] * .3, by + .5 + DY[bk] * .3, .2, light, true, a);
+  txt(DEFS[b.type].op, rx + w / 2, ry + h / 2, .55, '#fff', true, a);
+  if (b.t > 0) {
+    const L = w > h ? w - .5 : .1, px = rx + (w > h ? .25 : w - .18), py = ry + (w > h ? h - .18 : .25);
+    ctx.fillStyle = '#00000066';
+    if (w > h) { ctx.fillRect(px, py, L, .06); ctx.fillStyle = light; ctx.fillRect(px, py, L * Math.min(1, b.t), .06); }
+    else { ctx.fillRect(px, py, .06, h - .5); ctx.fillStyle = light; ctx.fillRect(px, py, .06, (h - .5) * Math.min(1, b.t)); }
+  }
+  if (b.a.length) itemAt(b.a[0], ax + .5 + DX[bk] * .05, ay + .5 + DY[bk] * .05, .15);
+  if (b.b.length) itemAt(b.b[0], bx + .5 + DX[bk] * .05, by + .5 + DY[bk] * .05, .15);
+  if (b.out.length) itemAt(b.out[0], ax + .5 + DX[b.d] * .22, ay + .5 + DY[b.d] * .22, .15);
+}
+function drawSplit(b) {
+  const x = b.x, y = b.y;
+  rr(x + .08, y + .08, .84, .84, .14); ctx.fillStyle = '#21303f'; ctx.fill();
+  ctx.lineWidth = .05; ctx.strokeStyle = '#5aa0e0'; ctx.stroke();
+  for (const d of b.dirs()) tri(x + .5 + DX[d] * .3, y + .5 + DY[d] * .3, d, .1, '#8cc4f5');
+  const bk = (b.d + 2) % 4;
+  ctx.fillStyle = '#5aa0e0'; ctx.beginPath(); ctx.arc(x + .5 + DX[bk] * .3, y + .5 + DY[bk] * .3, .06, 0, 7); ctx.fill();
+  if (b.buf !== null) itemAt(b.buf, x + .5, y + .5, .2);
+}
+function drawSort(b, a = 1) {
+  const x = b.x, y = b.y, sd = b.sideDir(), v = b.val();
+  rr(x + .08, y + .08, .84, .84, .14); ctx.fillStyle = '#26331f'; ctx.fill();
+  ctx.lineWidth = .05; ctx.strokeStyle = '#9bd45a'; ctx.stroke();
+  tri(x + .5 + DX[b.d] * .34, y + .5 + DY[b.d] * .34, b.d, .11, '#b8f07a');
+  tri(x + .5 + DX[sd] * .34, y + .5 + DY[sd] * .34, sd, .09, '#7d8597');
+  const c = itemCol(v);
+  ctx.beginPath(); ctx.arc(x + .5, y + .5, .2, 0, 7); ctx.fillStyle = c[0]; ctx.fill();
+  if (!b.fv) { ctx.lineWidth = .035; ctx.strokeStyle = '#ffd25a'; ctx.stroke(); }
+  const s = fmt(v);
+  txt(s, x + .5, y + .5, Math.min(.22, .5 / s.length), '#fff', true, a);
+  if (b.buf !== null) itemAt(b.buf, x + .5 - DX[b.d] * .3, y + .5 - DY[b.d] * .3, .13);
+}
+function drawTunnel(b, a = 1) {
+  const x = b.x, y = b.y, d = b.d, ms = b.exit ? (d + 2) % 4 : d;
+  rr(x + .1, y + .1, .8, .8, .16); ctx.fillStyle = '#2a2238'; ctx.fill();
+  ctx.lineWidth = .05; ctx.strokeStyle = '#b48cff'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + .5 + DX[ms] * .14, y + .5 + DY[ms] * .14, .22, 0, 7); ctx.fillStyle = '#0b0910'; ctx.fill();
+  const k = b.exit ? .32 : -.3;
+  tri(x + .5 + DX[d] * k, y + .5 + DY[d] * k, d, .11, '#d9c4ff');
+  txt(b.exit ? 'AUS' : 'EIN', x + .5 + DX[ms] * .14, y + .5 + DY[ms] * .14, .14, '#d9c4ff', true, a);
+}
+function drawTunnelLink(b) {
+  const pt = b.partner();
+  ctx.lineWidth = .07; ctx.setLineDash([.15, .15]);
+  if (pt) {
+    ctx.strokeStyle = '#b48cff66';
+    ctx.beginPath(); ctx.moveTo(b.x + .5, b.y + .5); ctx.lineTo(pt.b.x + .5, pt.b.y + .5); ctx.stroke();
+    for (const it of b.q) itemAt(it.v, b.x + .5 + DX[b.d] * it.p, b.y + .5 + DY[b.d] * it.p, .2, .35);
+  }
+  ctx.setLineDash([]);
+}
+function drawCount(b, a = 1) {
+  const x = b.x, y = b.y;
+  rr(x + .08, y + .08, .84, .84, .14); ctx.fillStyle = '#1b2b2e'; ctx.fill();
+  ctx.lineWidth = .05; ctx.strokeStyle = '#4fd1c5'; ctx.stroke();
+  ctx.fillStyle = '#0a1214'; ctx.fillRect(x + .18, y + .24, .64, .4);
+  tri(x + .5 + DX[b.d] * .38, y + .5 + DY[b.d] * .38, b.d, .1, '#8ff0e6');
+  const r = b.rate ? b.rate() : 0;
+  txt(String(r), x + .5, y + .4, r > 999 ? .15 : .22, '#8ff0e6', true, a);
+  txt('/min', x + .5, y + .74, .13, '#6fb8b0', false, a);
+  if (b.buf !== null && b.buf !== undefined) itemAt(b.buf, x + .5 - DX[b.d] * .3, y + .5 - DY[b.d] * .3, .12);
+}
+function drawStore(b, a = 1) {
+  const x = b.x, y = b.y, n = b.q ? b.q.length : 0;
+  rr(x + .06, y + .06, .88, .88, .12); ctx.fillStyle = '#2b2617'; ctx.fill();
+  ctx.lineWidth = .05; ctx.strokeStyle = '#e0b84f'; ctx.stroke();
+  ctx.fillStyle = '#00000088'; ctx.fillRect(x + .2, y + .2, .6, .5);
+  ctx.fillStyle = '#e0b84f99'; const h = .5 * n / STORE_CAP; ctx.fillRect(x + .2, y + .7 - h, .6, h);
+  tri(x + .5 + DX[b.d] * .38, y + .5 + DY[b.d] * .38, b.d, .1, '#ffe08a');
+  txt(String(n), x + .5, y + .45, .2, '#fff', true, a);
+  if (n) txt(fmt(b.q[0]), x + .5, y + .8, .13, '#ffe08a', true, a);
+}
+function drawCross(b) {
+  const x = b.x, y = b.y;
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#4a5162'; ctx.lineWidth = .8;
+  ctx.beginPath(); ctx.moveTo(x, y + .5); ctx.lineTo(x + 1, y + .5); ctx.moveTo(x + .5, y); ctx.lineTo(x + .5, y + 1); ctx.stroke();
+  ctx.strokeStyle = '#2f343f'; ctx.lineWidth = .64; ctx.stroke();
+  rr(x + .2, y + .2, .6, .6, .12); ctx.fillStyle = '#3a3f4d'; ctx.fill();
+  ctx.lineWidth = .04; ctx.strokeStyle = '#8a93a8'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + .32, y + .5); ctx.lineTo(x + .68, y + .5); ctx.moveTo(x + .5, y + .32); ctx.lineTo(x + .5, y + .68); ctx.stroke();
+  for (const it of b.s) if (it) {
+    const k = it.p - .5;
+    itemAt(it.v, x + .5 + DX[it.d] * k, y + .5 + DY[it.d] * k);
+  }
+}
+function drawTrash(b) {
+  const x = b.x, y = b.y;
+  rr(x + .08, y + .08, .84, .84, .14); ctx.fillStyle = '#3a2326'; ctx.fill();
+  ctx.lineWidth = .05; ctx.strokeStyle = '#d0656f'; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + .3, y + .32); ctx.lineTo(x + .7, y + .32);
+  ctx.moveTo(x + .44, y + .32); ctx.lineTo(x + .44, y + .26); ctx.lineTo(x + .56, y + .26); ctx.lineTo(x + .56, y + .32);
+  ctx.moveTo(x + .34, y + .36); ctx.lineTo(x + .38, y + .74); ctx.lineTo(x + .62, y + .74); ctx.lineTo(x + .66, y + .36);
+  ctx.moveTo(x + .46, y + .44); ctx.lineTo(x + .46, y + .66); ctx.moveTo(x + .54, y + .44); ctx.lineTo(x + .54, y + .66);
+  ctx.strokeStyle = '#f0a0a8'; ctx.lineWidth = .04; ctx.stroke();
+}
+function drawHub() {
+  const L = levelInfo(S.level);
+  const g = ctx.createLinearGradient(HUB_X, HUB_Y, HUB_X + 4, HUB_Y + 4);
+  g.addColorStop(0, '#2c2152'); g.addColorStop(1, '#16263f');
+  rr(HUB_X + .08, HUB_Y + .08, HUB_S - .16, HUB_S - .16, .45); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = .08 + hubFlash * .06; ctx.strokeStyle = `rgba(${124 + hubFlash * 100},${92 + hubFlash * 120},255,1)`; ctx.stroke();
+  const s = fmt(L.t);
+  txt('ZIEL', HUB_X + 2, HUB_Y + .75, .36, '#9aa1b3');
+  txt(s, HUB_X + 2, HUB_Y + 1.85, Math.min(1.2, 3.2 / Math.max(1, s.length * .62)), '#fff');
+  txt(`${S.progress} / ${L.n}`, HUB_X + 2, HUB_Y + 2.85, .34, '#c9cfe0', false);
+  ctx.fillStyle = '#00000066'; ctx.fillRect(HUB_X + .6, HUB_Y + 3.2, 2.8, .14);
+  ctx.fillStyle = '#7c5cff'; ctx.fillRect(HUB_X + .6, HUB_Y + 3.2, 2.8 * S.progress / L.n, .14);
+}
+function drawBuilding(b, a = 1) {
+  switch (b.type) {
+    case 'belt': return drawBelt(b);
+    case 'extractor': return drawExtractor(b, a);
+    case 'split': return drawSplit(b);
+    case 'sort': return drawSort(b, a);
+    case 'tunnel': return drawTunnel(b, a);
+    case 'cross': return drawCross(b);
+    case 'count': return drawCount(b, a);
+    case 'store': return drawStore(b, a);
+    case 'trash': return drawTrash(b);
+    case 'hub': return drawHub();
+    default: return drawOp(b, a);
+  }
+}
+// Stau-Ansicht: rot = blockiert (Ausgang voll), gelb = wartet auf zweiten Eingang
+function jamState(b) {
+  switch (b.type) {
+    case 'belt': return b.items.length && b.items[0].p >= 1 ? 2 : 0;
+    case 'extractor': return b.buf ? 2 : 0;
+    case 'split': case 'sort': case 'count': return b.buf !== null && b.p >= 1 ? 2 : 0;
+    case 'store': return b.q.length >= STORE_CAP ? 2 : 0;
+    case 'tunnel': { if (b.exit || !b.q.length) return 0; const pt = b.partner(); return !pt || b.q[0].p >= pt.k ? 2 : 0; }
+    case 'cross': return b.s.some(it => it && it.p >= 1) ? 2 : 0;
+    default:
+      if (!isOp(b.type)) return 0;
+      if (b.out.length >= 2) return 2;
+      return (b.a.length > 0) !== (b.b.length > 0) ? 1 : 0;
+  }
+}
+function drawJam(list) {
+  for (const b of list) {
+    const s = jamState(b); if (!s) continue;
+    ctx.fillStyle = s === 2 ? 'rgba(255,70,70,.38)' : 'rgba(255,210,90,.3)';
+    for (const [cx, cy] of b.cells()) ctx.fillRect(cx, cy, 1, 1);
+  }
+}
+function drawGhost(g) {
+  const ok = canPlace(g) || (g.type === 'belt' && at(g.x, g.y) && at(g.x, g.y).type === 'belt');
+  const tq = TQ.length;
+  ctx.globalAlpha = .55; drawBuilding(g, .55); ctx.globalAlpha = 1;
+  if (!ok) { ctx.fillStyle = 'rgba(255,60,60,.35)'; for (const [cx, cy] of g.cells()) ctx.fillRect(cx, cy, 1, 1); }
+  for (let i = tq; i < TQ.length; i++) TQ[i][6] = .6;
+}
+
+function draw() {
+  ts = TILE * zoom;
+  TQ = []; IQ = [];
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#0f1115'; ctx.fillRect(0, 0, cw, ch);
+  setWorld();
+  const x0 = Math.max(0, Math.floor(cam.x - cw / 2 / ts) - 1), x1 = Math.min(W - 1, Math.ceil(cam.x + cw / 2 / ts));
+  const y0 = Math.max(0, Math.floor(cam.y - ch / 2 / ts) - 1), y1 = Math.min(H - 1, Math.ceil(cam.y + ch / 2 / ts));
+  ctx.fillStyle = '#1b1e25'; ctx.fillRect(0, 0, W, H);
+  if (OPT.grid && ts >= 12) {
+    ctx.beginPath();
+    for (let x = x0; x <= x1 + 1; x++) { ctx.moveTo(x, y0); ctx.lineTo(x, y1 + 1); }
+    for (let y = y0; y <= y1 + 1; y++) { ctx.moveTo(x0, y); ctx.lineTo(x1 + 1, y); }
+    ctx.strokeStyle = '#242832'; ctx.lineWidth = 1 / ts; ctx.stroke();
+  }
+  // Vorkommen
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const v = ore[idx(x, y)]; if (!v) continue;
+    const c = itemCol(v);
+    ctx.fillStyle = c[2]; ctx.fillRect(x + .04, y + .04, .92, .92);
+    if (OPT.oreNums && ts >= 16 && !grid[idx(x, y)]) txt(String(v), x + .5, y + .5, .36, c[3], true);
+  }
+  // Gebäude
+  const seen = new Set(), list = [];
+  for (let y = y0 - 6; y <= y1 + 6; y++) for (let x = x0 - 6; x <= x1 + 6; x++) {
+    const b = at(x, y);
+    if (b && !seen.has(b)) { seen.add(b); list.push(b); }
+  }
+  for (const b of list) if (b.type === 'tunnel' && !b.exit) drawTunnelLink(b);
+  for (const b of list) if (b.type === 'belt' || b.type === 'cross') drawBuilding(b);
+  for (const b of list) if (b.type !== 'belt' && b.type !== 'cross') drawBuilding(b);
+  if (OPT.jam) drawJam(list);
+
+  // Auswahl
+  if (sel) {
+    const [a, b, c, d] = selRect();
+    ctx.fillStyle = 'rgba(124,92,255,.14)'; ctx.fillRect(a, b, c - a + 1, d - b + 1);
+    ctx.strokeStyle = '#8c74ff'; ctx.lineWidth = 2 / ts; ctx.setLineDash([6 / ts, 4 / ts]);
+    ctx.strokeRect(a, b, c - a + 1, d - b + 1); ctx.setLineDash([]);
+  }
+  // Ghost / Hover
+  const [hx, hy] = hoverCell();
+  if (tool === 'bp' && bp) {
+    for (const s of bp.items) drawGhost(make(s[0], hx + s[1], hy + s[2], s[3], s[4], s[5]));
+  } else if (tool && tool !== 'erase' && !beltDrag && !del && !selecting) {
+    drawGhost(make(tool, hx, hy, rot, mir, tool === 'sort' ? sortVal : undefined));
+  }
+  if (inMap(hx, hy)) {
+    ctx.strokeStyle = del ? '#ff6b6b' : '#ffffff55'; ctx.lineWidth = 2 / ts;
+    ctx.strokeRect(hx + .02, hy + .02, .96, .96);
+  }
+  // Items
+  for (const [v, x, y, r, a] of IQ) {
+    const c = itemCol(v);
+    ctx.globalAlpha = a;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = c[0]; ctx.fill();
+    ctx.lineWidth = .035; ctx.strokeStyle = '#0d0f13'; ctx.stroke();
+  }
+  // Partikel
+  for (const p of parts) {
+    ctx.globalAlpha = Math.max(0, p.life / p.max);
+    ctx.fillStyle = p.col;
+    ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+  }
+  // Markierung vom Vorkommen-Finder
+  if (flash && flash.t > 0) {
+    const k = 1 - flash.t / 3, r = .7 + (k * 4 % 1) * 1.2;
+    ctx.globalAlpha = Math.min(1, flash.t);
+    ctx.strokeStyle = '#ffd25a'; ctx.lineWidth = .08;
+    ctx.beginPath(); ctx.arc(flash.x + .5, flash.y + .5, r, 0, 7); ctx.stroke();
+    ctx.strokeRect(flash.x, flash.y, 1, 1);
+  }
+  ctx.globalAlpha = 1;
+  // Texte (Bildschirmkoordinaten)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const [s, x, y, size, col, bold, a] of TQ) {
+    const px = size * ts; if (px < 6) continue;
+    const [sx, sy] = toScreen(x, y);
+    ctx.globalAlpha = a;
+    ctx.font = `${bold ? '700 ' : ''}${px.toFixed(1)}px "Segoe UI", system-ui, sans-serif`;
+    ctx.fillStyle = col; ctx.fillText(s, sx, sy + px * .04);
+  }
+  for (const [v, x, y, r, a] of IQ) {
+    const s = fmt(v), size = Math.min(r * 1.1, (r * 2.8) / Math.max(1, s.length)), px = size * ts;
+    if (px < 6) continue;
+    const [sx, sy] = toScreen(x, y);
+    ctx.globalAlpha = a;
+    ctx.font = `700 ${px.toFixed(1)}px "Segoe UI", system-ui, sans-serif`;
+    ctx.fillStyle = '#fff'; ctx.fillText(s, sx, sy + px * .05);
+  }
+  ctx.globalAlpha = 1;
+  if (paused) {
+    ctx.font = '700 16px "Segoe UI", system-ui'; ctx.fillStyle = '#ffd25a';
+    ctx.fillText('⏸ PAUSIERT (P)', cw / 2, 118);
+  }
+}
+
+// ================= Minikarte =================
+const mini = document.getElementById('mini'), mctx = mini.getContext('2d');
+const miniBase = document.createElement('canvas'); miniBase.width = W; miniBase.height = H;
+const miniLayer = document.createElement('canvas'); miniLayer.width = W; miniLayer.height = H;
+let miniDirty = true, miniTimer = 0;
+function hsl2rgb(h, s, l) {
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+function buildMiniBase() {
+  const g = miniBase.getContext('2d'), img = g.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) {
+    const v = ore[i], [r, gg, b] = v ? hsl2rgb(hueOf(v), .45, .32) : [27, 30, 37];
+    img.data[i * 4] = r; img.data[i * 4 + 1] = gg; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  miniDirty = true;
+}
+const MINICOL = { belt: '#8a93a8', extractor: '#7ee081', split: '#5aa0e0', sort: '#9bd45a', tunnel: '#b48cff', cross: '#8a93a8', trash: '#d0656f', count: '#4fd1c5', store: '#e0b84f' };
+function drawMini(dt) {
+  miniTimer -= dt;
+  if (miniDirty && miniTimer <= 0) {
+    miniDirty = false; miniTimer = .4;
+    const g = miniLayer.getContext('2d');
+    g.drawImage(miniBase, 0, 0);
+    for (const b of buildings) {
+      g.fillStyle = MINICOL[b.type] || OPCOL[b.type][1];
+      for (const [x, y] of b.cells()) g.fillRect(x, y, 1, 1);
+    }
+    g.fillStyle = '#9b7bff'; g.fillRect(HUB_X, HUB_Y, HUB_S, HUB_S);
+  }
+  mctx.drawImage(miniLayer, 0, 0);
+  const vw = cw / ts, vh = ch / ts;
+  mctx.strokeStyle = '#ffffffcc'; mctx.lineWidth = 1;
+  mctx.strokeRect(Math.round(cam.x - vw / 2) + .5, Math.round(cam.y - vh / 2) + .5, Math.max(2, Math.round(vw)), Math.max(2, Math.round(vh)));
+}
+let miniDrag = false;
+function miniJump(e) {
+  const r = mini.getBoundingClientRect();
+  cam.x = (e.clientX - r.left) / r.width * W; cam.y = (e.clientY - r.top) / r.height * H; clampCam();
+}
+mini.addEventListener('pointerdown', e => { miniDrag = true; mini.setPointerCapture(e.pointerId); miniJump(e); });
+mini.addEventListener('pointermove', e => { if (miniDrag) miniJump(e); });
+mini.addEventListener('pointerup', () => { miniDrag = false; });
+
+// ================= Eingabe =================
+let tool = null, rot = 0, mir = false, sortVal = 0;
+let mx = 0, my = 0, pan = null, beltDrag = null, paint = null, del = false, selecting = false;
+let sel = null, bp = null, lastBp = null;
+const keys = new Set();
+function hoverCell() { return [Math.floor((mx - cw / 2) / ts + cam.x), Math.floor((my - ch / 2) / ts + cam.y)]; }
+
+function selectTool(t) {
+  if (t && t !== 'erase' && !unlocked(t)) { toast('Noch gesperrt', `${DEFS[t].name} wird mit Level ${DEFS[t].unlock} freigeschaltet.`); sfx.error(); return; }
+  tool = (tool === t) ? null : t;
+  buildToolbar();
+}
+// ---- Auswahl & Blaupausen ----
+function selRect() { return [Math.min(sel.x0, sel.x1), Math.min(sel.y0, sel.y1), Math.max(sel.x0, sel.x1), Math.max(sel.y0, sel.y1)]; }
+function selBuildings() {
+  const [a, b, c, d] = selRect(), set = new Set();
+  for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) { const g = at(x, y); if (g && g.type !== 'hub') set.add(g); }
+  return [...set];
+}
+function copySel() {
+  if (!sel) return false;
+  const bs = selBuildings();
+  if (!bs.length) { toast('Auswahl ist leer'); return false; }
+  const [a, b, c, d] = selRect(), ox = Math.floor((a + c) / 2), oy = Math.floor((b + d) / 2);
+  bp = { items: bs.map(g => { const s = ser(g); s[1] -= ox; s[2] -= oy; return s; }) };
+  lastBp = bp; tool = 'bp'; buildToolbar();
+  return true;
+}
+function deleteSel() {
+  if (!sel) return;
+  beginGroup(); for (const g of selBuildings()) removeB(g); endGroup();
+  sel = null; sfx.remove(); save();
+}
+function rotateBp() { bp.items = bp.items.map(s => { const n = s.slice(); n[1] = -s[2]; n[2] = s[1]; n[3] = (s[3] + 1) % 4; return n; }); }
+function pasteBp(hx, hy) {
+  beginGroup();
+  let n = 0, locked = 0;
+  for (const s of bp.items) {
+    if (!DEFS[s[0]] || !unlocked(s[0])) { locked++; continue; }
+    if (place(s[0], hx + s[1], hy + s[2], s[3], s[4], s[5])) n++;
+  }
+  endGroup();
+  if (locked) toast('Teilweise eingefügt', `${locked} Gebäude sind noch gesperrt.`);
+  if (n) { sfx.place(); save(); } else sfx.error();
+}
+
+// ---- Blaupausen-Bibliothek ----
+const BP_KEY = 'beltmatic_blueprints';
+function loadLib() { try { return JSON.parse(localStorage.getItem(BP_KEY)) || []; } catch (e) { return []; } }
+function saveLib(l) { try { localStorage.setItem(BP_KEY, JSON.stringify(l)); return true; } catch (e) { return false; } }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function openBlueprints() {
+  const lib = loadLib();
+  let h = `<h2>📐 Blaupausen</h2><p>Gespeicherte Blaupausen bleiben auch bei einem neuen Spiel erhalten.</p>`;
+  if (bp) h += `<h4>Aktuelle Blaupause (${bp.items.length} Gebäude)</h4>
+    <div class="row"><input id="bpName" maxlength="40" placeholder="Name, z.B. „Addierer-Kette“"><button class="b on" id="bpSave">Speichern</button></div>`;
+  else h += `<p style="color:#8b92a5">Tipp: Wähle mit <kbd>Shift</kbd>+Ziehen einen Bereich und kopiere ihn mit <kbd>Strg</kbd>+<kbd>C</kbd>, um ihn hier zu speichern.</p>`;
+  h += `<h4>Bibliothek (${lib.length})</h4>`;
+  if (!lib.length) h += `<p style="color:#6f7689">Noch keine Blaupausen gespeichert.</p>`;
+  lib.forEach((e, i) => {
+    h += `<div class="bprow"><span>${esc(e.name)}</span><small>${e.items.length} Gebäude</small>
+      <button class="b on" data-use="${i}">Benutzen</button><button class="b" data-del="${i}">Löschen</button></div>`;
+  });
+  const body = openModal(h);
+  const inp = body.querySelector('#bpName');
+  if (inp) {
+    const doSave = () => {
+      const name = inp.value.trim() || `Blaupause ${lib.length + 1}`;
+      lib.push({ name, items: bp.items });
+      if (saveLib(lib)) toast('Blaupause gespeichert', name);
+      openBlueprints();
+    };
+    body.querySelector('#bpSave').onclick = doSave;
+    inp.onkeydown = e => { if (e.key === 'Enter') doSave(); };
+    inp.focus();
+  }
+  body.querySelectorAll('[data-use]').forEach(b => b.onclick = () => {
+    bp = { items: lib[+b.dataset.use].items.map(s => s.slice()) }; lastBp = bp; tool = 'bp';
+    buildToolbar(); closeModal();
+  });
+  body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    if (!confirm(`Blaupause „${lib[+b.dataset.del].name}“ löschen?`)) return;
+    lib.splice(+b.dataset.del, 1); saveLib(lib); openBlueprints();
+  });
+}
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+// ---- Touch: zwei Finger = zoomen & verschieben ----
+const ptrs = new Map();
+let pinch = null;
+function zoomAt(px, py, f) {
+  const wx = (px - cw / 2) / ts + cam.x, wy = (py - ch / 2) / ts + cam.y;
+  zoom = Math.max(.25, Math.min(3, zoom * f));
+  ts = TILE * zoom;
+  cam.x = wx - (px - cw / 2) / ts; cam.y = wy - (py - ch / 2) / ts;
+  clampCam();
+}
+function pinchInfo() {
+  const [a, b] = [...ptrs.values()];
+  return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+function cancelActions() {
+  if (beltDrag || paint || del) { endGroup(); save(); }
+  pan = null; beltDrag = null; paint = null; del = false; selecting = false;
+}
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size >= 2) { cancelActions(); pinch = pinchInfo(); return; }
+  mx = e.clientX; my = e.clientY;
+  const [cx, cy] = hoverCell();
+  if (e.button === 1) { pan = { x: mx, y: my }; return; }
+  if (e.button === 0 && e.shiftKey) { selecting = true; sel = { x0: cx, y0: cy, x1: cx, y1: cy }; return; }
+  if (e.button === 2 || (e.button === 0 && tool === 'erase')) { beginGroup(); del = true; if (removeB(at(cx, cy))) sfx.remove(); return; }
+  if (e.button !== 0) return;
+  if (tool === 'bp') { pasteBp(cx, cy); return; }
+  if (!tool) { sel = null; pan = { x: mx, y: my }; return; }
+  sel = null;
+  beginGroup();
+  if (tool === 'belt') { if (place('belt', cx, cy, rot)) sfx.place(); beltDrag = { x: cx, y: cy }; }
+  else {
+    if (place(tool, cx, cy, rot, mir, tool === 'sort' ? sortVal : undefined)) sfx.place();
+    if (!isOp(tool)) paint = { x: cx, y: cy };
+  }
+});
+addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && ptrs.size >= 2) {
+    const n = pinchInfo();
+    cam.x -= (n.x - pinch.x) / ts; cam.y -= (n.y - pinch.y) / ts;
+    zoomAt(n.x, n.y, n.d / pinch.d);
+    pinch = n; return;
+  }
+  if (pinch) return;
+  const px = mx, py = my;
+  mx = e.clientX; my = e.clientY;
+  if (pan) { cam.x -= (mx - px) / ts; cam.y -= (my - py) / ts; clampCam(); return; }
+  const [cx, cy] = hoverCell();
+  if (selecting) { sel.x1 = cx; sel.y1 = cy; return; }
+  if (beltDrag) {
+    let guard = 0;
+    while ((beltDrag.x !== cx || beltDrag.y !== cy) && guard++ < 200) {
+      const ddx = cx - beltDrag.x, ddy = cy - beltDrag.y;
+      const d = Math.abs(ddx) >= Math.abs(ddy) ? (ddx > 0 ? 0 : 2) : (ddy > 0 ? 1 : 3);
+      const prev = at(beltDrag.x, beltDrag.y);
+      if (prev && prev.type === 'belt') setBeltDir(prev, d);
+      beltDrag.x += DX[d]; beltDrag.y += DY[d];
+      rot = d;
+      if (place('belt', beltDrag.x, beltDrag.y, d)) sfx.place();
+    }
+  } else if (paint && (paint.x !== cx || paint.y !== cy)) {
+    paint.x = cx; paint.y = cy;
+    if (place(tool, cx, cy, rot, mir, tool === 'sort' ? sortVal : undefined)) sfx.place();
+  } else if (del) { if (removeB(at(cx, cy))) sfx.remove(); }
+});
+function pointerEnd(e) {
+  ptrs.delete(e.pointerId);
+  if (pinch) { if (ptrs.size === 0) pinch = null; return; }
+  if (beltDrag || paint || del) { endGroup(); save(); }
+  if (selecting) {
+    selecting = false;
+    if (sel && !selBuildings().length) sel = null;
+  }
+  pan = null; beltDrag = null; paint = null; del = false;
+}
+addEventListener('pointerup', pointerEnd);
+addEventListener('pointercancel', pointerEnd);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoomAt(mx, my, e.deltaY < 0 ? 1.12 : 1 / 1.12);
+}, { passive: false });
+function clampCam() { cam.x = Math.max(0, Math.min(W, cam.x)); cam.y = Math.max(0, Math.min(H, cam.y)); }
+
+function editSorter() {
+  const [cx, cy] = hoverCell(), b = at(cx, cy);
+  const cur = b && b.type === 'sort' ? b.fv : sortVal;
+  const ans = prompt('Welche Zahl soll der Sortierer geradeaus durchlassen?\n(leer lassen = immer das aktuelle Level-Ziel)', cur ? String(cur) : '');
+  if (ans === null) return;
+  const v = parseInt(ans, 10);
+  const nv = Number.isSafeInteger(v) && v > 0 ? v : 0;
+  if (b && b.type === 'sort') { b.fv = nv; save(); }
+  sortVal = nv;
+  keys.clear();
+}
+
+addEventListener('keydown', e => {
+  if (!document.getElementById('help').classList.contains('hidden')) {
+    if (e.key === 'Escape' || e.key === 'Enter') hideHelp();
+    return;
+  }
+  if (modalOpen()) { if (e.key === 'Escape') closeModal(); return; }
+  const k = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey) {
+    if (k === 'z' && e.shiftKey || k === 'y') { e.preventDefault(); redo(); }
+    else if (k === 'z') { e.preventDefault(); undo(); }
+    else if (k === 'c') { e.preventDefault(); if (copySel()) toast('Kopiert', `${bp.items.length} Gebäude · Klicken zum Einfügen, R drehen`); }
+    else if (k === 'x') { e.preventDefault(); if (copySel()) { deleteSel(); toast('Ausgeschnitten', `${bp.items.length} Gebäude`); } }
+    else if (k === 'v') { e.preventDefault(); if (lastBp) { bp = lastBp; tool = 'bp'; buildToolbar(); } }
+    return;
+  }
+  keys.add(k);
+  if (k === 'r') { if (tool === 'bp' && bp) rotateBp(); else rot = (rot + (e.shiftKey ? 3 : 1)) % 4; }
+  else if (k === 'f') mir = !mir;
+  else if (k === 'e') editSorter();
+  else if (k === 'escape') { if (sel) sel = null; else { tool = null; buildToolbar(); } }
+  else if (k === 'delete' || k === 'backspace') { if (sel) deleteSel(); else selectTool('erase'); }
+  else if (k === 'v') { OPT.jam = !OPT.jam; saveOpts(); toast(OPT.jam ? 'Stau-Ansicht an' : 'Stau-Ansicht aus', OPT.jam ? 'Rot = blockiert · Gelb = wartet auf zweiten Eingang' : ''); }
+  else if (k === 'j') findOrePrompt();
+  else if (k === 'h') { cam.x = HUB_X + HUB_S / 2; cam.y = HUB_Y + HUB_S / 2; }
+  else if (k === 'p') { paused = !paused; buildSide(); }
+  else if (k === 'm') { muted = !muted; buildSide(); save(); }
+  else if (k === '?') showHelp();
+  else if (k === 'i') showHint();
+  else if (k === 'b') openBlueprints();
+  else if (k === 'q') {
+    const [cx, cy] = hoverCell(), b = at(cx, cy);
+    if (b && DEFS[b.type] && unlocked(b.type)) {
+      tool = b.type; rot = b.d; mir = b.m;
+      if (b.type === 'sort') sortVal = b.fv;
+    } else tool = null;
+    buildToolbar();
+  } else {
+    const t = TOOLS.find(t => DEFS[t].key.toLowerCase() === k);
+    if (t) selectTool(t);
+  }
+});
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+
+// ================= UI =================
+const $ = id => document.getElementById(id);
+function buildToolbar() {
+  const tb = $('toolbar'); tb.innerHTML = '';
+  for (const t of TOOLS) {
+    const d = DEFS[t], el = document.createElement('button');
+    const lock = !unlocked(t);
+    el.className = 'tool' + (tool === t ? ' active' : '') + (lock ? ' locked' : '');
+    el.title = `${d.name} [${d.key}] – ${d.desc}${lock ? ` (ab Level ${d.unlock})` : ''}`;
+    el.innerHTML = `<span class="hk">${d.key}</span><span class="ic">${lock ? '🔒' : d.ic}</span><span class="nm">${lock ? 'Lv ' + d.unlock : d.name}</span>`;
+    el.onclick = () => selectTool(t);
+    tb.appendChild(el);
+  }
+  const er = document.createElement('button');
+  er.className = 'tool' + (tool === 'erase' ? ' active' : '');
+  er.title = 'Abriss [⌫] – Gebäude anklicken oder darüberziehen, um sie abzureißen (wie Rechtsklick).';
+  er.innerHTML = `<span class="hk">⌫</span><span class="ic">⛔</span><span class="nm">Abriss</span>`;
+  er.onclick = () => selectTool('erase');
+  tb.appendChild(er);
+  // Werkzeug-Optionen (auch für Touch)
+  $('toolopts').classList.toggle('show', !!tool && tool !== 'erase');
+  $('optMir').style.display = tool && (isOp(tool) || tool === 'sort') ? '' : 'none';
+}
+$('optRot').onclick = () => { if (tool === 'bp' && bp) rotateBp(); else rot = (rot + 1) % 4; };
+$('optMir').onclick = () => { mir = !mir; };
+$('optEsc').onclick = () => { tool = null; buildToolbar(); };
+$('menuBtn').onclick = () => $('side').classList.toggle('open');
+function buildSide() {
+  $('pts').textContent = S.mode === 'sandbox' ? '∞' : S.points;
+  $('modeTag').innerHTML = S.mode === 'sandbox' ? '<span class="tag">Sandbox</span>' : S.mode === 'race' ? '<span class="tag">Zeitrennen</span>' : '';
+  const ups = $('ups'); ups.innerHTML = '';
+  for (const u of UPS) {
+    const row = document.createElement('div'); row.className = 'uprow';
+    const lv = S.up[u.k];
+    row.innerHTML = `<div>${u.name} <small>Stufe ${lv}/${u.max}</small><br><small>${u.fx()}</small></div>`;
+    const btn = document.createElement('button'); btn.className = 'b'; btn.textContent = lv >= u.max ? 'max' : '+1';
+    const free = S.mode === 'sandbox';
+    btn.disabled = (!free && S.points < 1) || lv >= u.max;
+    btn.onclick = () => { if ((free || S.points > 0) && S.up[u.k] < u.max) { if (!free) S.points--; S.up[u.k]++; beep(700, .1, 'triangle', .05); buildSide(); save(); } };
+    row.appendChild(btn); ups.appendChild(row);
+  }
+  const sp = $('speeds'); sp.innerHTML = '';
+  for (const [label, v] of [['⏸', 0], ['1×', 1], ['2×', 2], ['4×', 4]]) {
+    const b = document.createElement('button'); b.className = 'b';
+    const on = v === 0 ? paused : (!paused && gameSpeed === v);
+    if (on) b.classList.add('on');
+    b.textContent = label;
+    b.onclick = () => { if (v === 0) paused = !paused; else { paused = false; gameSpeed = v; } buildSide(); };
+    sp.appendChild(b);
+  }
+  $('btnMute').textContent = muted ? '🔇 Ton aus' : '🔊 Ton an';
+}
+let lastHud = '', lastInfo = '';
+function fmtTime(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h ${m} min` : `${m} min ${s % 60} s`; }
+function updateHUD() {
+  const L = levelInfo(S.level);
+  while (recent.length && recent[0] < simT - 60) recent.shift();
+  const span = Math.min(60, Math.max(1, simT - (recent.length ? recent[0] : simT)));
+  const rate = recent.length > 1 ? Math.round(recent.length / Math.max(span, 10) * 60) : recent.length;
+  curRate = rate;
+  const nxt = TOOLS.filter(t => !unlocked(t)).sort((a, b) => DEFS[a].unlock - DEFS[b].unlock)[0];
+  const race = S.mode === 'race' ? (S.raceDone ? `🏁 Geschafft in ${fmtTime(S.raceDone)}` : `⏱ ${fmtTime(S.time)} · Ziel: Level ${RACE_GOAL} abschließen`) : '';
+  const key = [S.level, S.progress, rate, nxt, hint, race].join('|');
+  if (key !== lastHud) {
+    lastHud = key;
+    $('lvl').textContent = S.level;
+    $('goalNum').textContent = fmt(L.t);
+    $('goalNum').style.background = itemCol(L.t)[0];
+    $('goalCnt').textContent = `${S.progress} / ${L.n}`;
+    $('bar').style.width = (100 * S.progress / L.n) + '%';
+    $('rate').textContent = rate;
+    $('nextUnlock').textContent = race || (nxt ? `Nächste Freischaltung: ${DEFS[nxt].name} (Lv ${DEFS[nxt].unlock})` : 'Alles freigeschaltet');
+    $('hintTxt').innerHTML = hintHtml(hint);
+  }
+}
+
+// ---- Vorkommen-Finder ----
+let oreValues = new Set();
+function findOre(v) {
+  let best = null, bd = Infinity;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (ore[idx(x, y)] !== v) continue;
+    const d = (x - cam.x) ** 2 + (y - cam.y) ** 2;
+    if (d < bd) { bd = d; best = [x, y]; }
+  }
+  return best;
+}
+function jumpToOre(v) {
+  const p = findOre(v);
+  if (!p) { toast(`Kein Vorkommen ${v}`, 'Diese Zahl gibt es nicht direkt – du musst sie errechnen.'); sfx.error(); return; }
+  cam.x = p[0] + .5; cam.y = p[1] + .5;
+  flash = { x: p[0], y: p[1], t: 3 };
+  beep(660, .12, 'sine', .04);
+}
+function findOrePrompt() {
+  const ans = prompt('Welches Zahlenvorkommen suchst du? (das nächstgelegene wird angezeigt)');
+  keys.clear();
+  if (ans === null) return;
+  const v = parseInt(ans, 10);
+  if (v > 0) jumpToOre(v);
+}
+// Zahlen im Tipp anklickbar machen, wenn es sie als Vorkommen gibt
+function hintHtml(h) {
+  if (!h) return '';
+  return esc(h).replace(/\d+/g, m => oreValues.has(+m) ? `<span class="numlink" data-v="${m}" title="Zum Vorkommen springen">${m}</span>` : m);
+}
+$('hintTxt').addEventListener('click', e => { const v = e.target.dataset && e.target.dataset.v; if (v) jumpToOre(+v); });
+$('btnFind').onclick = findOrePrompt;
+
+// ---- Einstellungen ----
+function openSettings() {
+  const rows = [
+    ['grid', 'Raster anzeigen', 'Feine Linien zwischen den Feldern.'],
+    ['oreNums', 'Zahlen auf Vorkommen', 'Zeigt die Zahl auf jedem Vorkommen-Feld.'],
+    ['particles', 'Partikeleffekte', 'Staub beim Bauen, Funken bei Lieferungen, Konfetti beim Level-Aufstieg.'],
+    ['jam', 'Stau-Ansicht (V)', 'Rot = blockiert, Gelb = Rechner wartet auf den zweiten Eingang.'],
+    ['autosave', 'Automatisch speichern', 'Speichert alle 8 Sekunden und beim Schließen.'],
+  ];
+  let h = `<h2>⚙ Einstellungen</h2>`;
+  for (const [k, name, desc] of rows)
+    h += `<label class="opt"><input type="checkbox" data-k="${k}" ${OPT[k] ? 'checked' : ''}><span>${name}<small>${desc}</small></span></label>`;
+  h += `<label class="opt"><input type="checkbox" id="optSound" ${muted ? '' : 'checked'}><span>Soundeffekte (M)<small>Kurze Töne beim Bauen und Liefern.</small></span></label>`;
+  const body = openModal(h);
+  body.querySelectorAll('[data-k]').forEach(c => c.onchange = () => { OPT[c.dataset.k] = c.checked; saveOpts(); if (c.dataset.k === 'particles' && !c.checked) parts = []; });
+  body.querySelector('#optSound').onchange = e => { muted = !e.target.checked; buildSide(); save(); };
+}
+$('btnOpts').onclick = openSettings;
+
+// ---- Neues Spiel / Spielmodi ----
+function openNewGame() {
+  const best = loadRecords().race;
+  const body = openModal(`<h2>Neues Spiel</h2><p>Wähle einen Spielmodus. <b>Der aktuelle Spielstand wird ersetzt</b> – sichere ihn vorher unter „💾 Spielstand“, wenn du ihn behalten willst.</p>
+    <div class="modes">
+      <button class="mode" data-m="normal"><b>🧮 Normal</b>Das klassische Spiel: Level für Level neue Gebäude freischalten, Upgrades verdienen, Erfolge sammeln.</button>
+      <button class="mode" data-m="race"><b>⏱ Zeitrennen</b>Schließe Level ${RACE_GOAL} so schnell wie möglich ab. Die Spielzeit zählt (Pause stoppt die Uhr).<br><br>Rekord: <b style="display:inline;font-size:13px">${best ? fmtTime(best) : '–'}</b></button>
+      <button class="mode" data-m="sandbox"><b>🏖 Sandbox</b>Alle Gebäude freigeschaltet, Upgrades kostenlos. Zum freien Bauen und Ausprobieren – ohne Erfolge.</button>
+    </div>`);
+  body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    newGame(b.dataset.m); closeModal();
+    const m = b.dataset.m;
+    toast(m === 'race' ? '⏱ Zeitrennen gestartet' : m === 'sandbox' ? '🏖 Sandbox gestartet' : 'Neues Spiel gestartet',
+          m === 'race' ? `Schließe Level ${RACE_GOAL} so schnell wie möglich ab!` : m === 'sandbox' ? 'Alles ist freigeschaltet – viel Spaß!' : 'Viel Erfolg!');
+  });
+}
+
+// ---- Dialoge ----
+const modalOpen = () => !$('modal').classList.contains('hidden');
+function openModal(html) { $('modalBody').innerHTML = html; $('modal').classList.remove('hidden'); return $('modalBody'); }
+function closeModal() { $('modal').classList.add('hidden'); keys.clear(); }
+$('modalClose').onclick = closeModal;
+$('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
+function openAchievements() {
+  const c = typeCount(), done = ACH.filter(a => S.ach[a[0]]).length;
+  const stats = [
+    ['Spielzeit', fmtTime(S.time)], ['Level', S.level], ['Gebäude', buildings.size],
+    ['Geliefert gesamt', S.total.toLocaleString('de-DE')], ['Größte Zahl', fmt(S.maxDel || 0)],
+    ['Bonusaufträge', S.ordersDone], ['Im Müll', S.trashed.toLocaleString('de-DE')],
+    ['Bänder', c.belt || 0], ['Extraktoren', c.extractor || 0],
+    ['Rechner', Object.keys(OPS).reduce((s, t) => s + (c[t] || 0), 0)],
+  ];
+  let h = `<h2>🏆 Erfolge & Statistik</h2><h4>Statistik</h4><div class="statgrid">`;
+  for (const [k, v] of stats) h += `<div>${k}<b>${v}</b></div>`;
+  h += `</div><h4>Erfolge (${done} / ${ACH.length})</h4><div class="achgrid">`;
+  for (const [id, name, desc] of ACH) h += `<div class="ach${S.ach[id] ? ' done' : ''}"><b>${S.ach[id] ? '🏆' : '🔒'} ${name}</b>${desc}</div>`;
+  openModal(h + '</div>');
+}
+function openSaveModal() {
+  save();
+  let code = '';
+  try { code = btoa(unescape(encodeURIComponent(JSON.stringify(saveData())))); } catch (e) {}
+  const body = openModal(`<h2>💾 Spielstand</h2>
+    <h4>Exportieren</h4><p>Diesen Code kannst du sichern oder auf einem anderen Gerät importieren.</p>
+    <textarea id="expCode" readonly>${code}</textarea>
+    <div class="row"><button class="b on" id="cpCode">Code kopieren</button><button class="b" id="dlCode">Als Datei herunterladen</button></div>
+    <h4>Importieren</h4><p>Code einfügen – <b>der aktuelle Spielstand wird überschrieben.</b></p>
+    <textarea id="impCode" placeholder="Code hier einfügen …"></textarea>
+    <div class="row"><button class="b" id="doImp">Importieren</button></div>`);
+  body.querySelector('#cpCode').onclick = () => {
+    const ta = body.querySelector('#expCode'); ta.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(
+      () => toast('Code kopiert'), () => { try { document.execCommand('copy'); toast('Code kopiert'); } catch (e) {} });
+  };
+  body.querySelector('#dlCode').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
+    a.download = `beltmatic-level${S.level}.txt`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  body.querySelector('#doImp').onclick = () => {
+    const raw = body.querySelector('#impCode').value.trim();
+    let data = null;
+    try { data = JSON.parse(decodeURIComponent(escape(atob(raw)))); } catch (e) {}
+    if (!data || !data.seed) { toast('Ungültiger Code', 'Der Spielstand konnte nicht gelesen werden.'); sfx.error(); return; }
+    if (!confirm('Aktuellen Spielstand wirklich überschreiben?')) return;
+    loadData(data); save(); closeModal();
+    toast('Spielstand geladen', `Level ${S.level}`);
+  };
+}
+const DIRN = ['Osten', 'Süden', 'Westen', 'Norden'];
+function updateInfo() {
+  const [cx, cy] = hoverCell();
+  let h = '';
+  if (tool === 'bp' && bp) h += `<b>Blaupause</b> · ${bp.items.length} Gebäude<br><span style="color:#8b92a5">Klicken zum Einfügen · R drehen · Esc abbrechen</span><br>`;
+  else if (tool === 'erase') h += `<b>Abriss</b> · Gebäude anklicken oder darüberziehen<br>`;
+  else if (tool) {
+    let extra = '';
+    if (isOp(tool)) extra = mir ? ' · gespiegelt' : '';
+    if (tool === 'sort') extra = ` · Zahl: ${sortVal || 'Ziel'}${mir ? ' · Seite links' : ' · Seite rechts'}`;
+    if (tool === 'tunnel') extra = autoExit(cx, cy, rot) ? ' · wird <b>Ausgang</b>' : ' · wird <b>Eingang</b>';
+    h += `<b>${DEFS[tool].name}</b> · Richtung: ${DIRN[rot]}${extra}<br><span style="color:#8b92a5">${DEFS[tool].desc}</span><br>`;
+  }
+  if (sel && !selecting) h += `<b>Auswahl</b>: ${selBuildings().length} Gebäude<br><span style="color:#8b92a5">Strg+C kopieren · Strg+X ausschneiden · Entf löschen</span><br>`;
+  if (inMap(cx, cy)) {
+    const b = at(cx, cy), v = ore[idx(cx, cy)];
+    if (b) {
+      if (b.type === 'hub') h += `<b>Hub</b> – nimmt alle Zahlen an. Gesucht: <b>${fmt(target())}</b>`;
+      else {
+        h += `<b>${DEFS[b.type].name}</b>`;
+        if (b.type === 'belt') h += ` · ${b.items.length} Zahl(en)`;
+        if (isOp(b.type)) h += ` · A: [${b.a.map(fmt).join(', ')}] B: [${b.b.map(fmt).join(', ')}]`;
+        if (b.type === 'extractor') h += ` · fördert ${v}`;
+        if (b.type === 'count') h += ` · <b>${b.rate()}</b> pro Minute · zuletzt: ${b.last ? fmt(b.last) : '–'}`;
+        if (b.type === 'store') h += ` · ${b.q.length} / ${STORE_CAP} gelagert`;
+        if (b.type === 'sort') h += ` · lässt <b>${fmt(b.val())}</b> durch${b.fv ? '' : ' (Ziel)'} · E ändern`;
+        if (b.type === 'tunnel') h += b.exit ? ' · Ausgang' : (b.partner() ? ` · Eingang, ${b.q.length} Zahl(en) unterwegs` : ' · Eingang <span style="color:#ff8a8a">ohne Ausgang!</span>');
+      }
+    } else if (v) h += `Zahlenvorkommen <b>${v}</b> – hier einen Extraktor setzen.`;
+    else h += `<span style="color:#6f7689">Feld ${cx}, ${cy}</span>`;
+  }
+  if (!tool) h += `<br><span style="color:#6f7689">Werkzeug wählen: 1–0, T, G, C, L, X · Shift+Ziehen: Auswahl · Hilfe: ?</span>`;
+  else if (tool !== 'bp' && tool !== 'erase') h += `<br><span style="color:#6f7689">R drehen · F spiegeln · Rechtsklick abreißen · Strg+Z rückgängig</span>`;
+  if (OPT.jam) h += `<br><span style="color:#ff8a8a">■</span> blockiert · <span style="color:#ffd25a">■</span> wartet auf Eingang <span style="color:#6f7689">(V aus)</span>`;
+  if (h !== lastInfo) { $('info').innerHTML = h; lastInfo = h; }
+}
+let toastQ = [], toastBusy = false;
+function toast(a, b) {
+  if (toastQ.length < 6) toastQ.push([a, b]);
+  if (!toastBusy) nextToast();
+}
+function nextToast() {
+  const t = $('toast'), n = toastQ.shift();
+  if (!n) { toastBusy = false; t.classList.remove('show'); return; }
+  toastBusy = true;
+  t.querySelector('.t1').textContent = n[0]; t.querySelector('.t2').textContent = n[1] || '';
+  t.classList.add('show');
+  setTimeout(nextToast, toastQ.length ? 2200 : 3200);
+}
+function showHelp() { $('help').classList.remove('hidden'); }
+function hideHelp() { $('help').classList.add('hidden'); }
+$('btnStart').onclick = hideHelp;
+$('btnHelp').onclick = showHelp;
+$('btnCenter').onclick = () => { cam.x = HUB_X + HUB_S / 2; cam.y = HUB_Y + HUB_S / 2; };
+$('btnMute').onclick = () => { muted = !muted; buildSide(); save(); };
+$('btnHint').onclick = showHint;
+$('btnAch').onclick = openAchievements;
+$('btnBp').onclick = openBlueprints;
+$('btnSave').onclick = openSaveModal;
+$('btnNew').onclick = openNewGame;
+
+// ================= Hauptschleife =================
+resize();
+if (load()) { hideHelp(); buildToolbar(); buildSide(); }
+else newGame();
+undoStack = []; redoStack = [];
+setInterval(() => { if (OPT.autosave) save(); }, 8000);
+addEventListener('beforeunload', () => { if (OPT.autosave) save(); });
+
+let last = performance.now(), acc = 0, achTimer = 2;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const ps = 700 / ts * dt;
+  if (keys.has('w') || keys.has('arrowup')) cam.y -= ps;
+  if (keys.has('s') || keys.has('arrowdown')) cam.y += ps;
+  if (keys.has('a') || keys.has('arrowleft')) cam.x -= ps;
+  if (keys.has('d') || keys.has('arrowright')) cam.x += ps;
+  clampCam();
+  if (!paused) {
+    acc += dt * gameSpeed;
+    const step = 1 / 60; let n = 0;
+    while (acc >= step && n < 30) { tick(step); acc -= step; n++; }
+    if (n >= 30) acc = 0;
+  }
+  hubFlash = Math.max(0, hubFlash - dt * 4);
+  updateParts(dt);
+  if (flash) { flash.t -= dt; if (flash.t <= 0) flash = null; }
+  draw(); drawMini(dt); updateHUD(); updateInfo(); renderOrders();
+  achTimer -= dt;
+  if (achTimer <= 0) { achTimer = 1; checkAch(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

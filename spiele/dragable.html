@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>was</title>
+<style>
+
+@keyframes rainbow{
+		100%,0%{
+			color: rgb(255,0,0);
+		}
+		8%{
+			color: rgb(255,127,0);
+		}
+		16%{
+			color: rgb(255,255,0);
+		}
+		25%{
+			color: rgb(127,255,0);
+		}
+		33%{
+			color: rgb(0,255,0);
+		}
+		41%{
+			color: rgb(0,255,127);
+		}
+		50%{
+			color: rgb(0,255,255);
+		}
+		58%{
+			color: rgb(0,127,255);
+		}
+		66%{
+			color: rgb(0,0,255);
+		}
+		75%{
+			color: rgb(127,0,255);
+		}
+		83%{
+			color: rgb(255,0,255);
+		}
+		91%{
+			color: rgb(255,0,127);
+		}
+}
+
+@keyframes rotating {
+  0%  { transform: rotate(0);}
+  100%{ transform: rotate(1turn);}
+}
+
+@keyframes rotatingfast {
+  0%  { transform: rotate(0);}
+  100%{ transform: rotate(0.98turn);}
+}
+
+@keyframes merge{
+  0%{transform:scale(1)}
+  30%{transform:scale(1.45)}
+  65%{transform:scale(.88)}
+  85%{transform:scale(1.08)}
+  100%{transform:scale(1)}
+}
+
+
+body{
+  background:linear-gradient(135deg,#4400ff 0%,#ff00bb 33%,#00b3ff 66%,#00ff6e 100%);
+  color:#000000;
+  font-family:'Courier New',monospace;
+  min-height:100vh;
+  overflow-x:hidden;
+  user-select:none
+}
+
+
+#mydiv {
+  position: absolute;
+  z-index: 9;
+  animation-iteration-count: infinite;
+  background:#000000;
+  border: 1px solid #ffffff;
+  text-align: center;
+}
+
+#dragable_item {
+  position: absolute;
+  z-index: 20;
+  animation-iteration-count: infinite;
+  background:#000000;
+  border: 1px solid #ffffff;
+  text-align: center;
+}
+
+#fan {
+  padding: 1px;
+  position: absolute;
+  z-index: 10;
+  animation-iteration-count: infinite;
+  background:#727272;
+  border: 1px solid #000000;
+  text-align: center;
+  animation: rotatingfast 4s linear infinite;
+}
+
+#mydivheader {
+  padding: 50px;
+  cursor: wait;
+  z-index: 10;
+  animation: rainbow 2.5s linear;
+  animation-iteration-count: infinite;
+  
+}
+
+.demo{
+  width:400px;
+  height:400px;
+  font-size:5em;
+  float:left;
+  text-align:center;
+}
+
+
+.rainbow{
+		animation: rainbow 2.5s linear;
+		animation-iteration-count: infinite;
+}
+
+.background{
+
+  position: absolute;
+  z-index: 15;
+  animation-iteration-count: infinite;
+  background:#000000;
+  border: 1px solid #ffffff;
+  text-align: center;
+  animation: rotating 4s linear infinite;
+
+}
+
+
+.a-merge{
+  animation:merge 4.2s cubic-bezier(.34,1.56,.64,1)
+
+}
+
+
+</style>
+<body>
+
+<div class="rainbow" id="mydiv">
+    <div id="mydivheader">Moin</div>
+    
+</div>
+
+<div class="merge" id="dragable_item">
+    <div id="mydivheader">Woody</div>
+    
+</div>
+
+<div class="rainbow" id="fan">
+    <div id="mydivheader">                     </div>
+
+</div>
+
+
+<div class="rainbow" id="background">
+    <div id="mydivheader">Servus</div>
+    
+</div>
+
+
+
+<script>
+
+
+
+
+dragElement(document.getElementById("mydiv"));
+dragElement(document.getElementById("dragable_item"));
+dragElement(document.getElementById("fan"));
+dragElement(document.getElementById("background"));
+
+
+
+
+
+function dragElement(elmnt) {
+  var pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+  if (document.getElementById(elmnt.id + "header")) {
+    // if present, the header is where you move the DIV from:
+    document.getElementById(elmnt.id + "header").onmousedown = dragMouseDown;
+  } else {
+    // otherwise, move the DIV from anywhere inside the DIV:
+    elmnt.onmousedown = dragMouseDown;
+  }
+
+  function dragMouseDown(e) {
+    e = e || window.event;
+    e.preventDefault();
+    // get the mouse cursor position at startup:
+    pos3 = e.clientX;
+    pos4 = e.clientY;
+    document.onmouseup = closeDragElement;
+    // call a function whenever the cursor moves:
+    document.onmousemove = elementDrag;
+  }
+
+  function elementDrag(e) {
+    e = e || window.event;
+    e.preventDefault();
+    // calculate the new cursor position:
+    pos1 = pos3 - e.clientX;
+    pos2 = pos4 - e.clientY;
+    pos3 = e.clientX;
+    pos4 = e.clientY;
+    // set the element's new position:
+    elmnt.style.top = (elmnt.offsetTop - pos2) + "px";
+    elmnt.style.left = (elmnt.offsetLeft - pos1) + "px";
+  }
+
+  function closeDragElement() {
+    // stop moving when mouse button is released:
+    document.onmouseup = null;
+    document.onmousemove = null;
+  }
+}
+
+
+
+</script>
+</body>
+</html>

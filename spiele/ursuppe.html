@@ -1,0 +1,1318 @@
+<title>Ursuppe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: freie Arbeitsfläche (Punktraster) links, Fundstücke-Liste rechts; auf dem Handy untereinander */
+:root{
+  --bg:#eef2f5; --board:#f5f7f9; --dot:#cdd6df; --surface:#ffffff; --ink:#14212b; --muted:#5b6977;
+  --line:#d4dce5; --accent:#2856c7; --accent-soft:#e2e9fa; --new:#0d8a5d; --new-soft:#dcf3ea;
+  --shadow:0 1px 2px rgba(20,33,43,.08),0 2px 6px rgba(20,33,43,.06);
+  --shadow-lift:0 6px 18px rgba(20,33,43,.18);
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1218; --board:#111820; --dot:#223040; --surface:#19222e; --ink:#e5ecf2; --muted:#93a1b0;
+  --line:#2a3747; --accent:#86a7ff; --accent-soft:#1d2a47; --new:#3dcf92; --new-soft:#123326;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.3); --shadow-lift:0 8px 22px rgba(0,0,0,.55);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1218; --board:#111820; --dot:#223040; --surface:#19222e; --ink:#e5ecf2; --muted:#93a1b0;
+  --line:#2a3747; --accent:#86a7ff; --accent-soft:#1d2a47; --new:#3dcf92; --new-soft:#123326;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.3); --shadow-lift:0 8px 22px rgba(0,0,0,.55);
+  color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-columns:1fr minmax(260px,350px)}
+.board{position:relative;overflow:hidden;background-color:var(--board);
+  background-image:radial-gradient(var(--dot) 1px,transparent 1.3px);background-size:22px 22px;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+.brand{position:absolute;top:14px;left:max(16px,env(safe-area-inset-left,0px));z-index:5;pointer-events:none}
+.brand h1{margin:0;font-family:var(--f-display);font-weight:800;font-size:26px;letter-spacing:-.02em;line-height:1}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.tools{position:absolute;top:14px;right:16px;z-index:5;display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:500;cursor:pointer;box-shadow:var(--shadow)}
+.btn:hover{border-color:var(--accent)}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.danger{color:#c2362b}
+.status{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:14px;z-index:5;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);pointer-events:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--new);box-shadow:0 0 0 3px var(--new-soft)}
+.hint{position:absolute;right:16px;bottom:14px;z-index:5;font-size:12px;color:var(--muted);text-align:right;pointer-events:none;max-width:46ch}
+#layer{position:absolute;inset:0;z-index:2}
+
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 10px;border:1px solid var(--line);background:var(--surface);
+  border-radius:8px;font-size:15px;font-weight:500;box-shadow:var(--shadow);cursor:grab;white-space:nowrap;line-height:1.3}
+.chip .emo{font-size:17px;line-height:1}
+.chip:hover{border-color:var(--accent)}
+#layer .chip{position:absolute;touch-action:none}
+.chip.dragging{position:fixed;z-index:100;cursor:grabbing;box-shadow:var(--shadow-lift);transform:scale(1.05);pointer-events:none}
+.chip.target,.chip.sel{border-color:var(--accent);background:var(--accent-soft)}
+.chip.sel{box-shadow:0 0 0 3px var(--accent-soft),var(--shadow)}
+.chip.busy{pointer-events:none;background:linear-gradient(90deg,var(--surface) 0%,var(--accent-soft) 50%,var(--surface) 100%);background-size:200% 100%;animation:shimmer 1s linear infinite}
+.chip.pop{animation:pop .35s ease-out}
+.chip.new{border-color:var(--new)}
+.chip.new::after{content:"neu";font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--new);background:var(--new-soft);padding:2px 5px;border-radius:4px}
+.chip.gone{transition:opacity .15s,transform .15s;opacity:0;transform:scale(.8)}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:0 0}}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+.side{display:flex;flex-direction:column;min-height:0;background:var(--surface);border-left:1px solid var(--line)}
+.sideHead{padding-block:14px 10px;padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);display:grid;gap:10px}
+.sideHead input{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.meta b{color:var(--ink);font-variant-numeric:tabular-nums}
+.meta select{border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:4px 6px;font-size:13px}
+.inv{flex:1;min-height:0;overflow:auto;padding-block:12px 20px;padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px}
+.inv .chip{touch-action:pan-y;font-size:14px}
+.inv .empty{color:var(--muted);font-size:13px}
+
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-140%);z-index:200;background:var(--ink);color:var(--surface);padding:9px 14px;border-radius:8px;font-size:14px;font-weight:500;transition:transform .25s;max-width:min(90vw,440px);text-align:center}
+.toast.show{transform:translate(-50%,0)}
+
+.overlay{position:fixed;inset:0;z-index:300;background:rgba(10,16,22,.45);display:grid;place-items:center;padding:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;max-width:460px;width:100%;padding:22px;box-shadow:var(--shadow-lift);display:grid;gap:16px;max-height:90vh;overflow:auto}
+.panel h2{margin:0;font-family:var(--f-display);font-size:22px}
+.panel p{margin:0;font-size:14px;color:var(--muted);line-height:1.5}
+.panel a{color:var(--accent)}
+.panel label{font-size:13px;font-weight:600;display:grid;gap:6px}
+.panel input{padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+
+.tools{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 150px)}
+.btn:disabled{opacity:.6;cursor:progress}
+.ibtn{margin-left:2px;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--muted);
+  font:600 11px/1 var(--f-body);font-style:italic;display:inline-grid;place-items:center;cursor:pointer;padding:0}
+.ibtn:hover{color:var(--accent);border-color:var(--accent)}
+.infoPanel{max-width:560px}
+.infoHead{display:flex;gap:14px;align-items:center}
+.bigEmo{font-size:44px;line-height:1}
+.infoHead h2{font-size:26px}
+.infoHead p{margin-top:4px}
+.infoPanel h3{margin:14px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.chip.mini{font-size:13px;padding:3px 9px 3px 7px;gap:5px;cursor:pointer;box-shadow:none}
+.chip.mini .emo{font-size:14px}
+.treeWrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree ul{padding-left:24px}
+.tree li{position:relative;padding:3px 0}
+.tree ul>li::before{content:"";position:absolute;left:-14px;top:0;bottom:0;border-left:1.5px solid var(--line)}
+.tree ul>li:last-child::before{bottom:calc(100% - 17px)}
+.tree ul>li::after{content:"";position:absolute;left:-14px;top:17px;width:11px;border-top:1.5px solid var(--line)}
+.trow{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tnote{font-size:12px;color:var(--muted)}
+.steps{margin:0;padding-left:26px;display:grid;gap:4px;font-size:14px;font-variant-numeric:tabular-nums}
+.steps li{white-space:pre-wrap}
+.uses{display:flex;flex-wrap:wrap;gap:6px}
+.why{margin:2px 0 0;font-size:15px;color:var(--ink);font-style:italic;border-left:3px solid var(--accent);padding-left:10px}
+.panel select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%;font-weight:400}
+@media (max-width:720px){
+  .app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 38%}
+  .side{border-left:0;border-top:1px solid var(--line)}
+  .hint{display:none}
+  .brand h1{font-size:22px}
+  .brand p{display:none}
+}
+@media (prefers-reduced-motion:reduce){.chip.pop,.chip.busy{animation:none}.toast{transition:none}}
+</style>
+
+<div class="app">
+  <main class="board" id="board">
+    <div class="brand"><h1>Ursuppe</h1><p>Aus vier Elementen wird alles.</p></div>
+    <div class="tools">
+      <button class="btn" id="mixBtn" type="button" title="Bildet zufällige Paare aus allen Begriffen auf dem Feld und kombiniert sie">Alles mischen</button>
+      <button class="btn" id="fillBtn" type="button" title="Platziert alle entdeckten Wörter gleich oft, bis etwa 1000 auf dem Feld liegen">Feld füllen</button>
+      <button class="btn" id="clearBtn" type="button">Aufräumen</button>
+      <button class="btn" id="settingsBtn" type="button">Einstellungen</button>
+    </div>
+    <div id="layer"></div>
+    <div class="status"><span class="dot" id="aiDot"></span><span id="aiText">Verbinde …</span></div>
+    <div class="hint">Zieh einen Begriff auf einen anderen oder tippe zwei nacheinander an, um sie zu kombinieren. Doppelklick kopiert, zurück in die Liste ziehen entfernt.</div>
+  </main>
+  <aside class="side">
+    <div class="sideHead">
+      <input id="search" type="search" placeholder="Fundstücke durchsuchen …" autocomplete="off">
+      <div class="meta">
+        <span><b id="count">4</b> entdeckt</span>
+        <select id="sort" aria-label="Sortierung">
+          <option value="time">Reihenfolge</option>
+          <option value="new">Neueste zuerst</option>
+          <option value="az">A–Z</option>
+          <option value="emoji">Nach Emoji</option>
+        </select>
+      </div>
+    </div>
+    <div class="inv" id="inv"></div>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="overlay" id="info" hidden>
+  <div class="panel infoPanel" id="infoPanel" role="dialog" aria-modal="true" aria-labelledby="infoName">
+    <div class="infoHead">
+      <span class="bigEmo" id="infoEmoji"></span>
+      <div><h2 id="infoName"></h2><p id="infoMeta"></p></div>
+    </div>
+    <div id="infoBody"></div>
+    <div class="row">
+      <button class="btn" id="infoPlace" type="button">Aufs Feld legen</button>
+      <button class="btn primary" id="infoClose" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="settings" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h2 id="setTitle">Einstellungen</h2>
+    <p id="aiInfo"></p>
+    <label for="provider">Welche KI?
+      <select id="provider">
+        <option value="auto">Automatisch: kostenlose KI (Chrome-KI, sonst Gemini)</option>
+        <option value="chrome">Chrome-KI: gratis, läuft auf deinem Computer, ohne Konto</option>
+        <option value="gemini">Google Gemini: gratis mit eigenem Schlüssel</option>
+        <option value="claude">Claude: nur im Artifact, zählt zu deinem Claude-Limit</option>
+        <option value="anthropic">Anthropic API: kostenpflichtig, eigener Schlüssel</option>
+        <option value="off">Keine KI</option>
+      </select>
+    </label>
+    <p id="chromeInfo"></p>
+    <div class="row"><button class="btn" id="chromeBtn" type="button" hidden>Chrome-KI herunterladen</button></div>
+    <label for="geminiKey">Google-Gemini-Schlüssel (kostenlos)
+      <input id="geminiKey" type="password" placeholder="AIza…" autocomplete="off">
+    </label>
+    <p>So bekommst du ihn gratis: mit einem Google-Konto auf <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> „API-Schlüssel erstellen“ klicken und hier einfügen. Keine Kreditkarte nötig.</p>
+    <p id="geminiWarn" hidden>Hinweis: Im Claude-Artifact kann Gemini nicht verwendet werden. Öffne dafür die Datei ursuppe.html direkt im Browser.</p>
+    <label for="quality">Wie gründlich soll die KI überlegen?
+      <select id="quality">
+        <option value="fast">Schnell: schnellste Antworten</option>
+        <option value="good">Gründlich: überlegt länger, bessere Ergebnisse</option>
+        <option value="best">Maximal: am gründlichsten</option>
+      </select>
+    </label>
+    <label for="apiKey">Anthropic API-Schlüssel (kostenpflichtig, nur für die lokale Datei)
+      <input id="apiKey" type="password" placeholder="sk-ant-…" autocomplete="off">
+    </label>
+    <p>Schlüssel bleiben nur in diesem Browser gespeichert und werden nur an den jeweiligen Anbieter geschickt.</p>
+    <div class="row">
+      <button class="btn" id="keyClear" type="button">Schlüssel löschen</button>
+      <button class="btn primary" id="keySave" type="button">Speichern</button>
+    </div>
+    <hr>
+    <p>Alle Entdeckungen und gelernten Rezepte löschen und mit Wasser, Feuer, Erde und Luft neu beginnen.</p>
+    <div class="row">
+      <button class="btn danger" id="resetBtn" type="button">Fortschritt zurücksetzen</button>
+      <button class="btn" id="closeSettings" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const START = [["Wasser","💧"],["Feuer","🔥"],["Erde","🌍"],["Luft","💨"]];
+
+// Feste Grundrezepte (A|B|Ergebnis|Emoji). Alles darüber hinaus erfindet die KI.
+const RAW = `
+Wasser|Wasser|See|🏞️
+Feuer|Feuer|Vulkan|🌋
+Erde|Erde|Berg|⛰️
+Luft|Luft|Wind|🌬️
+Wasser|Feuer|Dampf|♨️
+Wasser|Erde|Pflanze|🌱
+Wasser|Luft|Regen|🌧️
+Feuer|Erde|Lava|🫠
+Feuer|Luft|Rauch|🌫️
+Erde|Luft|Staub|🟤
+Dampf|Luft|Wolke|☁️
+Wolke|Wasser|Regen|🌧️
+Wolke|Wolke|Gewitter|⛈️
+Wolke|Feuer|Blitz|⚡
+Wolke|Luft|Himmel|🌤️
+Gewitter|Erde|Blitz|⚡
+Himmel|Feuer|Sonne|☀️
+Himmel|Himmel|Weltraum|🌌
+Himmel|Stein|Meteorit|☄️
+Sonne|Regen|Regenbogen|🌈
+Sonne|Pflanze|Blume|🌻
+Sonne|Sonne|Hitze|🥵
+Sonne|Wolke|Schatten|⛱️
+Mond|Himmel|Nacht|🌃
+Nacht|Sonne|Tag|🌅
+Sonne|Mond|Finsternis|🌑
+Weltraum|Stein|Mond|🌙
+Weltraum|Sonne|Stern|⭐
+Stern|Stern|Galaxie|🌌
+Erde|Weltraum|Planet|🪐
+Weltraum|Mensch|Astronaut|🧑‍🚀
+Weltraum|Flugzeug|Rakete|🚀
+Rakete|Mond|Mondlandung|🌕
+Weltraum|Leben|Alien|👽
+Alien|Flugzeug|UFO|🛸
+Pflanze|Pflanze|Baum|🌳
+Baum|Baum|Wald|🌲
+Pflanze|Erde|Gras|🌿
+Blume|Blume|Garten|🌷
+Baum|Blume|Obst|🍎
+Lava|Wasser|Stein|🪨
+Lava|Luft|Stein|🪨
+Stein|Feuer|Metall|⚙️
+Stein|Stein|Mauer|🧱
+Stein|Wasser|Sand|⏳
+Mauer|Mauer|Haus|🏠
+Haus|Haus|Dorf|🏘️
+Dorf|Dorf|Stadt|🏙️
+Stadt|Stadt|Großstadt|🌆
+Stein|Stadt|Straße|🛣️
+Sand|Sand|Wüste|🏜️
+Sand|Feuer|Glas|🥃
+Sand|Meer|Strand|🏖️
+Wüste|Pflanze|Kaktus|🌵
+Wüste|Wasser|Oase|🏝️
+See|See|Meer|🌊
+Meer|Meer|Ozean|🌊
+Wind|Wasser|Welle|🌊
+Welle|Welle|Tsunami|🌊
+Wind|Wind|Tornado|🌪️
+Tornado|Wasser|Wasserhose|🌊
+Regen|Berg|Fluss|🏞️
+Erde|Regen|Schlamm|🟫
+Staub|Wasser|Schlamm|🟫
+Staub|Wind|Sandsturm|🌪️
+Schlamm|Pflanze|Sumpf|🪷
+Berg|Berg|Gebirge|🏔️
+Vulkan|Erde|Erdbeben|🫨
+Vulkan|Wasser|Insel|🏝️
+Vulkan|Meer|Insel|🏝️
+Insel|Baum|Palme|🌴
+Blitz|Meer|Leben|🧬
+Blitz|Wasser|Leben|🧬
+Leben|Erde|Mensch|🧑
+Leben|Wasser|Fisch|🐟
+Leben|Meer|Fisch|🐟
+Leben|Luft|Vogel|🐦
+Leben|Wald|Tier|🦌
+Leben|Pflanze|Tier|🦌
+Fisch|Fisch|Schwarm|🐠
+Fisch|Mensch|Angler|🎣
+Mensch|Mensch|Liebe|❤️
+Liebe|Mensch|Familie|👨‍👩‍👧
+Liebe|Liebe|Hochzeit|💍
+Liebe|Blume|Rose|🌹
+Mensch|Feuer|Koch|🧑‍🍳
+Metall|Stein|Werkzeug|🔨
+Metall|Mensch|Schmied|⚒️
+Mensch|Werkzeug|Handwerker|🧰
+Mensch|Pflanze|Bauer|🧑‍🌾
+Bauer|Pflanze|Getreide|🌾
+Getreide|Feuer|Brot|🍞
+Getreide|Wasser|Bier|🍺
+Mensch|Stein|Höhlenmensch|🗿
+Mensch|Stadt|Bürger|🧍
+Mensch|Wind|Segler|⛵
+Mensch|Blitz|Zauberer|🧙
+Mensch|Kälte|Erkältung|🤧
+Mensch|Luft|Sprache|🗣️
+Vogel|Metall|Flugzeug|✈️
+Flugzeug|Mensch|Pilot|🧑‍✈️
+Baum|Werkzeug|Holz|🪵
+Holz|Wasser|Boot|🛶
+Holz|Feuer|Lagerfeuer|🔥
+Holz|Haus|Hütte|🛖
+Holz|Mensch|Tischler|🪚
+Holz|Werkzeug|Papier|📄
+Holz|Wind|Flöte|🪈
+Lagerfeuer|Mensch|Camping|🏕️
+Boot|Boot|Schiff|🚢
+Boot|Meer|Schiff|🚢
+Schiff|Mensch|Pirat|🏴‍☠️
+Pirat|Sand|Schatz|💰
+Pirat|Insel|Schatzinsel|🗺️
+Metall|Sonne|Gold|🥇
+Gold|Mensch|König|👑
+Gold|Papier|Geld|💶
+König|Haus|Schloss|🏰
+König|Liebe|Königin|👸
+Schloss|Feuer|Drache|🐉
+Drache|König|Ritter|🛡️
+Tier|Mensch|Haustier|🐕
+Tier|Nacht|Wolf|🐺
+Wolf|Mensch|Hund|🐕
+Wolf|Mond|Werwolf|🐺
+Tier|Haus|Katze|🐈
+Katze|Hund|Streit|💢
+Tier|Wind|Pferd|🐎
+Tier|Wald|Bär|🐻
+Tier|Bauer|Kuh|🐄
+Tier|Feuer|Braten|🍖
+Kuh|Mensch|Milch|🥛
+Milch|Kälte|Speiseeis|🍦
+Milch|Zeit|Käse|🧀
+Käse|Brot|Käsebrot|🥪
+Käsebrot|Feuer|Pizza|🍕
+Gras|Tier|Schaf|🐑
+Schaf|Mensch|Wolle|🧶
+Wolle|Kälte|Pullover|🧥
+Schaf|Wolf|Wolf im Schafspelz|🐺
+Blume|Tier|Biene|🐝
+Biene|Blume|Honig|🍯
+Bär|Honig|Glück|🥰
+Bär|Eis|Eisbär|🐻‍❄️
+Obst|Feuer|Marmelade|🍓
+Brot|Obst|Kuchen|🍰
+Obst|Getreide|Müsli|🥣
+Pflanze|Dampf|Tee|🍵
+Tee|Erde|Kaffee|☕
+Wind|Berg|Kälte|🥶
+Wasser|Kälte|Eis|🧊
+Eis|Eis|Gletscher|🏔️
+Regen|Kälte|Schnee|❄️
+Schnee|Schnee|Schneemann|☃️
+Schnee|Berg|Lawine|🏔️
+Schnee|Mensch|Skifahrer|⛷️
+Eis|Tier|Pinguin|🐧
+Eis|Haus|Iglu|🛖
+Erkältung|Mensch|Arzt|🩺
+Arzt|Haus|Krankenhaus|🏥
+Sand|Glas|Sanduhr|⏳
+Sanduhr|Sanduhr|Zeit|⏰
+Zeit|Leben|Tod|💀
+Tod|Mensch|Geist|👻
+Geist|Haus|Spukhaus|🏚️
+Tod|Leben|Zombie|🧟
+Zeit|Stein|Fossil|🦴
+Fossil|Leben|Dinosaurier|🦖
+Dinosaurier|Meteorit|Aussterben|☄️
+Kuchen|Zeit|Geburtstag|🎂
+Schule|Zeit|Ferien|🏖️
+Geld|Zeit|Zinsen|📈
+Blitz|Metall|Strom|🔌
+Strom|Glas|Glühbirne|💡
+Glühbirne|Mensch|Idee|💡
+Idee|Mensch|Erfinder|🧑‍🔬
+Metall|Leben|Roboter|🤖
+Strom|Werkzeug|Maschine|⚙️
+Strom|Maschine|Computer|💻
+Computer|Computer|Internet|🌐
+Internet|Mensch|Influencer|🤳
+Internet|Katze|Meme|😹
+Computer|Mensch|Programmierer|👨‍💻
+Computer|Idee|Künstliche Intelligenz|🧠
+Roboter|Computer|Künstliche Intelligenz|🧠
+Kaffee|Programmierer|Code|⌨️
+Maschine|Straße|Auto|🚗
+Auto|Auto|Stau|🚦
+Maschine|Dampf|Dampflok|🚂
+Sonne|Strom|Solarstrom|🔆
+Wind|Strom|Windrad|🌀
+Fluss|Holz|Brücke|🌉
+Fluss|Mauer|Staudamm|🏗️
+Fluss|Tier|Krokodil|🐊
+Sumpf|Tier|Frosch|🐸
+Frosch|König|Froschkönig|🤴
+Pferd|Regenbogen|Einhorn|🦄
+Zauberer|Holz|Zauberstab|🪄
+Zauberer|Liebe|Liebestrank|🧪
+Zauberer|Buch|Zauberbuch|📕
+Flöte|Mensch|Musik|🎵
+Musik|Musik|Band|🎸
+Musik|Mensch|Sänger|🎤
+Musik|Strom|E-Gitarre|🎸
+Band|Stadt|Konzert|🎪
+Papier|Sprache|Buch|📖
+Buch|Buch|Bibliothek|📚
+Buch|Idee|Geschichte|📜
+Buch|Haus|Schule|🏫
+Schule|Mensch|Lehrer|🧑‍🏫
+Papier|Feuer|Asche|⚱️
+Papier|Wind|Drachen|🪁
+Papier|Vogel|Origami|🦢
+Geld|Mensch|Millionär|🤑
+Geld|Haus|Bank|🏦
+Rauch|Stadt|Smog|😷
+Rauch|Haus|Kamin|🧱
+Staub|Maschine|Staubsauger|🧹
+Glas|Haus|Fenster|🪟
+Nacht|Feuer|Kerze|🕯️
+Strand|Mensch|Urlaub|🏖️
+Strand|Sonne|Sonnenbrand|🥵
+Urlaub|Flugzeug|Tourist|📸
+`;
+
+const norm = s => s.trim().toLowerCase();
+const key = (a, b) => [norm(a), norm(b)].sort().join(" + ");
+const BASE = {};
+RAW.trim().split("\n").forEach(l => {
+  const [a, b, n, e] = l.split("|");
+  if (n) BASE[key(a, b)] = { name: n, emoji: e };
+});
+
+// ---------- Zustand ----------
+const STORE = "ursuppe.v1";
+let state = { inv: [], learned: {}, apiKey: "" };
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (s && Array.isArray(s.inv)) state = Object.assign(state, s); } catch (e) {}
+  if (!state.inv.length) state.inv = START.map(([n, e], i) => ({ name: n, emoji: e, t: i }));
+}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+load();
+
+const $ = id => document.getElementById(id);
+const board = $("board"), layer = $("layer"), inv = $("inv");
+
+// ---------- Kategorien (für sinnvolle Ergebnisse auch ohne KI) ----------
+// W Wasser · F Feuer/Energie · E Erde/Gestein · L Luft/Wetter · P Pflanze · T Tier · M Mensch
+// S Ort/Gebäude · X Technik/Gegenstand · N Essen · K Weltall · G Idee/Gefühl/Fantasie/Kultur
+const ORDER = "WFELPTMSXNKG";
+const TAGLIST = {
+  W: "Wasser,See,Meer,Ozean,Welle,Tsunami,Regen,Fluss,Eis,Gletscher,Dampf,Schlamm,Sumpf,Wasserhose,Oase,Insel,Strand,Tee,Bier,Milch,Staudamm",
+  F: "Feuer,Vulkan,Lava,Rauch,Blitz,Hitze,Lagerfeuer,Kerze,Asche,Sonnenbrand,Smog,Kamin,Strom,Glühbirne,Solarstrom",
+  E: "Erde,Berg,Gebirge,Stein,Sand,Wüste,Staub,Mauer,Metall,Gold,Glas,Fossil,Erdbeben,Lawine",
+  L: "Luft,Wind,Tornado,Wolke,Gewitter,Himmel,Regenbogen,Schnee,Kälte,Sandsturm,Schatten,Nacht,Tag,Schneemann",
+  P: "Pflanze,Baum,Wald,Gras,Blume,Garten,Obst,Kaktus,Palme,Rose,Getreide,Holz,Papier",
+  T: "Leben,Tier,Fisch,Schwarm,Vogel,Hund,Katze,Wolf,Pferd,Bär,Kuh,Schaf,Biene,Pinguin,Eisbär,Krokodil,Frosch,Dinosaurier,Werwolf,Einhorn,Drache,Haustier",
+  M: "Mensch,Familie,Koch,Schmied,Handwerker,Bauer,Höhlenmensch,Bürger,Segler,Zauberer,Pilot,Tischler,Pirat,König,Königin,Ritter,Angler,Astronaut,Arzt,Erfinder,Programmierer,Influencer,Lehrer,Sänger,Skifahrer,Millionär,Tourist,Geist,Zombie,Alien,Erkältung,Froschkönig",
+  S: "Haus,Dorf,Stadt,Großstadt,Straße,Schloss,Hütte,Iglu,Krankenhaus,Schule,Bank,Bibliothek,Spukhaus,Brücke,Konzert,Camping,Urlaub,Schatzinsel",
+  X: "Werkzeug,Maschine,Computer,Internet,Roboter,Künstliche Intelligenz,Auto,Stau,Dampflok,Flugzeug,Rakete,UFO,Boot,Schiff,Fenster,Staubsauger,Sanduhr,Windrad,E-Gitarre,Flöte,Zauberstab,Code,Pullover,Wolle,Geld,Schatz,Drachen,Origami",
+  N: "Brot,Käse,Käsebrot,Pizza,Kuchen,Marmelade,Müsli,Braten,Speiseeis,Honig,Kaffee",
+  K: "Sonne,Mond,Stern,Galaxie,Weltraum,Planet,Meteorit,Finsternis,Mondlandung",
+  G: "Liebe,Hochzeit,Zeit,Tod,Idee,Sprache,Musik,Band,Buch,Geschichte,Zauberbuch,Liebestrank,Glück,Streit,Meme,Ferien,Geburtstag,Zinsen,Aussterben,Wolf im Schafspelz"
+};
+const TAGMAP = {};
+for (const t in TAGLIST) TAGLIST[t].split(",").forEach(n => TAGMAP[n.toLowerCase()] = t);
+
+const PAIRS_RAW = `
+WW:Wasserfall|🏞️|W,Teich|🪷|W,Flut|🌊|W,Quelle|⛲|W
+WF:Geysir|⛲|W,Sauna|🧖|S,Nebel|🌫️|L,Heiße Quelle|♨️|W
+WE:Höhle|🕳️|E,Tropfstein|🪨|E,Ton|🏺|E,Kristall|💎|E
+WL:Nebel|🌫️|L,Hagel|🌨️|L,Sturmflut|🌊|W,Tau|💧|W
+WP:Seerose|🪷|P,Alge|🌿|P,Mangrove|🌳|P,Reis|🍚|N
+WT:Ente|🦆|T,Otter|🦦|T,Wal|🐋|T,Qualle|🪼|T
+WM:Schwimmer|🏊|M,Taucher|🤿|M,Matrose|⚓|M,Surfer|🏄|M
+WS:Hafen|⚓|S,Brunnen|⛲|S,Schwimmbad|🏊|S,Venedig|🛶|S
+WX:Wasserkraftwerk|🏭|X,U-Boot|🚤|X,Pumpe|🚰|X,Wasserhahn|🚰|X
+WN:Suppe|🍲|N,Limonade|🍋|N,Teig|🥣|N,Saft|🧃|N
+WK:Gezeiten|🌊|W,Komet|☄️|K,Eismond|🌙|K,Wasserplanet|🪐|K
+WG:Taufe|💧|G,Meerjungfrau|🧜|G,Atlantis|🏛️|S,Poseidon|🔱|G
+FF:Inferno|🔥|F,Flächenbrand|🔥|F,Explosion|💥|F,Phönix|🐦‍🔥|G
+FE:Ziegel|🧱|E,Keramik|🏺|X,Magma|🌋|F,Kohle|⚫|E
+FL:Feuersturm|🌪️|F,Funke|✨|F,Heißluftballon|🎈|X,Hitzewelle|🥵|L
+FP:Waldbrand|🔥|F,Holzkohle|⚫|E,Popcorn|🍿|N,Räucherstäbchen|🪔|G
+FT:Phönix|🐦‍🔥|G,Feuersalamander|🦎|T,Glühwürmchen|🪲|T,Höllenhund|🐕|G
+FM:Feuerwehrmann|🧑‍🚒|M,Feuerspucker|🤹|M,Hexe|🧙‍♀️|M,Grillmeister|🍖|M
+FS:Feuerwehr|🚒|S,Ruine|🏚️|S,Schmiede|⚒️|S,Bäckerei|🥖|S
+FX:Motor|⚙️|X,Feuerwerk|🎆|X,Kanone|💣|X,Dampfmaschine|🚂|X
+FN:Toast|🍞|N,Grillwurst|🌭|N,Fondue|🫕|N,Pommes|🍟|N
+FK:Sonnensturm|☀️|K,Supernova|💥|K,Komet|☄️|K,Polarlicht|🌌|L
+FG:Hölle|😈|G,Wut|😡|G,Leidenschaft|❤️‍🔥|G,Prometheus|🔥|G
+EE:Hügel|⛰️|E,Kontinent|🗺️|E,Felsen|🪨|E,Kristall|💎|E
+EL:Düne|🏜️|E,Erosion|🏜️|E,Canyon|🏞️|E,Steppe|🌾|P
+EP:Wurzel|🌱|P,Pilz|🍄|P,Moos|🌿|P,Kartoffel|🥔|N
+ET:Wurm|🪱|T,Maulwurf|🐀|T,Ameise|🐜|T,Dachs|🦡|T
+EM:Bergmann|⛏️|M,Bildhauer|🗿|M,Archäologe|🧑‍🔬|M,Bergsteiger|🧗|M
+ES:Bergwerk|⛏️|S,Burg|🏰|S,Pyramide|🔺|S,Tunnel|🚇|S
+EX:Bagger|🚜|X,Schwert|🗡️|X,Diamant|💎|E,Beton|🧱|X
+EN:Salz|🧂|N,Trüffel|🍄|N,Erdnuss|🥜|N,Kartoffel|🥔|N
+EK:Asteroid|🪨|K,Mars|🔴|K,Krater|🕳️|K,Mond|🌙|K
+EG:Golem|🗿|G,Zwerg|🧔|G,Stonehenge|🪨|G,Edelstein|💎|E
+LL:Sturm|🌬️|L,Orkan|🌀|L,Atmosphäre|🌍|L,Hurrikan|🌀|L
+LP:Pollen|🌼|P,Löwenzahn|🌼|P,Samen|🌰|P,Herbst|🍂|L
+LT:Adler|🦅|T,Schmetterling|🦋|T,Fledermaus|🦇|T,Vogel|🐦|T
+LM:Fallschirmspringer|🪂|M,Meteorologe|🌦️|M,Pilot|🧑‍✈️|M,Sänger|🎤|M
+LS:Windmühle|🌬️|S,Leuchtturm|🗼|S,Wolkenkratzer|🏙️|S,Flughafen|🛫|S
+LX:Hubschrauber|🚁|X,Ballon|🎈|X,Ventilator|🌀|X,Flugzeug|✈️|X
+LN:Zuckerwatte|🍭|N,Soufflé|🍮|N,Schaum|🫧|N,Popcorn|🍿|N
+LK:Polarlicht|🌌|L,Raumstation|🛰️|X,Sauerstoff|🫧|L,Jupiter|🪐|K
+LG:Seele|👻|G,Freiheit|🕊️|G,Gerücht|🗣️|G,Engel|👼|G
+PP:Dschungel|🌴|P,Hecke|🌳|P,Wiese|🌼|P,Efeu|🌿|P
+PT:Raupe|🐛|T,Hase|🐇|T,Reh|🦌|T,Panda|🐼|T
+PM:Gärtner|🧑‍🌾|M,Förster|🌲|M,Vegetarier|🥗|M,Druide|🧙|M
+PS:Park|🌳|S,Gewächshaus|🪴|S,Bauernhof|🚜|S,Blumenladen|💐|S
+PX:Traktor|🚜|X,Rasenmäher|🚜|X,Gießkanne|🪴|X,Bleistift|✏️|X
+PN:Salat|🥗|N,Gemüse|🥕|N,Tomate|🍅|N,Apfelkuchen|🥧|N
+PK:Sonnenblume|🌻|P,Kornkreis|🛸|G,Sternanis|⭐|N,Mondblume|🌙|P
+PG:Elfe|🧚|G,Märchenwald|🌲|G,Kräuter|🌿|P,Kleeblatt|🍀|G
+TT:Herde|🐄|T,Rudel|🐺|T,Ei|🥚|N,Zoo|🦁|S
+TM:Hirte|🧑‍🌾|M,Tierarzt|🩺|M,Jäger|🏹|M,Reiter|🏇|M
+TS:Stall|🐴|S,Aquarium|🐠|S,Zirkus|🎪|S,Zoo|🦁|S
+TX:Sattel|🐴|X,Kutsche|🐴|X,Leine|🦮|X,Roboterhund|🤖|X
+TN:Ei|🥚|N,Wurst|🌭|N,Steak|🥩|N,Hamburger|🍔|N
+TK:Sternbild|✨|K,Großer Bär|🐻|K,Weltraumaffe|🐒|T,Laika|🐕|T
+TG:Greif|🦅|G,Sphinx|🦁|G,Einhorn|🦄|T,Drache|🐉|T
+MM:Freundschaft|🤝|G,Gesellschaft|👥|G,Menschenmenge|👥|M,Familie|👨‍👩‍👧|M
+MS:Bürgermeister|🎩|M,Polizist|👮|M,Architekt|📐|M,Nachbar|🏠|M
+MX:Ingenieur|👷|M,Cyborg|🦾|M,Mechaniker|🔧|M,Gamer|🎮|M
+MN:Bäcker|🥖|M,Restaurant|🍽️|S,Picknick|🧺|G,Koch|🧑‍🍳|M
+MK:Astronom|🔭|M,Astrologe|🔮|M,Außerirdischer|👽|T,Astronaut|🧑‍🚀|M
+MG:Philosoph|🤔|M,Held|🦸|M,Dichter|✍️|M,Zauberer|🧙|M
+SS:Land|🗺️|S,Metropole|🌆|S,Hauptstadt|🏛️|S,Imperium|👑|G
+SX:Fabrik|🏭|S,Bahnhof|🚉|S,Aufzug|🛗|X,Werkstatt|🔧|S
+SN:Supermarkt|🛒|S,Café|☕|S,Restaurant|🍽️|S,Bäckerei|🥖|S
+SK:Sternwarte|🔭|S,Mondbasis|🌕|S,Planetarium|🪐|S,Raumstation|🛰️|X
+SG:Museum|🏛️|S,Theater|🎭|S,Kirche|⛪|S,Märchenschloss|🏰|S
+XX:Smartphone|📱|X,Uhr|⌚|X,Fahrrad|🚲|X,Fabrik|🏭|S
+XN:Kühlschrank|🧊|X,Toaster|🍞|X,Mikrowelle|🍲|X,Kaffeemaschine|☕|X
+XK:Satellit|🛰️|X,Teleskop|🔭|X,Raumschiff|🚀|X,Marsrover|🤖|X
+XG:Zeitmaschine|⏳|X,Videospiel|🎮|G,Film|🎬|G,Kamera|📷|X
+NN:Sandwich|🥪|N,Buffet|🍱|N,Eintopf|🍲|N,Menü|🍽️|N
+NK:Milchstraße|🌌|K,Mondkuchen|🥮|N,Sternfrucht|⭐|N,Astronautennahrung|🧑‍🚀|N
+NG:Festmahl|🍗|N,Glückskeks|🥠|N,Rezept|📜|G,Geburtstagskuchen|🎂|N
+KK:Universum|🌌|K,Schwarzes Loch|🕳️|K,Sonnensystem|🪐|K,Urknall|💥|K
+KG:Horoskop|🔮|G,Sternschnuppe|🌠|K,Wunsch|🌠|G,Unendlichkeit|♾️|G
+GG:Märchen|📖|G,Philosophie|🤔|G,Legende|📜|G,Mythos|🏛️|G
+`;
+const PAIRS = {};
+PAIRS_RAW.trim().split("\n").forEach(l => {
+  const [k, list] = [l.slice(0, 2), l.slice(3)];
+  PAIRS[k] = list.split(",").map(s => { const [name, emoji, tag] = s.split("|"); TAGMAP[name.toLowerCase()] ??= tag; return { name, emoji, tag }; });
+});
+const pairKey = (a, b) => [a, b].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)).join("");
+function tagOf(item) {
+  if (item.tag && ORDER.includes(item.tag)) return item.tag;
+  const i = findInv(item.name); if (i && i.tag) return i.tag;
+  return TAGMAP[norm(item.name)] || "G";
+}
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+// Offline: ein echtes Wort aus der passenden Kategorie-Kombination, bevorzugt noch nicht entdeckt
+function offline(a, b) {
+  const list = PAIRS[pairKey(tagOf(a), tagOf(b))] || PAIRS.GG;
+  const ins = [norm(a.name), norm(b.name)];
+  const ok = list.filter(c => !ins.includes(norm(c.name)));
+  const pool = ok.length ? ok : list;
+  const start = hash(key(a.name, b.name)) % pool.length;
+  const rot = pool.slice(start).concat(pool.slice(0, start));
+  return rot.find(c => !findInv(c.name)) || rot[0];
+}
+
+// ---------- KI ----------
+let sampleFn = null, sampleBlocked = false, sampleChecked = false;
+let samplePromise = Promise.resolve(null);
+if (window.claude && typeof window.claude.use === "function") {
+  samplePromise = window.claude.use("sample").then(s => (sampleFn = s)).catch(() => null).finally(() => { sampleChecked = true; updateStatus(); });
+} else sampleChecked = true;
+
+// Im Claude-Artifact dürfen keine fremden Server aufgerufen werden (Gemini, Anthropic-API)
+const inArtifact = !!(window.claude && typeof window.claude.use === "function");
+
+// ---- Chrome-KI: läuft gratis direkt im Browser, ohne Konto (Chrome ab Version 148 am Computer) ----
+const LM_OPTS = { expectedInputs: [{ type: "text", languages: ["de"] }], expectedOutputs: [{ type: "text", languages: ["de"] }] };
+let chromeAvail = "unavailable", chromeBase = null;
+async function checkChrome() {
+  if (!("LanguageModel" in self)) { chromeAvail = "unavailable"; updateStatus(); return; }
+  try { chromeAvail = await LanguageModel.availability(LM_OPTS); } catch (e) { chromeAvail = "unavailable"; }
+  if (chromeAvail === "available" && !chromeBase) { try { chromeBase = await LanguageModel.create(LM_OPTS); } catch (e) { chromeBase = null; } }
+  updateStatus();
+}
+function setupChrome() {
+  if (!("LanguageModel" in self)) return;
+  // create() direkt im Klick aufrufen, sonst erlaubt Chrome den Download nicht
+  const p = LanguageModel.create(Object.assign({}, LM_OPTS, {
+    monitor(m) { m.addEventListener("downloadprogress", e => { $("chromeInfo").textContent = "Chrome-KI wird heruntergeladen … " + Math.round((e.loaded || 0) * 100) + " %"; }); }
+  }));
+  $("chromeInfo").textContent = "Chrome-KI wird vorbereitet …";
+  p.then(s => { chromeBase = s; chromeAvail = "available"; toast("Chrome-KI ist bereit."); })
+   .catch(() => toast("Chrome-KI konnte nicht gestartet werden."))
+   .finally(updateStatus);
+}
+
+function aiMode() {
+  const p = state.provider || "auto";
+  const chromeOk = chromeAvail === "available" && !!chromeBase;
+  const gemOk = !!state.geminiKey && !inArtifact;
+  const claudeOk = !!sampleFn && !sampleBlocked;
+  const antOk = !!state.apiKey && !inArtifact;
+  if (p === "auto") return chromeOk ? "chrome" : gemOk ? "gemini" : "off";
+  if (p === "chrome") return chromeOk ? "chrome" : "off";
+  if (p === "gemini") return gemOk ? "gemini" : "off";
+  if (p === "claude") return claudeOk ? "claude" : "off";
+  if (p === "anthropic") return antOk ? "api" : "off";
+  return "off";
+}
+const MODE_TEXT = {
+  chrome: "Gratis-KI: Chrome-KI auf deinem Computer",
+  gemini: "Gratis-KI: Google Gemini",
+  claude: "KI: Claude (zählt zu deinem Claude-Limit)",
+  api: "KI: Anthropic API (kostenpflichtig)"
+};
+function updateStatus() {
+  const m = aiMode();
+  $("aiDot").classList.toggle("on", m !== "off");
+  $("aiText").textContent = m !== "off" ? MODE_TEXT[m] + " · " + quality().label
+    : (state.provider === "claude" && !sampleChecked) ? "Verbinde mit Claude …"
+    : "Ohne KI: Grundrezepte + Kategorien (Gratis-KI in den Einstellungen)";
+  $("aiInfo").textContent = "Wirklich unendlich und immer passend wird das Spiel mit einer KI, die neue Kombinationen erfindet. Kostenlos geht das mit der Chrome-KI (läuft auf deinem Computer, ohne Konto) oder mit Google Gemini (gratis mit eigenem Schlüssel). Ohne KI gibt es feste Rezepte und danach echte Begriffe aus der passenden Kategorie.";
+  const ci = $("chromeInfo"), cb = $("chromeBtn");
+  if (ci) {
+    ci.textContent = chromeAvail === "available" ? "Chrome-KI: bereit."
+      : chromeAvail === "downloadable" ? "Chrome-KI: kann einmalig kostenlos heruntergeladen werden (einige GB)."
+      : chromeAvail === "downloading" ? "Chrome-KI: wird gerade heruntergeladen …"
+      : "Chrome-KI: in diesem Browser nicht verfügbar. Nötig ist Google Chrome ab Version 148 am Computer mit genug freiem Speicher.";
+    cb.hidden = !(chromeAvail === "downloadable" || chromeAvail === "downloading");
+  }
+  const gw = $("geminiWarn");
+  if (gw) gw.hidden = !inArtifact;
+}
+
+const TAG_HELP = 'W = Wasser, F = Feuer/Energie, E = Erde/Gestein/Material, L = Luft/Wetter, P = Pflanze, T = Tier/Lebewesen, M = Mensch/Person/Beruf, S = Ort/Gebäude, X = Technik/Gegenstand, N = Essen/Trinken, K = Weltall, G = Gefühl/Idee/Kultur/Fantasie';
+
+// Denk-Stufen: wie lange und wie gründlich die KI überlegt
+const QUALITY = {
+  fast:  { label: "Schnell",   tier: "quick",   effort: "low",    apiEffort: "low",  timeout: 60000 },
+  good:  { label: "Gründlich", tier: "default", effort: "high",   apiEffort: "high", timeout: 180000 },
+  best:  { label: "Maximal",   tier: "complex", effort: "high",   apiEffort: "max",  timeout: 300000 }
+};
+const quality = () => QUALITY[state.quality] || QUALITY.good;
+
+// Was weiß das Spiel über einen Begriff? (Herkunft + Begründung) – hilft der KI, die Bedeutung zu treffen
+function describe(name) {
+  if (isStart(name)) return "„" + name + "“ (Grundelement)";
+  const from = parentsOf(name);
+  const k = from ? key(from[0], from[1]) : null;
+  const why = k && state.learned[k] && state.learned[k].why;
+  let s = "„" + name + "“";
+  if (from) s += " (entstanden aus " + from[0] + " + " + from[1] + (why ? "; " + why : "") + ")";
+  return s;
+}
+
+function buildPrompt(a, b, strict, small) {
+  const [x, y] = [a, b].sort((p, q) => norm(p).localeCompare(norm(q)));
+  const known = state.inv.slice(small ? -30 : -150).map(i => i.name).join(", ");
+  return `Du bist die Spiellogik von „Ursuppe“, einem Spiel, in dem man Begriffe kombiniert und so, ausgehend von Wasser, Feuer, Erde und Luft, unendlich viele neue Dinge entdeckt.
+
+Kombiniere:
+1. ${describe(x)}
+2. ${describe(y)}
+
+So gehst du vor:
+1. Überlege, was die beiden Begriffe im Kern bedeuten und welche Eigenschaften, Redewendungen, Geschichten, Gegenstände, Personen oder Ereignisse sie verbinden.
+2. Sammle im Kopf mindestens 8 verschiedene Kandidaten: wörtliche (Physik, Chemie, Natur, Alltag), kulturelle (Geschichte, Mythen, Märchen, Filme, Spiele, Promis, Marken, Memes) und Wortspiele/Redewendungen.
+3. Bewerte jeden Kandidaten: Versteht man sofort, warum genau das herauskommt? Ist es konkret und echt? Ist es überraschend oder witzig, ohne weit hergeholt zu sein? Ist es ein Schritt „nach vorne“ (etwas Neues, Größeres, Spezielleres) statt ein Schritt zurück?
+4. Nimm den besten Kandidaten. Bei echtem Gleichstand gewinnt das, was die meisten Menschen spontan sagen würden, wenn man sie fragt „Was ergibt ${x} + ${y}?“.
+
+Regeln für das Ergebnis:
+- Genau EIN existierender Begriff auf Deutsch mit 1 bis 3 Wörtern: Ding, Lebewesen, Ort, Beruf, Ereignis, Gefühl, Konzept, bekannte Person oder Figur, Film, Marke oder Meme. Eigennamen dürfen im Original bleiben.
+- VERBOTEN: die Eingaben zusammenkleben oder aneinanderreihen („${x}${y.toLowerCase()}“, „${x} ${y}“, „${x}-${y}“) und erfundene Wörter. Ein echtes, gebräuchliches zusammengesetztes Wort ist erlaubt (z. B. Feuer + Mensch = Feuerwehrmann).
+- Das Ergebnis muss sich von beiden Eingaben unterscheiden. Sind beide Eingaben gleich, denk an „mehr davon“ oder „größere Version“.
+- Richtige deutsche Rechtschreibung, Substantive groß. Genau ein passendes Emoji.
+- Bereits entdeckt hat der Spieler: ${known}. Wenn einer davon wirklich die beste Antwort ist, nimm ihn in exakt dieser Schreibweise. Sonst bevorzuge etwas Neues.
+- "tag" ist die Kategorie des Ergebnisses, ein Buchstabe: ${TAG_HELP}.
+- "warum" erklärt in einem kurzen Satz (höchstens 15 Wörter), warum das herauskommt.${strict ? "\n- ACHTUNG: Ein früherer Versuch hat nur die Eingaben wiederholt oder zusammengeklebt. Nenne diesmal einen ganz anderen, echten Begriff!" : ""}
+
+Gute Beispiele:
+Wasser + Feuer = Dampf ♨️ (Feuer bringt Wasser zum Verdampfen)
+Erde + Wasser = Pflanze 🌱 (Pflanzen wachsen aus feuchter Erde)
+Mensch + Metall = Schmied ⚒️ (wer Metall bearbeitet)
+Wolf + Mond = Werwolf 🐺 (verwandelt sich bei Vollmond)
+Papier + Wind = Drachen 🪁 (Papier, das im Wind fliegt)
+Internet + Katze = Meme 😹 (Katzen sind die Stars des Internets)
+Drache + König = Ritter 🛡️ (der König schickt den Ritter gegen den Drachen)
+Apfel + Physik = Isaac Newton 🍎 (der fallende Apfel und die Schwerkraft)
+Zeit + Auto = DeLorean 🚗 (die Zeitmaschine aus „Zurück in die Zukunft“)
+Eis + Schiff = Titanic 🚢 (das Schiff, das mit dem Eisberg kollidierte)
+
+Antworte am Ende nur mit JSON: {"name": "…", "emoji": "…", "tag": "…", "warum": "…"}`;
+}
+
+function clean(r) {
+  if (!r || typeof r !== "object") return null;
+  let name = String(r.name || "").replace(/["„“”«»]/g, "").replace(/\s+/g, " ").trim();
+  if (!name || name.length > 40) return null;
+  name = name.charAt(0).toUpperCase() + name.slice(1);
+  let emoji = String(r.emoji || "").trim();
+  if (!emoji || emoji.length > 16) emoji = "✨";
+  const tag = ORDER.includes(String(r.tag || "").toUpperCase().slice(0, 1)) ? String(r.tag).toUpperCase().slice(0, 1) : undefined;
+  const why = String(r.warum || r.why || "").replace(/\s+/g, " ").trim().slice(0, 160) || undefined;
+  // Schreibweise eines schon entdeckten Begriffs übernehmen
+  const ex = findInv(name);
+  if (ex) return { name: ex.name, emoji: ex.emoji, tag: ex.tag || tag, why, src: "ai" };
+  return { name, emoji, tag, why, src: "ai" };
+}
+// Lehnt Ergebnisse ab, die nur die Eingaben wiederholen oder zusammenkleben
+function isLazy(r, a, b) {
+  const s = x => norm(x).replace(/[^a-zäöüß]/g, "");
+  const n = s(r.name), A = s(a), B = s(b);
+  if (!n || n === A || n === B) return true;
+  if (n === A + B || n === B + A) return true;
+  return A.length > 2 && B.length > 2 && n.includes(A) && n.includes(B);
+}
+
+async function askClaude(a, b, strict) {
+  const q = quality();
+  try {
+    const opts = { modelTier: q.tier, effort: q.effort, cache: false };
+    return clean(await sampleFn.json(buildPrompt(a, b, strict), opts));
+  } catch (e) {
+    const c = e && e.code;
+    if (["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)) {
+      sampleBlocked = true; updateStatus();
+      toast("Claude ist für diese Seite nicht erlaubt. Es geht ohne KI weiter.");
+    } else if (c === "rate_limited") toast("Zu viele Anfragen auf einmal, kurz warten.");
+    else if (c === "session_expired") toast("Bitte bei Claude neu anmelden.");
+    return null;
+  }
+}
+async function askApi(a, b, strict) {
+  const q = quality();
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": state.apiKey,
+        "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true",
+        "anthropic-beta": "server-side-fallback-2026-07-01" },
+      body: JSON.stringify({
+        model: "claude-opus-5-5",
+        max_tokens: 16000,
+        thinking: { type: "adaptive" },
+        output_config: { effort: q.apiEffort },
+        fallbacks: "default",
+        messages: [{ role: "user", content: buildPrompt(a, b, strict) }]
+      })
+    });
+    if (!res.ok) { toast(res.status === 401 ? "API-Schlüssel ungültig." : "KI-Fehler (" + res.status + ")."); return null; }
+    const data = await res.json();
+    if (data.stop_reason === "refusal") return null;
+    const txt = (data.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+    const m = txt.match(/\{[\s\S]*\}/);
+    return m ? clean(JSON.parse(m[0])) : null;
+  } catch (e) { toast("Keine Verbindung zur KI."); return null; }
+}
+const JSON_SCHEMA = { type: "object", properties: { name: { type: "string" }, emoji: { type: "string" }, tag: { type: "string", enum: ORDER.split("") }, warum: { type: "string" } }, required: ["name", "emoji", "tag", "warum"] };
+async function askChrome(a, b, strict) {
+  let s = null;
+  try {
+    s = await chromeBase.clone();
+    const txt = await s.prompt(buildPrompt(a, b, strict, true), { responseConstraint: JSON_SCHEMA });
+    const m = String(txt).match(/\{[\s\S]*\}/);
+    return m ? clean(JSON.parse(m[0])) : null;
+  } catch (e) { return null; }
+  finally { try { s && s.destroy(); } catch (e) {} }
+}
+// Google Gemini: probiert der Reihe nach, welches Gratis-Modell es gibt, und merkt sich das funktionierende
+const GEM_MODELS = {
+  fast: ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
+  good: ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+};
+const gemWorking = {};
+async function askGemini(a, b, strict) {
+  const qk = state.quality === "fast" ? "fast" : "good";
+  const list = gemWorking[qk] ? [gemWorking[qk]] : GEM_MODELS[qk];
+  for (const model of list) {
+    let res;
+    try {
+      res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": state.geminiKey },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: buildPrompt(a, b, strict) }] }], generationConfig: { responseMimeType: "application/json" } })
+      });
+    } catch (e) { toast("Keine Verbindung zu Gemini."); return null; }
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      if (res.status === 429) { toast("Gratis-Limit von Gemini erreicht, kurz warten."); return null; }
+      if (/api key/i.test(body) || res.status === 401 || res.status === 403) { toast("Gemini-Schlüssel ist ungültig."); return null; }
+      continue; // Modell gibt es nicht (mehr): nächstes probieren
+    }
+    gemWorking[qk] = model;
+    try {
+      const d = await res.json();
+      const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+      const txt = parts.filter(p => !p.thought).map(p => p.text || "").join("");
+      const m = txt.match(/\{[\s\S]*\}/);
+      return m ? clean(JSON.parse(m[0])) : null;
+    } catch (e) { return null; }
+  }
+  toast("Kein passendes Gemini-Modell gefunden.");
+  return null;
+}
+async function askAI(a, b) {
+  for (const strict of [false, true]) {
+    let r = null;
+    const m = aiMode();
+    if (m === "chrome") r = await askChrome(a, b, strict);
+    else if (m === "gemini") r = await askGemini(a, b, strict);
+    else if (m === "claude") r = await askClaude(a, b, strict);
+    else if (m === "api") r = await askApi(a, b, strict);
+    if (!r) return null;
+    if (!isLazy(r, a, b)) return r;
+  }
+  return null;
+}
+// Höchstens 2 KI-Anfragen gleichzeitig, der Rest wartet (wichtig bei „Alles mischen“)
+let aiRunning = 0; const aiQueue = [];
+function limit(fn) { return new Promise(res => { aiQueue.push([fn, res]); pumpAI(); }); }
+function pumpAI() {
+  while (aiRunning < 2 && aiQueue.length) {
+    const [fn, res] = aiQueue.shift(); aiRunning++;
+    Promise.resolve().then(fn).then(res, () => res(null)).finally(() => { aiRunning--; pumpAI(); });
+  }
+}
+const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+
+const pending = {};
+async function resolve(a, b) {
+  const k = key(a.name, b.name);
+  const old = state.learned[k];
+  // KI-Ergebnisse und feste Rezepte gelten; Ersatz-Ergebnisse ohne KI werden neu überlegt, sobald eine KI da ist
+  if (old && (old.src !== "offline" || (sampleChecked && aiMode() === "off"))) return old;
+  if (!old && BASE[k]) return BASE[k];
+  if (pending[k]) return pending[k];
+  pending[k] = (async () => {
+    if (!sampleChecked) await withTimeout(samplePromise, 11000);
+    let r = null;
+    if (aiMode() !== "off") r = await limit(() => aiMode() === "off" ? null : withTimeout(askAI(a.name, b.name), quality().timeout));
+    if (!r) r = old || Object.assign({ src: "offline" }, offline(a, b));
+    state.learned[k] = r; save();
+    return r;
+  })();
+  try { return await pending[k]; } finally { delete pending[k]; }
+}
+
+// ---------- Fundstücke ----------
+function findInv(name) { return state.inv.find(i => norm(i.name) === norm(name)); }
+function addInv(r, from) {
+  if (findInv(r.name)) return false;
+  state.inv.push({ name: r.name, emoji: r.emoji, tag: r.tag, t: Date.now(), from });
+  save(); renderInv(); return true;
+}
+const isStart = n => START.some(s => norm(s[0]) === norm(n));
+// Woraus wurde ein Item gemacht? Gespeichert, sonst aus den bekannten Rezepten hergeleitet
+function parentsOf(name) {
+  if (isStart(name)) return null;
+  const it = findInv(name);
+  if (it && it.from) return it.from;
+  const t = it ? it.t : Infinity;
+  const all = Object.assign({}, BASE, state.learned);
+  let best = null;
+  for (const k in all) {
+    if (norm(all[k].name) !== norm(name)) continue;
+    const [a, b] = k.split(" + ");
+    const ia = findInv(a), ib = findInv(b);
+    if (!ia || !ib || ia.t >= t || ib.t >= t) continue;
+    const score = Math.max(ia.t, ib.t);
+    if (!best || score < best.s) best = { s: score, from: [ia.name, ib.name] };
+  }
+  if (best && it) { it.from = best.from; save(); }
+  return best ? best.from : null;
+}
+function makeChip(item) {
+  const el = document.createElement("div");
+  el.className = "chip";
+  const e = document.createElement("span"); e.className = "emo"; e.textContent = item.emoji;
+  const n = document.createElement("span"); n.className = "nm"; n.textContent = item.name;
+  el.append(e, n);
+  el._d = { name: item.name, emoji: item.emoji, tag: item.tag };
+  el.dataset.name = item.name;
+  return el;
+}
+function renderInv() {
+  const q = norm($("search").value);
+  let list = state.inv.slice();
+  const s = $("sort").value;
+  if (s === "new") list.reverse();
+  else if (s === "az") list.sort((a, b) => a.name.localeCompare(b.name, "de"));
+  else if (s === "emoji") list.sort((a, b) => a.emoji.localeCompare(b.emoji) || a.name.localeCompare(b.name, "de"));
+  if (q) list = list.filter(i => norm(i.name).includes(q));
+  inv.replaceChildren();
+  list.forEach(item => {
+    const c = makeChip(item);
+    c.tabIndex = 0;
+    c.setAttribute("role", "button");
+    c.title = "Auf die Fläche ziehen oder antippen";
+    const ib = document.createElement("button");
+    ib.type = "button"; ib.className = "ibtn"; ib.textContent = "i";
+    ib.setAttribute("aria-label", "Info und Stammbaum zu " + item.name);
+    ib.addEventListener("pointerdown", e => e.stopPropagation());
+    ib.addEventListener("click", e => { e.stopPropagation(); openInfo(item.name); });
+    c.append(ib);
+    c.addEventListener("pointerdown", ev => sideDown(ev, item));
+    c.addEventListener("contextmenu", ev => { ev.preventDefault(); side = null; openInfo(item.name); });
+    c.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); placeRandom(item); } });
+    inv.append(c);
+  });
+  if (!list.length) { const p = document.createElement("div"); p.className = "empty"; p.textContent = "Nichts gefunden."; inv.append(p); }
+  $("count").textContent = state.inv.length;
+}
+$("search").addEventListener("input", renderInv);
+$("sort").addEventListener("change", renderInv);
+
+// ---------- Fläche ----------
+let selected = null;
+function select(el) {
+  if (selected && selected !== el) selected.classList.remove("sel");
+  selected = el; if (el) el.classList.add("sel");
+}
+function spawn(item, x, y) {
+  const c = makeChip(item);
+  c.style.left = x + "px"; c.style.top = y + "px";
+  c.addEventListener("pointerdown", boardDown);
+  c.addEventListener("dblclick", () => {
+    const d = spawn(c._d, parseFloat(c.style.left) + 18, parseFloat(c.style.top) + 18);
+    clampInBoard(d); d.classList.add("pop");
+  });
+  c.addEventListener("animationend", () => c.classList.remove("pop"));
+  c.addEventListener("contextmenu", ev => { ev.preventDefault(); press = null; if (!c.classList.contains("busy")) openInfo(c._d.name); });
+  layer.append(c);
+  return c;
+}
+function clampInBoard(c) {
+  const br = board.getBoundingClientRect();
+  const x = Math.max(4, Math.min(parseFloat(c.style.left), br.width - c.offsetWidth - 4));
+  const y = Math.max(4, Math.min(parseFloat(c.style.top), br.height - c.offsetHeight - 4));
+  c.style.left = x + "px"; c.style.top = y + "px";
+}
+function overlapsAny(c) {
+  const r = c.getBoundingClientRect();
+  return [...layer.children].some(o => { if (o === c) return false; const q = o.getBoundingClientRect();
+    return r.left < q.right + 8 && r.right > q.left - 8 && r.top < q.bottom + 8 && r.bottom > q.top - 8; });
+}
+function placeRandom(item) {
+  const br = board.getBoundingClientRect();
+  const c = spawn(item, 0, 0);
+  for (let i = 0; i < 30; i++) {
+    c.style.left = (br.width * (0.15 + Math.random() * 0.6)) + "px";
+    c.style.top = (br.height * (0.2 + Math.random() * 0.55)) + "px";
+    clampInBoard(c);
+    if (!overlapsAny(c)) break;
+  }
+  c.classList.add("pop");
+  return c;
+}
+
+// ---------- Ziehen & Antippen ----------
+let drag = null, side = null, press = null;
+function startDrag(el, ev, offX, offY) {
+  el.classList.remove("new", "pop", "sel");
+  if (selected === el) selected = null;
+  el.classList.add("dragging");
+  document.body.append(el);
+  drag = { el, offX, offY, id: ev.pointerId };
+  moveDrag(ev.clientX, ev.clientY);
+}
+function moveDrag(x, y) {
+  drag.el.style.left = (x - drag.offX) + "px";
+  drag.el.style.top = (y - drag.offY) + "px";
+  const t = targetFor(drag.el);
+  layer.querySelectorAll(".target").forEach(o => o !== t && o.classList.remove("target"));
+  if (t) t.classList.add("target");
+}
+function targetFor(el) {
+  const r = el.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let best = null, bd = Infinity;
+  for (const o of layer.children) {
+    if (o === el || o.classList.contains("busy")) continue;
+    const q = o.getBoundingClientRect();
+    if (cx > q.left - 6 && cx < q.right + 6 && cy > q.top - 6 && cy < q.bottom + 6) {
+      const d = Math.hypot(cx - (q.left + q.width / 2), cy - (q.top + q.height / 2));
+      if (d < bd) { bd = d; best = o; }
+    }
+  }
+  return best;
+}
+function endDrag(ev) {
+  const el = drag.el; drag = null;
+  layer.querySelectorAll(".target").forEach(o => o.classList.remove("target"));
+  const br = board.getBoundingClientRect();
+  const inBoard = ev.clientX >= br.left && ev.clientX <= br.right && ev.clientY >= br.top && ev.clientY <= br.bottom;
+  if (!inBoard) { el.remove(); return; }
+  const target = targetFor(el);
+  const r = { left: parseFloat(el.style.left), top: parseFloat(el.style.top) };
+  el.classList.remove("dragging");
+  el.style.left = (r.left - br.left) + "px";
+  el.style.top = (r.top - br.top) + "px";
+  layer.append(el);
+  clampInBoard(el);
+  if (target) combine(el, target);
+}
+function boardDown(ev) {
+  if (ev.button !== 0 || drag) return;
+  const el = ev.currentTarget;
+  if (el.classList.contains("busy")) return;
+  ev.preventDefault();
+  press = { el, x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+  // Lange gedrückt halten öffnet die Info (für Touch)
+  const p = press;
+  if (ev.pointerType !== "mouse") setTimeout(() => { if (press === p) { press = null; openInfo(el._d.name); } }, 550);
+}
+function sideDown(ev, item) {
+  if (ev.button !== 0 || drag) return;
+  if (ev.pointerType === "mouse") ev.preventDefault();
+  side = { item, x: ev.clientX, y: ev.clientY, id: ev.pointerId, type: ev.pointerType, src: ev.currentTarget };
+}
+document.addEventListener("pointermove", ev => {
+  if (drag && ev.pointerId === drag.id) { moveDrag(ev.clientX, ev.clientY); return; }
+  if (press && ev.pointerId === press.id) {
+    if (Math.hypot(ev.clientX - press.x, ev.clientY - press.y) < 5) return;
+    const el = press.el; press = null;
+    if (!el.isConnected || el.classList.contains("busy")) return;
+    const r = el.getBoundingClientRect();
+    startDrag(el, ev, ev.clientX - r.left, ev.clientY - r.top);
+    return;
+  }
+  if (side && ev.pointerId === side.id) {
+    const dx = ev.clientX - side.x, dy = ev.clientY - side.y;
+    if (Math.hypot(dx, dy) < 7) return;
+    if (side.type !== "mouse" && Math.abs(dy) > Math.abs(dx) * 1.2 && !isStacked()) { side = null; return; }
+    const r = side.src.getBoundingClientRect();
+    const c = spawn(side.item, 0, 0);
+    startDrag(c, ev, ev.clientX - r.left + dx, ev.clientY - r.top + dy);
+    side = null;
+  }
+});
+function isStacked() { return window.matchMedia("(max-width:720px)").matches; }
+document.addEventListener("pointerup", ev => {
+  if (drag && ev.pointerId === drag.id) { endDrag(ev); return; }
+  if (press && ev.pointerId === press.id) {
+    // Antippen: erst einen Begriff wählen, dann einen zweiten antippen → kombinieren
+    const el = press.el; press = null;
+    if (!el.isConnected || el.classList.contains("busy")) return;
+    el.classList.remove("new");
+    if (selected && selected !== el && selected.isConnected) { const s = selected; select(null); combine(s, el); }
+    else if (selected === el) select(null);
+    else select(el);
+    return;
+  }
+  if (side && ev.pointerId === side.id) {
+    const c = placeRandom(side.item); side = null;
+    if (selected && selected.isConnected) { const s = selected; select(null); combine(c, s); }
+  }
+});
+document.addEventListener("pointercancel", ev => {
+  if (drag && ev.pointerId === drag.id) { drag.el.remove(); drag = null; }
+  if (press && ev.pointerId === press.id) press = null;
+  if (side && ev.pointerId === side.id) side = null;
+});
+board.addEventListener("pointerdown", ev => { if (ev.target === board || ev.target === layer) select(null); });
+
+async function combine(a, b) {
+  const da = a._d, db = b._d;
+  const x = parseFloat(b.style.left), y = parseFloat(b.style.top);
+  a.classList.add("gone"); setTimeout(() => a.remove(), 150);
+  b.classList.remove("sel", "new", "pop");
+  b.classList.add("busy");
+  b.querySelector(".emo").textContent = "⏳";
+  const nm = b.querySelector(".nm");
+  nm.textContent = "denkt nach …";
+  const t0 = Date.now();
+  const tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); if (s >= 3) nm.textContent = "denkt nach … " + s + " s"; }, 1000);
+  let r = null;
+  try { r = await resolve(da, db); } catch (e) { r = offline(da, db); }
+  clearInterval(tick);
+  b.remove();
+  const c = spawn(r, x, y);
+  clampInBoard(c);
+  c.classList.add("pop");
+  if (addInv(r, [da.name, db.name])) {
+    c.classList.add("new");
+    if (!mixing) toast("Neu entdeckt: " + r.emoji + " " + r.name);
+    return r;
+  }
+  return null;
+}
+
+// ---------- Alles mischen: zufällige Paare auf dem Feld kombinieren ----------
+let mixing = false;
+$("mixBtn").addEventListener("click", async () => {
+  if (mixing) return;
+  select(null);
+  const chips = [...layer.children].filter(c => !c.classList.contains("busy") && !c.classList.contains("gone"));
+  if (chips.length < 2) { toast("Leg zuerst mindestens zwei Begriffe aufs Feld."); return; }
+  for (let i = chips.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [chips[i], chips[j]] = [chips[j], chips[i]]; }
+  const jobs = [];
+  for (let i = 0; i + 1 < chips.length; i += 2) jobs.push(combine(chips[i], chips[i + 1]));
+  mixing = true;
+  const btn = $("mixBtn"); btn.disabled = true; btn.textContent = "Mische …";
+  toast(jobs.length + " Paare werden kombiniert …");
+  const res = await Promise.all(jobs.map(p => p.catch(() => null)));
+  mixing = false; btn.disabled = false; btn.textContent = "Alles mischen";
+  const found = res.filter(Boolean);
+  toast(found.length
+    ? found.length + " neue Entdeckung" + (found.length > 1 ? "en" : "") + ": " + found.slice(0, 4).map(r => r.emoji + " " + r.name).join(", ") + (found.length > 4 ? " …" : "")
+    : jobs.length + " Paare kombiniert, nichts Neues dabei.");
+});
+
+// ---------- Info mit Stammbaum ----------
+function infoChip(name) {
+  const it = findInv(name) || { name, emoji: "❔" };
+  const c = makeChip(it);
+  c.classList.add("mini");
+  c.tabIndex = 0; c.setAttribute("role", "button");
+  c.title = "Info zu " + it.name;
+  const open = () => openInfo(it.name);
+  c.addEventListener("click", open);
+  c.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+  return c;
+}
+function buildTree(name, seen, path, depth) {
+  const li = document.createElement("li");
+  const row = document.createElement("div"); row.className = "trow";
+  row.append(infoChip(name));
+  const from = path.has(norm(name)) || depth > 60 ? null : parentsOf(name);
+  const note = document.createElement("span"); note.className = "tnote";
+  if (isStart(name)) note.textContent = "Grundelement";
+  else if (!from) note.textContent = "Herkunft unbekannt";
+  else if (seen.has(norm(name))) note.textContent = "= " + from.join(" + ") + " (siehe oben)";
+  else note.textContent = "= " + from.join(" + ");
+  row.append(note);
+  li.append(row);
+  if (from && !seen.has(norm(name))) {
+    seen.add(norm(name));
+    const ul = document.createElement("ul");
+    const p2 = new Set(path); p2.add(norm(name));
+    from.forEach(f => ul.append(buildTree(f, seen, p2, depth + 1)));
+    li.append(ul);
+  }
+  return li;
+}
+function stepsTo(name) {
+  const steps = [], done = new Set();
+  (function walk(n, path) {
+    const k = norm(n);
+    if (done.has(k) || path.has(k) || isStart(n)) return;
+    const from = parentsOf(n);
+    if (!from) { done.add(k); return; }
+    const p2 = new Set(path); p2.add(k);
+    from.forEach(f => walk(f, p2));
+    done.add(k);
+    steps.push([from[0], from[1], n]);
+  })(name, new Set());
+  return steps;
+}
+function emo(n) { const i = findInv(n); return i ? i.emoji : "❔"; }
+function openInfo(name) {
+  const it = findInv(name) || { name, emoji: "❔" };
+  const box = $("infoBody"); box.replaceChildren();
+  $("infoEmoji").textContent = it.emoji;
+  $("infoName").textContent = it.name;
+  const TAGNAMES = { W: "Wasser", F: "Feuer & Energie", E: "Erde & Gestein", L: "Luft & Wetter", P: "Pflanze", T: "Tier", M: "Mensch", S: "Ort & Gebäude", X: "Technik", N: "Essen & Trinken", K: "Weltall", G: "Idee & Kultur" };
+  const steps = stepsTo(it.name);
+  const idx = state.inv.indexOf(it);
+  $("infoMeta").textContent = [
+    TAGNAMES[tagOf(it)],
+    isStart(it.name) ? "Grundelement" : "Entdeckung Nr. " + (idx + 1),
+    isStart(it.name) ? "" : steps.length + (steps.length === 1 ? " Schritt" : " Schritte") + " von den Grundelementen"
+  ].filter(Boolean).join(" · ");
+
+  const pf = parentsOf(it.name);
+  const rec = pf ? (state.learned[key(pf[0], pf[1])] || BASE[key(pf[0], pf[1])]) : null;
+  if (rec && rec.why && norm(rec.name) === norm(it.name)) {
+    const w = document.createElement("p"); w.className = "why";
+    w.textContent = "„" + rec.why + "“";
+    box.append(w);
+  }
+  const h1 = document.createElement("h3"); h1.textContent = "Stammbaum";
+  const tree = document.createElement("ul"); tree.className = "tree";
+  tree.append(buildTree(it.name, new Set(), new Set(), 0));
+  const treeWrap = document.createElement("div"); treeWrap.className = "treeWrap"; treeWrap.append(tree);
+  box.append(h1, treeWrap);
+
+  if (steps.length) {
+    const h2 = document.createElement("h3"); h2.textContent = "Weg Schritt für Schritt";
+    const ol = document.createElement("ol"); ol.className = "steps";
+    steps.forEach(([a, b, c]) => {
+      const li = document.createElement("li");
+      li.textContent = emo(a) + " " + a + "  +  " + emo(b) + " " + b + "  =  " + emo(c) + " " + c;
+      ol.append(li);
+    });
+    box.append(h2, ol);
+  }
+  const uses = state.inv.filter(i => i.from && i.from.some(f => norm(f) === norm(it.name)));
+  const h3 = document.createElement("h3"); h3.textContent = "Wird verwendet für";
+  const ul = document.createElement("div"); ul.className = "uses";
+  if (uses.length) uses.forEach(u => ul.append(infoChip(u.name)));
+  else { const p = document.createElement("p"); p.textContent = "Noch nichts. Kombinier es mit etwas!"; ul.append(p); }
+  box.append(h3, ul);
+  $("info").hidden = false;
+  $("infoPanel").scrollTop = 0;
+}
+$("infoClose").addEventListener("click", () => $("info").hidden = true);
+$("infoPlace").addEventListener("click", () => { const n = $("infoName").textContent; const it = findInv(n); if (it) placeRandom(it); $("info").hidden = true; });
+$("info").addEventListener("click", e => { if (e.target === $("info")) $("info").hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("info").hidden = true; });
+
+// ---------- Rest ----------
+let toastT;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600);
+}
+$("clearBtn").addEventListener("click", () => { select(null); layer.replaceChildren(); });
+
+// Feld füllen: jedes entdeckte Wort gleich oft, insgesamt ca. 1000 Kärtchen
+const FILL_TOTAL = 1000;
+$("fillBtn").addEventListener("click", () => {
+  select(null);
+  layer.replaceChildren();
+  let items = state.inv.slice();
+  let each = Math.max(1, Math.round(FILL_TOTAL / items.length));
+  if (items.length > FILL_TOTAL) {           // mehr Wörter als Platz: 1000 zufällige, je einmal
+    items.sort(() => Math.random() - 0.5);
+    items = items.slice(0, FILL_TOTAL); each = 1;
+  }
+  const br = board.getBoundingClientRect();
+  const chips = [];
+  items.forEach(item => { for (let i = 0; i < each; i++) chips.push(spawn(item, 0, 0)); });
+  // Breiten einmal gesammelt lesen, dann zufällig über das ganze Feld verteilen
+  const sizes = chips.map(c => [c.offsetWidth, c.offsetHeight]);
+  chips.forEach((c, i) => {
+    const [w, h] = sizes[i];
+    c.style.left = (4 + Math.random() * Math.max(0, br.width - w - 8)) + "px";
+    c.style.top = (4 + Math.random() * Math.max(0, br.height - h - 8)) + "px";
+  });
+  toast(chips.length + " Kärtchen platziert (" + items.length + " Wörter × " + each + ")");
+});
+const ov = $("settings");
+$("quality").addEventListener("change", () => { state.quality = $("quality").value; save(); updateStatus(); toast("KI-Stufe: " + quality().label); });
+$("provider").addEventListener("change", () => { state.provider = $("provider").value; save(); updateStatus(); });
+$("chromeBtn").addEventListener("click", setupChrome);
+$("settingsBtn").addEventListener("click", () => { $("apiKey").value = state.apiKey || ""; $("geminiKey").value = state.geminiKey || ""; $("provider").value = state.provider || "auto"; $("quality").value = QUALITY[state.quality] ? state.quality : "good"; updateStatus(); resetArm = false; $("resetBtn").textContent = "Fortschritt zurücksetzen"; ov.hidden = false; });
+$("closeSettings").addEventListener("click", () => ov.hidden = true);
+ov.addEventListener("click", e => { if (e.target === ov) ov.hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { ov.hidden = true; select(null); } });
+$("keySave").addEventListener("click", () => {
+  state.apiKey = $("apiKey").value.trim(); state.geminiKey = $("geminiKey").value.trim();
+  state.provider = $("provider").value; save(); updateStatus(); ov.hidden = true;
+  toast(aiMode() !== "off" ? "Gespeichert. " + MODE_TEXT[aiMode()] : "Gespeichert. Noch keine KI aktiv.");
+});
+$("keyClear").addEventListener("click", () => { state.apiKey = ""; state.geminiKey = ""; $("apiKey").value = ""; $("geminiKey").value = ""; save(); updateStatus(); toast("Schlüssel gelöscht."); });
+let resetArm = false;
+$("resetBtn").addEventListener("click", () => {
+  if (!resetArm) { resetArm = true; $("resetBtn").textContent = "Wirklich alles löschen?"; return; }
+  const k = state.apiKey;
+  state = { inv: START.map(([n, e], i) => ({ name: n, emoji: e, t: i })), learned: {}, apiKey: k, geminiKey: state.geminiKey, provider: state.provider, quality: state.quality, v: 3 };
+  save(); renderInv(); select(null); layer.replaceChildren(); seedBoard(); ov.hidden = true; toast("Neu gestartet.");
+});
+
+// Alte, zusammengeklebte Ergebnisse aus Version 1 entfernen
+if (state.v !== 2) {
+  for (const k in state.learned) { const [a, b] = k.split(" + "); if (isLazy(state.learned[k], a, b) || /^riesen/.test(norm(state.learned[k].name))) delete state.learned[k]; }
+  const keep = new Set(Object.values(state.learned).map(r => norm(r.name)).concat(Object.values(BASE).map(r => norm(r.name)), START.map(s => norm(s[0]))));
+  state.inv = state.inv.filter(i => keep.has(norm(i.name)));
+  state.v = 2; save();
+}
+// Version 3: Ersatz-Ergebnisse ohne KI markieren, damit die KI sie später neu überlegt
+if (state.v === 2) {
+  const offNames = new Set(Object.values(PAIRS).flat().map(c => norm(c.name)));
+  for (const k in state.learned) { const r = state.learned[k]; if (!r.src && !r.why && offNames.has(norm(r.name))) r.src = "offline"; }
+  state.v = 3; save();
+}
+
+function seedBoard() {
+  const br = board.getBoundingClientRect();
+  const cx = br.width / 2, cy = br.height / 2;
+  const pos = [[-150, -50], [30, -70], [-120, 40], [50, 30]];
+  START.forEach(([n, e], i) => { const c = spawn({ name: n, emoji: e }, cx + pos[i][0], cy + pos[i][1]); clampInBoard(c); });
+}
+renderInv();
+updateStatus();
+checkChrome();
+let seeded = false;
+function trySeed() { if (seeded || board.clientWidth < 50 || board.clientHeight < 50) return; seeded = true; seedBoard(); }
+if ("ResizeObserver" in window) new ResizeObserver(trySeed).observe(board);
+requestAnimationFrame(trySeed);
+})();
+</script>

@@ -1,0 +1,2017 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abgrund-Schürfer</title>
+<style>
+:root{--bg:#0e0c13;--p1:#191621;--p2:#221e2c;--p3:#2b2638;--line:#332d40;--tx:#efe9f7;--mu:#9b91ae;--gold:#ffc940;--ess:#c08bff;--ok:#62d98f;--red:#ff6b6b}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 30% -10%,var(--tint,#2a1f3a) 0,transparent 60%),var(--bg);transition:background .6s;color:var(--tx);font:14px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit}
+header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(14,12,19,.88);position:sticky;top:0;z-index:5;backdrop-filter:blur(6px)}
+h1{font-size:18px;margin:0 auto 0 0;letter-spacing:.4px}
+.stat{display:flex;flex-direction:column;line-height:1.15}
+.stat small{color:var(--mu);font-size:10.5px;text-transform:uppercase;letter-spacing:.7px}
+.stat b{font-size:17px;font-variant-numeric:tabular-nums}
+.gold{color:var(--gold)}.ess{color:var(--ess)}.ok{color:var(--ok)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;padding:16px;max-width:1320px;margin:0 auto}
+@media(max-width:920px){main{grid-template-columns:1fr}}
+.card{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:14px}
+.minehead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;max-width:640px;margin-inline:auto}
+.minehead h2{margin:0;font-size:20px}
+.minehead .sub{color:var(--mu);font-size:13px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#3a2e10;color:var(--gold);border:1px solid #6b5418}
+.grid{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:8px;background:#07060a;border-radius:12px;user-select:none;-webkit-user-select:none;touch-action:none;max-width:640px;margin:0 auto;box-shadow:inset 0 0 30px #000}
+.cell{aspect-ratio:1;border-radius:7px;position:relative;cursor:pointer;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:inset 0 2px 0 rgba(255,255,255,.14),inset 0 -3px 0 rgba(0,0,0,.4);overflow:hidden}
+.cell::before{content:'';position:absolute;inset:0;pointer-events:none}
+.cell.rock::before{background:radial-gradient(circle at 28% 32%,rgba(0,0,0,.22) 0 7%,transparent 8%),radial-gradient(circle at 72% 62%,rgba(0,0,0,.18) 0 9%,transparent 10%),radial-gradient(circle at 60% 22%,rgba(255,255,255,.1) 0 5%,transparent 6%)}
+.cell.ore::before{background:radial-gradient(circle at 25% 30%,var(--c) 0 9%,transparent 10.5%),radial-gradient(circle at 70% 24%,var(--c) 0 7%,transparent 8.5%),radial-gradient(circle at 55% 64%,var(--c) 0 11%,transparent 12.5%),radial-gradient(circle at 22% 76%,var(--c) 0 6%,transparent 7.5%),radial-gradient(circle at 83% 78%,var(--c) 0 7%,transparent 8.5%);filter:drop-shadow(0 0 3px var(--c))}
+.cell.chest{background:linear-gradient(145deg,#c98a2a,#7a4a12);box-shadow:inset 0 2px 0 rgba(255,240,180,.4),inset 0 -3px 0 rgba(0,0,0,.4),0 0 10px rgba(255,200,60,.5)}
+.cell.hint{outline:2px dashed rgba(192,139,255,.85);outline-offset:-5px}
+.crk{position:absolute;inset:0;opacity:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 50 30 24 34 6M50 50 78 32 95 36M50 50 60 78 52 97M50 50 20 62 4 57M30 24 16 28M60 78 76 88M78 32 84 16'/%3E%3C/svg%3E") center/100% 100%}
+.hp{position:absolute;left:12%;right:12%;bottom:7%;height:4px;background:rgba(0,0,0,.6);border-radius:2px;display:none;pointer-events:none}
+.cell.hurt .hp{display:block}
+.hp i{display:block;height:100%;background:var(--ok);border-radius:2px;width:100%}
+.ico{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(15px,3.6vw,28px);pointer-events:none}
+.cell.dead{background:#0b0910;box-shadow:inset 0 4px 10px rgba(0,0,0,.9);cursor:default}
+.cell.dead::before,.cell.dead .crk,.cell.dead .hp{display:none}
+.cell.stairs{cursor:pointer;background:radial-gradient(circle,#3b2a5c 0,#0b0910 70%)}
+.cell.stairs .ico{color:#e2c8ff;font-weight:900;text-shadow:0 0 10px #b77bff;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:translateY(3px);opacity:.75}}
+.fx{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:2}
+.ft{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:14px;text-shadow:0 2px 0 #000,0 0 4px #000;animation:up .9s ease-out forwards;white-space:nowrap}
+.ft.crit{color:#ff7a5c;font-size:19px}
+.ft.coin{color:var(--gold);font-size:13px}
+.ft.miner{color:#b9b3c4;font-size:11px;font-weight:600}
+.ft.bomb{color:#ffb347;font-size:17px}
+@keyframes up{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-42px}}
+.pt{position:absolute;width:7px;height:7px;border-radius:1px;animation:burst .6s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(220deg);opacity:0}}
+.boom{position:absolute;width:30%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff6b0,#ff9a2e 40%,rgba(255,60,0,0) 70%);animation:boom .45s ease-out forwards}
+@keyframes boom{from{transform:translate(-50%,-50%) scale(.2);opacity:1}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.controls{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px auto 0;max-width:640px}
+.btn{background:var(--p3);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn:hover:not(:disabled){border-color:#5a4f70}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:linear-gradient(#7b4fd6,#5a33ad);border-color:#8e66e6}
+.btn.prestige{background:linear-gradient(#a24fd6,#6b2aa3);border-color:#c08bff;width:100%;padding:12px;font-size:15px}
+label.tog{display:flex;gap:6px;align-items:center;color:var(--mu);cursor:pointer}
+.combat{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:10px;color:var(--mu);font-size:13px}
+.combat b{color:var(--tx);font-variant-numeric:tabular-nums}
+.help{text-align:center;color:var(--mu);font-size:12px;margin-top:8px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;background:var(--p2);border:1px solid var(--line);border-radius:9px;padding:8px;cursor:pointer;font-weight:600;color:var(--mu)}
+.tab.on{background:var(--p3);color:var(--tx);border-color:#5a4f70}
+.tab{position:relative}
+.tab.dot::after{content:'';position:absolute;top:3px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 6px var(--red)}
+.ft.jump{color:#8fd3ff;font-size:24px;font-weight:900}
+.setrow{display:flex;justify-content:space-between;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line);gap:8px}
+.setrow span{color:var(--mu)}
+.numin{width:64px;background:var(--p2);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:2px 6px;font:inherit}
+.buymode{display:flex;gap:6px;margin-bottom:10px;align-items:center;color:var(--mu);font-size:12px}
+.buymode button{background:var(--p2);border:1px solid var(--line);border-radius:7px;padding:3px 10px;cursor:pointer}
+.buymode button.on{background:#4b3780;border-color:#8e66e6;color:#fff}
+.list{display:flex;flex-direction:column;gap:7px;max-height:calc(100vh - 230px);overflow:auto;padding-right:2px}
+@media(max-width:920px){.list{max-height:none}}
+.up{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;text-align:left;background:var(--p2);border:1px solid var(--line);border-radius:11px;padding:8px 10px;cursor:pointer}
+.up:hover:not(.no){border-color:#5a4f70;background:#272233}
+.up.no{cursor:default}
+.up.no .uc{opacity:.5}
+.up.maxed .uc{color:var(--ok)}
+.up .ui{font-size:22px;text-align:center}
+.up b{display:block;font-size:13.5px}
+.up .lv{color:var(--mu);font-weight:500;font-size:12px}
+.up small{display:block;color:var(--mu);font-size:11.5px}
+.up em{display:block;font-style:normal;font-size:12px;color:#d9cff0}
+.up .uc{font-weight:700;font-size:13px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.up .uc.g{color:var(--gold)}.up .uc.e{color:var(--ess)}
+.pbox{background:var(--p2);border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:10px;color:var(--mu);font-size:13px}
+.pbox b{color:var(--tx)}
+.srow{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--line)}
+.srow span{color:var(--mu)}
+.srow b{font-variant-numeric:tabular-nums}
+textarea{width:100%;min-height:70px;background:var(--p2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px;font:11px monospace;margin-top:8px}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#toasts{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:20;pointer-events:none}
+.toast{background:#2b2240;border:1px solid #6b55a0;padding:8px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.5);animation:tin .25s ease-out,tout .4s ease-in 2.6s forwards}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}}
+@keyframes tout{to{opacity:0;transform:translateY(10px)}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.modal .card{max-width:380px;text-align:center}
+.modal h3{margin:0 0 8px}
+[hidden]{display:none!important}
+.badge.boss{background:#3a1018;color:#ff8a8a;border-color:#7a2430}
+.cell.boss{grid-column:1/-1;grid-row:1/span 5;aspect-ratio:7/5;cursor:crosshair;background:radial-gradient(circle at 50% 45%,#5a2340 0,var(--a) 45%,var(--b) 100%);box-shadow:inset 0 0 60px rgba(255,40,80,.35),inset 0 -6px 0 rgba(0,0,0,.4)}
+.cell.boss .ico{font-size:clamp(60px,14vw,130px);filter:drop-shadow(0 0 18px rgba(255,60,90,.7));animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.05)}}
+.cell.boss .hp{display:block;left:8%;right:8%;bottom:9%;height:12px;border-radius:6px}
+.cell.boss .hp i{background:linear-gradient(90deg,#ff3d5e,#ff8a5c);border-radius:6px}
+.bossinfo{position:absolute;left:0;right:0;top:6%;text-align:center;pointer-events:none;text-shadow:0 2px 4px #000}
+.bossinfo b{display:block;font-size:clamp(15px,2.6vw,22px);color:#ffd0d8}
+.bossinfo span{font-size:13px;color:#e8c9d2}
+.btimer{position:absolute;left:8%;right:8%;bottom:4%;height:5px;background:rgba(0,0,0,.5);border-radius:3px;pointer-events:none}
+.btimer i{display:block;height:100%;background:#ffc940;border-radius:3px}
+.cell.boss.dead .bossinfo,.cell.boss.dead .btimer,.cell.boss.dead .hp{display:none}
+.skills{display:flex;gap:8px;justify-content:center;margin:12px auto 0;max-width:640px;flex-wrap:wrap}
+.skill{position:relative;flex:1;min-width:150px;display:flex;gap:8px;align-items:center;text-align:left;background:var(--p2);border:1px solid var(--line);border-radius:11px;padding:8px 10px;cursor:pointer;overflow:hidden}
+.skill .si{font-size:22px}
+.skill b{display:block;font-size:13px}
+.skill small{display:block;color:var(--mu);font-size:11px}
+.skill .cd{position:absolute;inset:0;background:rgba(0,0,0,.55);pointer-events:none;transform-origin:left;transform:scaleX(var(--p,0))}
+.skill.ready{border-color:#8e66e6;box-shadow:0 0 10px rgba(142,102,230,.35)}
+.skill.active{border-color:var(--gold);box-shadow:0 0 12px rgba(255,201,64,.5)}
+.skill.locked{opacity:.45;cursor:not-allowed}
+.skill kbd{position:absolute;top:4px;right:6px;font-size:10px;color:var(--mu);font-family:inherit}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.relic{background:var(--p2);border:1px solid var(--line);border-radius:11px;padding:9px;text-align:center}
+.relic .ri{font-size:26px}
+.relic b{display:block;font-size:12.5px}
+.relic small{display:block;color:var(--mu);font-size:11px}
+.relic em{display:block;font-style:normal;font-size:11.5px;color:#d9cff0;margin-top:2px}
+.relic.unk{opacity:.4}
+.relic.unk .ri{filter:grayscale(1) brightness(.4)}
+.ach{display:flex;gap:10px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--p2)}
+.ach .ai{font-size:20px;width:26px;text-align:center}
+.ach b{display:block;font-size:13px}
+.ach small{color:var(--mu);font-size:11.5px}
+.ach.no{opacity:.45}
+.ach.no .ai{filter:grayscale(1)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.tab{padding:7px 2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xpbar{height:4px;background:#2a2536;border-radius:2px;margin-top:3px;width:84px;overflow:hidden}
+.xpbar i,.prog i,.stambar i{display:block;height:100%;background:var(--ok);border-radius:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.chip{background:var(--p2);border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-size:11.5px;display:flex;gap:5px;align-items:center;font-variant-numeric:tabular-nums}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.attr{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;background:var(--p2);border:1px solid var(--line);border-radius:11px;padding:8px 10px}
+.attr .ai{font-size:22px;text-align:center}
+.attr b{display:block;font-size:13.5px}
+.attr small{display:block;color:var(--mu);font-size:11.5px}
+.mini{background:var(--p3);border:1px solid var(--line);border-radius:7px;padding:4px 9px;cursor:pointer;font-weight:700;font-size:12px}
+.mini:hover:not(.no){border-color:#8e66e6}
+.mini.no{opacity:.4;cursor:not-allowed}
+.prog{height:4px;background:#2a2536;border-radius:2px;margin-top:4px;overflow:hidden}
+.ce{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;background:var(--p2);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.ce .sw{width:24px;height:24px;border-radius:6px;box-shadow:inset 0 2px 0 rgba(255,255,255,.2),inset 0 -2px 0 rgba(0,0,0,.4)}
+.ce b{display:block;font-size:13px}
+.ce small{display:block;color:var(--mu);font-size:11px}
+.ce.unk{opacity:.4}
+.stars{color:var(--gold);font-size:12px;letter-spacing:1px;white-space:nowrap}
+.stars span{color:#4a4258}
+.fcard{background:var(--p2);border:1px solid var(--line);border-radius:11px;padding:10px;margin-bottom:8px}
+.fcard .fh{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.fcard .fh span{font-size:24px}
+.fcard b{display:block;font-size:13.5px}
+.fcard small{color:var(--mu);font-size:11.5px}
+.req{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.req .chip.have{border-color:#2f6b47}
+.req .chip.miss{border-color:#7a2430;color:#ffb0b0}
+.stambar{height:10px;background:#2a2536;border-radius:5px;overflow:hidden;margin:4px 0 8px}
+.stambar i{background:linear-gradient(90deg,#3bb3ff,#62d98f)}
+.dgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:#07060a;padding:6px;border-radius:10px;margin-bottom:10px;user-select:none}
+.dcell{aspect-ratio:1;border-radius:6px;border:0;background:linear-gradient(145deg,#7a5434,#4a3220);box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -3px 0 rgba(0,0,0,.4);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;padding:0;position:relative}
+.dcell:hover:not(.open){filter:brightness(1.15)}
+.dcell.open{background:#120e18;box-shadow:inset 0 3px 8px #000;cursor:default}
+.dcell em{position:absolute;right:3px;bottom:1px;font-style:normal;font-size:10px;font-weight:800}
+.stack{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.star{color:#8fd3ff}
+.btn.prestige.star{background:linear-gradient(#2f6fb8,#1d3f7a);border-color:#8fd3ff;color:#fff}
+.uc.s{color:#8fd3ff}
+.minewrap{position:relative;max-width:640px;margin:0 auto}
+.mole{position:absolute;z-index:4;border:0;padding:0;width:58px;height:58px;border-radius:50%;font-size:30px;cursor:pointer;
+  background:radial-gradient(circle,#fff3b0,#ffc940 55%,#c98a2a);box-shadow:0 0 18px 6px rgba(255,201,64,.7);
+  transform:translate(-50%,-50%);animation:mole .5s ease-in-out infinite alternate}
+@keyframes mole{to{transform:translate(-50%,-62%) scale(1.08)}}
+.sockets{display:flex;gap:8px;flex-wrap:wrap}
+.sock{width:64px;height:64px;border-radius:14px;border:2px dashed var(--line);background:var(--p2);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:24px;position:relative}
+.sock.full{border-style:solid}
+.sock small{font-size:9.5px;color:var(--mu);margin-top:1px}
+.sock.lock{opacity:.35;cursor:default}
+.gemrow{display:grid;grid-template-columns:120px repeat(5,1fr);gap:4px;align-items:center;margin-bottom:5px}
+.gemrow>span{font-size:12px}
+.gcell{background:var(--p2);border:1px solid var(--line);border-radius:8px;padding:4px 2px;text-align:center;font-size:11px;cursor:pointer;min-height:40px}
+.gcell b{display:block;font-size:13px}
+.gcell.none{opacity:.3;cursor:default}
+.gemhead{display:grid;grid-template-columns:120px repeat(5,1fr);gap:4px;font-size:10px;color:var(--mu);text-align:center;margin-bottom:3px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.badge.ev{background:#10293a;color:#8fd3ff;border-color:#1f5a7a}
+#sndBtn{background:var(--p2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer;font-size:15px}
+.pet{background:var(--p2);border:1px solid var(--line);border-radius:11px;padding:9px;text-align:center;cursor:pointer;position:relative}
+.pet:hover{border-color:#5a4f70}
+.pet.on{border-color:var(--gold);box-shadow:0 0 10px rgba(255,201,64,.3)}
+.pet.on::after{content:'aktiv';position:absolute;top:5px;right:7px;font-size:10px;color:var(--gold);font-weight:700}
+.pet.unk{opacity:.4;cursor:default}
+.pet .ri{font-size:28px}
+.pet b{display:block;font-size:12.5px}
+.pet small{display:block;font-size:11px;color:var(--mu)}
+.pet em{display:block;font-style:normal;font-size:11.5px;color:#d9cff0;margin-top:2px}
+.hatch{display:flex;gap:12px;align-items:center}
+.hatch .egg{font-size:38px;animation:wob 1.6s ease-in-out infinite}
+@keyframes wob{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.qrow{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:6px}
+h4{margin:12px 0 6px;font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⛏️ Abgrund-Schürfer</h1>
+  <div class="stat"><small>Münzen</small><b class="gold" id="hCoins">0</b></div>
+  <div class="stat"><small>pro Sekunde</small><b id="hCps">0</b></div>
+  <div class="stat"><small>Etage</small><b id="hFloor">1</b></div>
+  <div class="stat"><small>Heldenstufe</small><b class="ok" id="hLvl">1</b><div class="xpbar"><i id="hXp"></i></div></div>
+  <div class="stat"><small>Essenz</small><b class="ess" id="hEss">0</b></div>
+  <div class="stat" id="hStarWrap" hidden><small>Sterne</small><b class="star" id="hStars">0</b></div>
+  <button id="sndBtn" title="Ton an/aus">🔊</button>
+</header>
+
+<main>
+  <section class="card">
+    <div class="minehead">
+      <div><h2 id="floorTitle">Etage 1</h2><div class="sub" id="floorSub">Erdschicht</div></div>
+      <div class="badges"><span class="badge boss" id="chalBadge" hidden></span><span class="badge" id="buffBadge" hidden></span><span class="badge ev" id="evBadge" hidden></span><span class="badge" id="treasure" hidden></span></div>
+    </div>
+    <div class="minewrap" id="minewrap"><div class="grid" id="grid"></div></div>
+    <div class="controls">
+      <button class="btn primary" id="descBtn" disabled>▼ Abstieg</button>
+      <label class="tog"><input type="checkbox" id="autoDesc"> Auto-Abstieg</label>
+      <label class="tog" id="autoBuyWrap"><input type="checkbox" id="autoBuy"> Auto-Kauf</label>
+      <label class="tog" id="autoSkillWrap" hidden><input type="checkbox" id="autoSkill"> Schichtleiter aktiv</label>
+    </div>
+    <div class="skills" id="skills"></div>
+    <div class="combat">
+      <span>Klick <b id="cDmg">0</b></span>
+      <span>Krit <b id="cCrit">0</b></span>
+      <span>Bergleute <b id="cDps">0</b>/s</span>
+      <span>Durchschlag <b id="cPen">0</b></span>
+      <span>Schnellabstieg <b id="cSkip">1</b> Etagen</span>
+      <span>Bester Rekord <b id="cMax">1</b></span>
+    </div>
+    <div class="help">Klicke oder <b>halte</b> die Maus über Blöcken. Der lila umrandete Block enthält die Treppe ▼ – zerschlage ihn, um tiefer zu steigen. Bist du viel stärker als die Etage, springst du gleich mehrere Etagen hinab. Alle 25 Etagen wartet ein Wächter mit Zeitlimit. (Tasten: ↓ Abstieg · 1/2/3 Fähigkeiten)</div>
+  </section>
+
+  <aside class="card">
+    <div class="tabs">
+      <button class="tab on" data-tab="shop">Werkstatt</button>
+      <button class="tab" data-tab="forge">Schmiede</button>
+      <button class="tab" data-tab="hero">Held</button>
+      <button class="tab" data-tab="dig">Ausgrabung</button>
+      <button class="tab" data-tab="codex">Sammelbuch</button>
+      <button class="tab" data-tab="pets">Begleiter</button>
+      <button class="tab" data-tab="quest">Aufträge</button>
+      <button class="tab" data-tab="gems">Edelsteine</button>
+      <button class="tab" data-tab="chal">Prüfungen</button>
+      <button class="tab" data-tab="ess">Essenz</button>
+      <button class="tab" data-tab="rel">Relikte</button>
+      <button class="tab" data-tab="ach">Erfolge</button>
+      <button class="tab" data-tab="stats">Statistik</button>
+    </div>
+    <div id="tab-shop">
+      <div class="buymode">Kaufen: <button data-m="1" class="on">×1</button><button data-m="10">×10</button><button data-m="max">Max</button></div>
+      <div class="list" id="ups"></div>
+    </div>
+    <div id="tab-ess" hidden>
+      <div class="list">
+        <div class="pbox" id="pInfo"></div>
+        <button class="btn prestige" id="rebirthBtn">Wiedergeburt</button>
+        <div class="pbox" style="margin:10px 0 0">
+          <label class="tog" style="color:var(--tx)"><input type="checkbox" id="autoReb"> Auto-Wiedergeburt, wenn&nbsp;<input class="numin" type="number" min="5" max="3600" id="autoRebSec">&nbsp;s lang keine neue Etage erreicht wurde</label>
+          <label class="tog" style="color:var(--tx);margin-top:6px"><input type="checkbox" id="autoEss"> Essenz automatisch in das günstigste Upgrade investieren</label>
+          <small id="autoRebInfo" style="display:block;margin-top:4px"></small>
+        </div>
+        <div class="btnrow"><button class="mini" data-act="buyAllEss">✨ Alle Essenz-Upgrades kaufen, die gehen</button></div>
+        <div class="stack" id="eups"></div>
+        <h4>🌌 Transzendenz</h4>
+        <div class="pbox" id="tInfo"></div>
+        <button class="btn prestige star" id="transcendBtn">Transzendenz</button>
+        <div class="stack" id="sups"></div>
+      </div>
+    </div>
+    <div id="tab-forge" hidden>
+      <div class="pbox">Erzblöcke landen als Material in deinem Lager. Schmiede daraus bessere Werkzeuge – sie bleiben <b>für immer</b>, auch nach der Wiedergeburt.</div>
+      <div class="chips" id="inv"></div>
+      <div class="list">
+        <div id="forgeList"></div>
+        <h4>⚗️ Alchemie</h4>
+        <div class="pbox" id="alchInfo"></div>
+        <div class="stack" id="potList" style="margin-top:0"></div>
+        <h4>🛒 Upgrades</h4>
+        <div class="stack" id="cups-forge" style="margin-top:0"></div>
+      </div>
+    </div>
+    <div id="tab-gems" hidden>
+      <div class="list">
+        <div class="pbox" id="gemInfo"></div>
+        <h4>Sockel</h4>
+        <div class="sockets" id="sockets"></div>
+        <h4 style="display:flex;justify-content:space-between;align-items:center">Edelstein-Beutel <button class="mini" data-act="combineAll">💎 Alle schleifen (3 → 1)</button></h4>
+        <div id="gemBag"></div>
+        <h4>🛒 Upgrades</h4>
+        <div class="stack" id="cups-gems" style="margin-top:0"></div>
+      </div>
+    </div>
+    <div id="tab-chal" hidden>
+      <div class="list">
+        <div class="pbox">Herausforderungen sind Läufe mit einer harten Regel. Erreichst du die Ziel-Etage, bekommst du eine <b>dauerhafte Belohnung</b>. Jede Prüfung lässt sich bis zu 5× abschließen – das Ziel wird jedes Mal tiefer.</div>
+        <div id="chalList"></div>
+      </div>
+    </div>
+    <div id="tab-hero" hidden>
+      <div class="list">
+        <div class="pbox" id="heroInfo"></div>
+        <div class="stack" id="attrs" style="margin-top:0"></div>
+        <div class="btnrow"><button class="btn" data-act="respec">Punkte zurücksetzen (kostenlos)</button></div>
+        <h4>🛒 Upgrades</h4>
+        <div class="stack" id="cups-hero" style="margin-top:0"></div>
+      </div>
+    </div>
+    <div id="tab-dig" hidden>
+      <div class="list">
+        <div class="pbox" id="digInfo"></div>
+        <label class="tog" style="margin-bottom:8px;color:var(--tx)"><input type="checkbox" id="autoDig"> 🤖 Automatisch graben (bis zu 4 Felder pro Sekunde)</label>
+        <div class="chips" id="frags"></div>
+        <div class="dgrid" id="dgrid"></div>
+        <h4>Fundstücke</h4>
+        <div class="stack" id="fosList" style="margin-top:0"></div>
+        <h4>🛒 Upgrades</h4>
+        <div class="stack" id="cups-dig" style="margin-top:0"></div>
+      </div>
+    </div>
+    <div id="tab-codex" hidden>
+      <div class="list">
+        <div class="pbox" id="codexInfo"></div>
+        <h4>🛒 Upgrades</h4>
+        <div class="stack" id="cups-codex" style="margin:0 0 10px"></div>
+        <div class="stack" id="codexList" style="margin-top:0"></div>
+      </div>
+    </div>
+    <div id="tab-pets" hidden>
+      <div class="list">
+        <div class="pbox" id="petInfo"></div>
+        <div class="fcard" id="hatchBox"></div>
+        <h4>🛒 Upgrades</h4>
+        <div class="stack" id="cups-pets" style="margin-top:0"></div>
+        <h4>Sammlung</h4>
+        <div class="rgrid" id="petList"></div>
+      </div>
+    </div>
+    <div id="tab-quest" hidden>
+      <div class="list">
+        <div class="pbox">Erledige Aufträge für Belohnungen. Ein abgeschlossener Auftrag wird sofort durch einen neuen ersetzt.</div>
+        <div id="questList"></div>
+        <h4>Wandernder Händler</h4>
+        <div class="pbox" id="shopInfo"></div>
+        <div id="shopList"></div>
+      </div>
+    </div>
+    <div id="tab-rel" hidden>
+      <div class="pbox">Relikte bleiben auch nach der Wiedergeburt erhalten. Jeder <b>Wächter</b> lässt eines fallen, <b>Schatztruhen</b> manchmal. Doppelte Funde steigern die Stufe.</div>
+      <div class="list">
+        <div class="stack" id="cups-rel" style="margin:0 0 10px"></div>
+        <div class="rgrid" id="rels"></div>
+      </div>
+    </div>
+    <div id="tab-ach" hidden>
+      <div class="pbox" id="achInfo"></div>
+      <div class="list" id="achs"></div>
+    </div>
+    <div id="tab-stats" hidden>
+      <div class="list">
+        <div class="pbox" id="completion"></div>
+        <div id="statList"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn" id="bSave">Speichern</button>
+        <button class="btn" id="bExport">Exportieren</button>
+        <button class="btn" id="bImport">Importieren</button>
+        <button class="btn" id="bReset" style="color:var(--red)">Zurücksetzen</button>
+      </div>
+      <h4>⚙️ Einstellungen</h4>
+      <div id="settings">
+        <label class="setrow"><span>Schadens- und Münzzahlen über den Blöcken</span><input type="checkbox" data-opt="dmgNums"></label>
+        <label class="setrow"><span>Partikel beim Zerbrechen</span><input type="checkbox" data-opt="particles"></label>
+        <label class="setrow"><span>Meldungen (unten eingeblendet)</span><input type="checkbox" data-opt="toasts"></label>
+        <label class="setrow"><span>Wissenschaftliche Schreibweise (1,23e15 statt 1,23Qa)</span><input type="checkbox" data-opt="sci"></label>
+        <label class="setrow"><span>Wächter-Siege lassen die Mine aufblitzen</span><input type="checkbox" data-opt="flash"></label>
+      </div>
+      <textarea id="saveText" placeholder="Spielstand-Code hier einfügen und »Importieren« drücken" hidden></textarea>
+    </div>
+  </aside>
+</main>
+
+<div id="toasts"></div>
+<div class="modal" id="modal" hidden><div class="card"><h3 id="mTitle"></h3><p id="mText"></p><button class="btn primary" id="mOk">Weiter</button></div></div>
+
+<script>
+'use strict';
+const COLS=7,ROWS=5,N=COLS*ROWS,KEY='abgrund-schuerfer-v1';
+
+const LAYERS=[
+  {from:1,  name:'Erdschicht',     a:'#8a6240',b:'#5e4029'},
+  {from:12, name:'Steinschicht',   a:'#7a7680',b:'#514d58'},
+  {from:30, name:'Basaltschicht',  a:'#4a4f60',b:'#2c303c'},
+  {from:55, name:'Magmaschicht',   a:'#7a3a2b',b:'#3f1a13'},
+  {from:90, name:'Kristallhöhlen', a:'#36447e',b:'#1d2450'},
+  {from:140,name:'Leerentiefe',    a:'#3d285b',b:'#1a0f2b'},
+  {from:200,name:'Weltenkern',     a:'#5e1c48',b:'#2a0820'},
+  {from:400,name:'Sternenriss',    a:'#1d4a6b',b:'#0a1a2e'},
+  {from:900,name:'Chaosschicht',   a:'#6b1d1d',b:'#2a0a14'},
+  {from:1800,name:'Ewige Tiefe',   a:'#2b2b2b',b:'#050505'},
+  {from:3000,name:'Grund des Abgrunds',a:'#4a2a6b',b:'#12051f'},
+];
+const ORES=[
+  {name:'Kupfer',        col:'#e0803f',hp:1.5,val:4,    from:1},
+  {name:'Eisen',         col:'#d6cfc4',hp:2,  val:8,    from:5},
+  {name:'Silber',        col:'#f2f7ff',hp:2.5,val:15,   from:10},
+  {name:'Gold',          col:'#ffcc33',hp:3,  val:28,   from:16},
+  {name:'Smaragd',       col:'#33e88a',hp:4,  val:55,   from:24},
+  {name:'Rubin',         col:'#ff3d5e',hp:5,  val:110,  from:34},
+  {name:'Saphir',        col:'#4a86ff',hp:6,  val:220,  from:46},
+  {name:'Amethyst',      col:'#b06bff',hp:7,  val:450,  from:60},
+  {name:'Diamant',       col:'#a8f6ff',hp:9,  val:900,  from:78},
+  {name:'Mythril',       col:'#6fffd2',hp:12, val:2000, from:100},
+  {name:'Sternenerz',    col:'#fff08a',hp:15, val:4500, from:130},
+  {name:'Leerenkristall',col:'#d77bff',hp:20, val:10000,from:165},
+  {name:'Urstein',       col:'#ff8fd8',hp:28, val:25000,from:210},
+  {name:'Sternenmetall', col:'#9fe8ff',hp:40, val:7e4,  from:400},
+  {name:'Chaosstein',    col:'#ff5a3d',hp:55, val:2e5,  from:900},
+  {name:'Ewigkeitskristall',col:'#e0e0ff',hp:75,val:6e5,from:1800},
+  {name:'Abgrundherz',   col:'#c44dff',hp:100,val:2e6,  from:3000},
+];
+
+const UPS=[
+  {id:'dmg',    icon:'⛏️',name:'Spitzhacke schärfen', desc:'+1 Basisschaden · ×1,5 alle 20 Stufen', base:5,  g:1.1,  val:()=>'Klick: '+fmt(clickDmg())},
+  {id:'crit',   icon:'🎯',name:'Präzision',           desc:'+1 % Kritchance',                     base:40, g:1.2,  max:95, val:()=>'Kritchance: '+pct(critChance())},
+  {id:'critDmg',icon:'💥',name:'Wucht',               desc:'+25 % Kritschaden',                   base:75, g:1.16, val:()=>'Krit ×'+fmt(critMult())},
+  {id:'miners', icon:'👷',name:'Bergmann anheuern',   desc:'+1 Bergmann, der selbstständig abbaut',base:25, g:1.13, val:()=>minerCount()+' Bergleute · '+fmt(minerDps())+'/s'},
+  {id:'mpow',   icon:'🪖',name:'Bergmann-Ausrüstung', desc:'+25 % Bergmannschaden',  base:120,g:1.13, val:()=>'pro Treffer: '+fmt(minerDmg())},
+  {id:'mspd',   icon:'🔦',name:'Grubenlampen',        desc:'+15 % Bergmann-Tempo',                base:100,g:1.18, max:60, val:()=>fmt(minerRate())+' Treffer/s'},
+  {id:'luck',   icon:'🧭',name:'Erzspürer',           desc:'+1 % Erzchance pro Block',            base:60, g:1.2,  max:60, val:()=>'Erzchance: '+pct(oreChance())},
+  {id:'greed',  icon:'⚖️',name:'Händlergeschick',     desc:'+20 % Münzen · ×1,5 alle 25 Stufen',    base:90, g:1.12, val:()=>'Münzen ×'+fmt(coinMult())},
+  {id:'pen',    icon:'🔩',name:'Durchschlag',         desc:'+3 Rüstungsdurchschlag (tiefe Blöcke sind gepanzert)',base:50,g:1.2,val:()=>`Durchschlag: ${fmt(pen())} · Etage hat ${fmt(floorArmor())} Rüstung`},
+  {id:'bomb',   icon:'🧨',name:'Dynamit',             desc:'Sprengt regelmäßig ein 3×3-Feld',     base:400,g:1.3,  max:20, val:()=>S.up.bomb?`alle ${dec(bombInterval())} s · ${fmt(bombDmg())} Schaden`:'noch nicht freigeschaltet'},
+];
+const EUPS=[
+  {id:'power', icon:'💪',name:'Urkraft',          desc:'+50 % Schaden',                          base:1, g:1.5, val:()=>'×'+dec(1+0.5*S.eu.power)},
+  {id:'wealth',icon:'💰',name:'Goldader',         desc:'+50 % Münzen',                           base:1, g:1.5, val:()=>'×'+dec(1+0.5*S.eu.wealth)},
+  {id:'crew',  icon:'👷',name:'Stammbelegschaft', desc:'+3 Bergleute, die nie gehen',            base:2, g:1.6, val:()=>'+'+3*S.eu.crew+' Bergleute'},
+  {id:'start', icon:'🕳️',name:'Tiefenstart',      desc:'Starte 5 Etagen tiefer – mit Startkapital',base:4,g:1.8,max:20, val:()=>'Start: Etage '+startFloor()},
+  {id:'flow',  icon:'✨',name:'Essenzfluss',      desc:'+25 % Essenz bei Wiedergeburt',          base:5, g:1.7, val:()=>'×'+dec(1+0.25*S.eu.flow)},
+  {id:'night', icon:'🌙',name:'Nachtschicht',     desc:'+14 % Offline-Ertrag',                   base:3, g:1.8, max:5, val:()=>'Offline: '+pct(offlineEff())},
+  {id:'dowse', icon:'🔮',name:'Wünschelrute',     desc:'Der Treppenblock hat nur noch 25 % Lebenspunkte',base:6, g:1,   max:1, val:()=>S.eu.dowse?'aktiv':'inaktiv'},
+  {id:'auto',  icon:'🤖',name:'Vorarbeiter',      desc:'Schmiedet automatisch und kauft Fundstücke, sobald es geht',base:10,g:1, max:1, val:()=>S.eu.auto?'aktiv':'inaktiv'},
+  {id:'autoskill',icon:'📋',name:'Schichtleiter', desc:'Setzt Fähigkeiten automatisch ein, sobald sie bereit sind',base:20,g:1,max:1, val:()=>S.eu.autoskill?'aktiv':'inaktiv'},
+];
+const UP=Object.fromEntries(UPS.map(u=>[u.id,u]));
+
+const RELICS=[
+  {id:'pick',   icon:'🪓',name:'Uralte Spitzhacke',desc:'+25 % Klickschaden',     fx:l=>'+'+25*l+' % Klickschaden'},
+  {id:'helm',   icon:'⛑️',name:'Zwergenhelm',      desc:'+25 % Bergmannschaden',  fx:l=>'+'+25*l+' % Bergmannschaden'},
+  {id:'coin',   icon:'🪙',name:'Glücksmünze',      desc:'+20 % Münzen',           fx:l=>'+'+20*l+' % Münzen'},
+  {id:'eye',    icon:'👁️',name:'Kristallauge',     desc:'+1 % Kritchance',        fx:l=>'+'+l+' % Kritchance'},
+  {id:'fang',   icon:'🦷',name:'Drachenzahn',      desc:'+20 % Kritschaden',      fx:l=>'+'+20*l+' % Kritschaden'},
+  {id:'glass',  icon:'⏳',name:'Sanduhr',          desc:'−5 % Abklingzeit (max −50 %)',fx:l=>'−'+Math.min(50,5*l)+' % Abklingzeit'},
+  {id:'compass',icon:'🧭',name:'Erzkompass',       desc:'+2 % Erzchance',         fx:l=>'+'+2*l+' % Erzchance'},
+  {id:'ward',   icon:'🛡️',name:'Wächterbann',      desc:'+3 s Zeit gegen Wächter',fx:l=>'+'+3*l+' s Wächterzeit'},
+  {id:'dust',   icon:'🌠',name:'Sternenstaub',     desc:'+10 % Essenz',           fx:l=>'+'+10*l+' % Essenz'},
+  {id:'key',    icon:'🗝️',name:'Truhenschlüssel',  desc:'+20 % Truhenchance (max +233 %)',fx:l=>'+'+Math.min(233,20*l)+' % Truhenchance'},
+];
+const rl=id=>S.relics[id]||0;
+
+const SKILLS=[
+  {id:'gold', key:'1',icon:'💰',name:'Goldrausch',dur:15,cd:60,unlock:10,desc:'×3 Münzen für 15 s'},
+  {id:'rage', key:'2',icon:'🔥',name:'Raserei',   dur:10,cd:45,unlock:25,desc:'×5 Klickschaden + 20 Auto-Schläge/s für 10 s'},
+  {id:'quake',key:'3',icon:'🌋',name:'Erdbeben',  dur:0, cd:30,unlock:50,desc:'Trifft jeden Block mit 25× Klickschaden'},
+];
+
+const ACHS=[];
+[[10,'Erste Schritte'],[25,'Wächterjäger'],[50,'Tunnelratte'],[100,'Hundert Etagen'],[200,'Tiefenrausch'],[300,'Kristallkenner'],[500,'Leerenläufer'],[750,'Kernbohrer'],[1000,'Weltendurchbruch']]
+  .forEach(([n,name])=>ACHS.push({id:'f'+n,icon:'🕳️',name,desc:`Erreiche Etage ${n}`,ok:()=>S.maxFloor>=n}));
+[[100,'Steinklopfer'],[1000,'Schotterbaron'],[1e4,'Felsfresser'],[1e5,'Bergversetzer'],[1e6,'Planetenhöhler']]
+  .forEach(([n,name])=>ACHS.push({id:'b'+n,icon:'🧱',name,get desc(){return `Baue ${fmt(n)} Blöcke ab`},ok:()=>S.blocks>=n}));
+[[1,'Neubeginn'],[5,'Kreislauf'],[10,'Ewige Wiederkehr'],[25,'Phönix']]
+  .forEach(([n,name])=>ACHS.push({id:'r'+n,icon:'✨',name,desc:`${n} Wiedergeburt${n>1?'en':''}`,ok:()=>S.rebirths>=n}));
+[[1,'Wächterfall'],[10,'Wächterschreck'],[50,'Wächterplage']]
+  .forEach(([n,name])=>ACHS.push({id:'w'+n,icon:'🗿',name,desc:`Besiege ${n} Wächter`,ok:()=>S.bossKills>=n}));
+[[5,'Sammler'],[25,'Kurator'],[100,'Museumsdirektor']]
+  .forEach(([n,name])=>ACHS.push({id:'l'+n,icon:'🏺',name,desc:`Finde ${n} Relikte`,ok:()=>S.relicCount>=n}));
+[[1e6,'Millionär'],[1e12,'Billionär'],[1e18,'Trillionär'],[1e30,'Drachenhort']]
+  .forEach(([n,name])=>ACHS.push({id:'c'+n,icon:'💰',name,get desc(){return `Verdiene insgesamt ${fmt(n)} Münzen`},ok:()=>S.totalCoins>=n}));
+ACHS.push({id:'ores',icon:'💎',name:'Geologe',desc:'Entdecke alle Erze',ok:()=>S.seen>=ORES.length});
+ACHS.push({id:'clicks',icon:'👆',name:'Klickwütig',desc:'10.000 Klicks',ok:()=>S.clicks>=1e4});
+ACHS.push({id:'chest',icon:'📦',name:'Schatzsucher',desc:'Öffne 25 Schatztruhen',ok:()=>S.chests>=25});
+[[10,'Lehrling'],[25,'Geselle'],[50,'Meisterhauer'],[100,'Legende der Tiefe']]
+  .forEach(([n,name])=>ACHS.push({id:'lv'+n,icon:'⭐',name,desc:`Erreiche Heldenstufe ${n}`,ok:()=>S.level>=n}));
+[[1,'Erster Guss'],[5,'Feuer und Amboss'],[13,'Meisterschmied']]
+  .forEach(([n,name])=>ACHS.push({id:'fg'+n,icon:'🔨',name,desc:`Schmiede die Spitzhacke auf Stufe ${n}`,ok:()=>S.forge.pick>=n}));
+[[10,'Naturkundler'],[50,'Enzyklopädist'],[100,'Meister des Sammelbuchs']]
+  .forEach(([n,name])=>ACHS.push({id:'cx'+n,icon:'📘',name,desc:`Sammle ${n} Kartenstufen`,ok:()=>cardCache>=n}));
+[[1,'Spatenstich'],[10,'Archäologe'],[50,'Ruinenkenner']]
+  .forEach(([n,name])=>ACHS.push({id:'dg'+n,icon:'🦴',name,desc:`Grabe ${n} Ausgrabungsstätte${n>1?'n':''} vollständig aus`,ok:()=>S.sites>=n}));
+
+/* Heldenattribute */
+const ATTRS=[
+  {id:'str',icon:'💪',name:'Stärke',     desc:'+8 % Schaden (Klick & Bergleute)', fx:p=>'+'+8*p+' % Schaden'},
+  {id:'dex',icon:'🎯',name:'Geschick',   desc:'+0,5 % Kritchance, +3 % Kritschaden',fx:p=>'+'+dec(0.5*p)+' % Krit · +'+3*p+' % Kritschaden'},
+  {id:'per',icon:'👁️',name:'Wahrnehmung',desc:'+0,5 % Erzchance, +4 % Münzen',    fx:p=>'+'+dec(0.5*p)+' % Erz · +'+4*p+' % Münzen'},
+  {id:'wis',icon:'📖',name:'Weisheit',   desc:'+5 % Erfahrung, +3 % Essenz',      fx:p=>'+'+5*p+' % EP · +'+3*p+' % Essenz'},
+];
+const levelNeed=n=>Math.floor(25*Math.pow(n,2.2));
+
+/* Sammelbuch */
+const ROCKS=['Erde','Stein','Basalt','Magmagestein','Kristallfels','Leerenstein','Kernfels','Sternengestein','Chaosfels','Ewigstein','Abgrundfels'];
+const CODEX=[...LAYERS.map((l,i)=>({key:'L'+i,name:ROCKS[i],col:`linear-gradient(145deg,${l.a},${l.b})`})),
+  ...ORES.map(o=>({key:o.name,name:o.name,col:`radial-gradient(circle at 40% 40%,${o.col} 0 30%,#3a3442 34%)`})),
+  {key:'chest',name:'Schatztruhe',col:'linear-gradient(145deg,#c98a2a,#7a4a12)'},
+  {key:'boss',name:'Wächter',col:'radial-gradient(circle,#ff3d5e,#3a1018)'}];
+const CARD_T=[10,50,250,1000,5000,25000];
+const cardLvl=key=>{const c=S.codex[key]||0;let l=0;for(const t of CARD_T)if(c>=t)l++;return l};
+let cardCache=0;
+const recalcCards=()=>{cardCache=CODEX.reduce((a,c)=>a+cardLvl(c.key),0)};
+
+/* Schmiede: Stufe k braucht Erz k (und das vorherige Erz) */
+const FORGE=[
+  {id:'pick',icon:'⛏️',name:'Spitzhacke',    basic:'Einfache Spitzhacke',     suffix:'hacke',   desc:'×1,6 Klickschaden & +10 Durchschlag pro Stufe',f:1},
+  {id:'tool',icon:'🔧',name:'Grubenwerkzeug',basic:'Einfaches Grubenwerkzeug',suffix:'werkzeug',desc:'×1,6 Bergmannschaden pro Stufe',f:1.5},
+];
+function forgeReq(tr,k){const r=[[ORES[k],Math.round(40*(k+1)*tr.f)]];if(k>0)r.push([ORES[k-1],Math.round(30*(k+1)*tr.f)]);return r}
+
+/* Ausgrabung */
+const FRAG=[{id:'c',name:'Gewöhnlich',col:'#c9c2b8',icon:'🦴'},{id:'r',name:'Selten',col:'#4a86ff',icon:'🐚'},
+  {id:'e',name:'Episch',col:'#b06bff',icon:'💠'},{id:'l',name:'Legendär',col:'#ff9a2e',icon:'🏺'}];
+const FOS=[
+  {id:'power',  icon:'🦖',name:'Fossilkraft', desc:'+10 % Schaden',               cur:'c',base:8, g:1.35,fx:l=>'+'+10*l+' % Schaden'},
+  {id:'amber',  icon:'🟠',name:'Bernstein',   desc:'+10 % Münzen',                cur:'c',base:10,g:1.35,fx:l=>'+'+10*l+' % Münzen'},
+  {id:'map',    icon:'🗺️',name:'Uralte Karte',desc:'+10 % Erfahrung',             cur:'r',base:4, g:1.4, fx:l=>'+'+10*l+' % EP'},
+  {id:'mammoth',icon:'🦣',name:'Mammutzahn',  desc:'+5 maximale Ausdauer',        cur:'r',base:5, g:1.45,fx:l=>'+'+5*l+' Ausdauer'},
+  {id:'sun',    icon:'☀️',name:'Sonnenstein', desc:'+15 % Ausdauer-Regeneration', cur:'e',base:2, g:1.5, fx:l=>'+'+15*l+' % Regeneration'},
+  {id:'egg',    icon:'🥚',name:'Drachenei',   desc:'+10 % Essenz',                cur:'l',base:1, g:1.8, fx:l=>'+'+10*l+' % Essenz'},
+];
+const DIG_N=30;
+
+/* Etagen-Ereignisse */
+const EVENTS=[
+  {id:'rush',  icon:'🌧️',name:'Erzregen',        desc:'dreifache Erzchance'},
+  {id:'gold',  icon:'✨',name:'Goldader',         desc:'×5 Blockwert'},
+  {id:'soft',  icon:'🪨',name:'Morsches Gestein', desc:'Blöcke haben nur 30 % LP'},
+  {id:'cache', icon:'📦',name:'Schatzversteck',   desc:'viele Schatztruhen'},
+  {id:'rune',  icon:'📜',name:'Runenwand',        desc:'×5 Erfahrung'},
+  {id:'fossil',icon:'🦴',name:'Fossilienlager',   desc:'Blöcke geben Fragmente'},
+];
+const EV=Object.fromEntries(EVENTS.map(e=>[e.id,e]));
+
+/* Begleiter */
+const RAR=[{name:'Gewöhnlich',col:'#c9c2b8',w:60},{name:'Selten',col:'#4a86ff',w:28},{name:'Episch',col:'#b06bff',w:10},{name:'Legendär',col:'#ff9a2e',w:2}];
+const PETS=[
+  {id:'rat',   icon:'🐀',name:'Grubenratte',     rar:0,stat:'coin', val:0.15},
+  {id:'beetle',icon:'🪲',name:'Höhlenkäfer',     rar:0,stat:'dmg',  val:0.15},
+  {id:'bat',   icon:'🦇',name:'Fledermaus',      rar:0,stat:'xp',   val:0.15},
+  {id:'snail', icon:'🐌',name:'Kristallschnecke',rar:1,stat:'ore',  val:0.02},
+  {id:'canary',icon:'🐤',name:'Grubenkanarie',   rar:1,stat:'miner',val:0.3},
+  {id:'toad',  icon:'🐸',name:'Steinkröte',      rar:1,stat:'crit', val:0.01},
+  {id:'lizard',icon:'🦎',name:'Lavasalamander',  rar:2,stat:'dmg',  val:0.6},
+  {id:'fox',   icon:'🦊',name:'Goldfuchs',       rar:2,stat:'coin', val:0.6},
+  {id:'owl',   icon:'🦉',name:'Weise Eule',      rar:2,stat:'xp',   val:0.6},
+  {id:'dragon',icon:'🐲',name:'Drachenjunges',   rar:3,stat:'ess',  val:0.15},
+  {id:'whale', icon:'🐋',name:'Sternenwal',      rar:3,stat:'all',  val:0.5},
+];
+const PET=Object.fromEntries(PETS.map(p=>[p.id,p]));
+const STATTXT={coin:'Münzen',dmg:'Schaden',xp:'Erfahrung',ore:'Erzchance',miner:'Bergmannschaden',crit:'Kritchance',ess:'Essenz',all:'Schaden & Münzen'};
+const HATCH_NEED=250;
+
+/* Transzendenz: Sternen-Shop */
+const SUPS=[
+  {id:'essboost',icon:'🌟',name:'Sternenessenz', desc:'+50 % Essenz',                                    base:1,g:2,  val:()=>'×'+dec(1+0.5*S.su.essboost)},
+  {id:'keepauto',icon:'♾️',name:'Ewige Helfer',  desc:'Vorarbeiter, Schichtleiter & Wünschelrute bleiben bei der Transzendenz',base:2,g:1,max:1,val:()=>S.su.keepauto?'aktiv':'inaktiv'},
+  {id:'autoquest',icon:'📨',name:'Auftragsbote', desc:'Holt erfüllte Aufträge automatisch ab',            base:2,g:1,max:1,val:()=>S.su.autoquest?'aktiv':'inaktiv'},
+  {id:'autodig', icon:'🦾',name:'Grabroboter',   desc:'+50 % Ausdauer-Regeneration',                      base:3,g:1,max:1,val:()=>S.su.autodig?'aktiv':'inaktiv'},
+  {id:'bosst',   icon:'⏱️',name:'Zeitkristall',  desc:'+10 s Zeit gegen Wächter',                         base:2,g:1.6,max:5,val:()=>'+'+10*S.su.bosst+' s'},
+  {id:'hatch',   icon:'🔥',name:'Brutwärme',     desc:'Eier schlüpfen 30 % schneller',                    base:3,g:2,max:2,val:()=>hatchNeed()+' Blöcke pro Ei'},
+  {id:'petslot', icon:'🏠',name:'Sternenstall',  desc:'+1 Begleiter-Platz',                               base:5,g:2,max:2,val:()=>petSlots()+' Plätze'},
+];
+const TRANS_FLOOR=400;
+const MAX_FLOOR=4000; // Grund des Abgrunds: hier wartet der Endboss, tiefer geht es nicht
+const REC_FLOORS=[100,250,500,1000,2000,3000,4000];
+SUPS.push(
+  {id:'sdmg',  icon:'💫',name:'Sternenkraft',    desc:'×1,5 Schaden & Münzen',                    base:2,g:1.7,val:()=>'×'+fmt(Math.pow(1.5,S.su.sdmg))},
+  {id:'sstart',icon:'🚀',name:'Kosmischer Start',desc:'Jeder Lauf beginnt 100 Etagen tiefer (mit Startkapital)',base:4,g:2,max:10,val:()=>'Start: Etage '+startFloor()},
+);
+
+/* Goldhamster */
+const MOLE_RW=[
+  {w:30,txt:'Münzrausch: ×7 Münzen für 20 s', fn:()=>addBuff('coin',7,20)},
+  {w:25,txt:'Urgewalt: ×10 Schaden für 15 s', fn:()=>addBuff('dmg',10,15)},
+  {w:20,txt:'+10 Ausdauer',                   fn:()=>{S.stam=Math.min(stamMax()+10,S.stam+10)}},
+  {w:20,txt:'Goldregen: 10 Minuten Ertrag',   fn:()=>addCoins(Math.max(1000,S.cpsAvg*600),false)},
+  {w:5, txt:'ein Begleiter-Ei!',              fn:()=>addEgg(1)},
+];
+const BUFF={coin:{t:0,m:1},dmg:{t:0,m:1}};
+const buffMult=k=>BUFF[k].t>0?BUFF[k].m:1;
+
+/* Herausforderungen: Lauf mit Einschränkung, Ziel-Etage steigt mit jedem Abschluss */
+const CHALS=[
+  {id:'nominer',icon:'🧍',name:'Allein im Stollen',rule:'Bergleute richten keinen Schaden an.',     goal:l=>60+40*l, rw:l=>`×${dec(1+0.5*l)} Klickschaden`,      next:'+50 % Klickschaden'},
+  {id:'noclick',icon:'⚙️',name:'Nur Maschinen',    rule:'Deine Schläge richten keinen Schaden an.',  goal:l=>80+40*l, rw:l=>`×${dec(1+0.5*l)} Bergmannschaden`,   next:'+50 % Bergmannschaden'},
+  {id:'armor',  icon:'🛡️',name:'Panzerberg',       rule:'Alle Blöcke haben fünffache Rüstung.',      goal:l=>60+40*l, rw:l=>`+${25*l} Durchschlag, ×${dec(1+0.15*l)} Schaden`,next:'+25 Durchschlag & +15 % Schaden'},
+  {id:'poor',   icon:'🪙',name:'Hungerlohn',       rule:'Du bekommst nur 10 % der Münzen.',          goal:l=>70+40*l, rw:l=>`×${dec(1+0.5*l)} Münzen`,            next:'+50 % Münzen'},
+  {id:'wrath',  icon:'😡',name:'Wächterzorn',      rule:'Wächter haben doppelte LP und nur 15 Sekunden.',goal:l=>50+50*l,rw:l=>`+${10*l} s gegen Wächter`,    next:'+10 s Wächterzeit'},
+];
+const CHAL_MAX=5;
+const chl=id=>S.chalDone[id]||0;
+const inChal=id=>S.chal===id;
+
+/* Edelsteine: 3 gleiche schleifen zu 1 der nächsten Stufe */
+const GEMS=[
+  {id:'fire', icon:'🔥',name:'Feueropal',   col:'#ff6b4a',stat:'Schaden'},
+  {id:'gold', icon:'🌕',name:'Sonnenstein', col:'#ffc940',stat:'Münzen'},
+  {id:'wind', icon:'🌀',name:'Sturmkristall',col:'#6fd3ff',stat:'Bergmann-Tempo'},
+  {id:'spirit',icon:'👻',name:'Geisterquarz',col:'#c08bff',stat:'Erfahrung'},
+];
+const GEM_TIERS=[{name:'Splitter',v:0.1},{name:'Klein',v:0.25},{name:'Geschliffen',v:0.5},{name:'Groß',v:1},{name:'Makellos',v:2}];
+const gemKey=(t,tier)=>t+tier;
+
+/* Alchemie */
+const POTIONS=[
+  {id:'might', icon:'🧪',name:'Kraftelixier',  desc:'×3 Schaden für 5 Minuten',       dur:300},
+  {id:'greed', icon:'⚗️',name:'Goldtrank',     desc:'×3 Münzen für 5 Minuten',        dur:300},
+  {id:'luck',  icon:'🍀',name:'Glückstrank',   desc:'doppelte Erz- & Truhenchance für 5 Minuten',dur:300},
+  {id:'wisdom',icon:'📗',name:'Weisheitstrank',desc:'×3 Erfahrung für 5 Minuten',     dur:300},
+  {id:'stam',  icon:'💧',name:'Ausdauertrank', desc:'sofort +20 Ausdauer',            dur:0},
+];
+const potOn=id=>(S.potions[id]||0)>0;
+
+/* Tab-Upgrades für Münzen (use = Verbrauchsgut, wird nicht automatisch gekauft) */
+const CUPS=[
+  {tab:'hero', id:'hpts', icon:'🏋️',name:'Trainingslager', desc:'+1 Attributpunkt',               base:3, g:1.3, val:()=>`+${S.cu.hpts} Punkte gekauft`},
+  {tab:'hero', id:'hxp',  icon:'🎓',name:'Lehrmeister',    desc:'+10 % Erfahrung',                base:4, g:1.35,val:()=>`+${10*S.cu.hxp} % EP`},
+  {tab:'dig',  id:'dmax', icon:'🎒',name:'Rucksack',       desc:'+5 maximale Ausdauer',           base:3, g:1.35,val:()=>`+${5*S.cu.dmax} Ausdauer`},
+  {tab:'dig',  id:'dreg', icon:'⛏️',name:'Besserer Spaten',desc:'+10 % Ausdauer-Regeneration',    base:3, g:1.35,val:()=>`+${10*S.cu.dreg} %`},
+  {tab:'dig',  id:'ddbl', icon:'🔍',name:'Lupe',           desc:'+5 % Chance auf doppelte Fragmente',base:5,g:1.45,max:20,val:()=>`${5*S.cu.ddbl} % Doppelfund`},
+  {tab:'pets', id:'brood',icon:'🪺',name:'Brutkasten',     desc:'+1 Ei gleichzeitig ausbrüten',   base:20,g:2.5, max:7, val:()=>`${broodSlots()} Brutplätze`},
+  {tab:'pets', id:'bfast',icon:'💡',name:'Wärmelampe',     desc:'Eier brauchen 5 % weniger Blöcke',base:5,g:1.5, max:10,val:()=>`${hatchNeed()} Blöcke pro Ei`},
+  {tab:'pets', id:'pslot',icon:'🦮',name:'Begleiterleine', desc:'+1 aktiver Begleiter',           base:600,g:10, max:2, val:()=>`${petSlots()} aktive Plätze`},
+  {tab:'pets', id:'eggbuy',icon:'🥚',name:'Ei kaufen',     desc:'Ein Begleiter-Ei vom Züchter',   base:10,g:1.2, use:()=>addEgg(1,'Du hast ein Ei gekauft!')},
+  {tab:'gems', id:'gemx', icon:'🔆',name:'Juwelierlupe',   desc:'+10 % Wirkung aller Edelsteine', base:5, g:1.4, val:()=>`+${10*S.cu.gemx} %`},
+  {tab:'gems', id:'gembag',icon:'👝',name:'Edelsteinbeutel',desc:'3 zufällige Edelstein-Splitter',base:3, g:1.1, use:()=>{for(let i=0;i<3;i++){const g=GEMS[Math.random()*GEMS.length|0];gainGem(gemKey(g.id,0),1)}toast('👝 3 Splitter erhalten!')}},
+  {tab:'codex',id:'cres', icon:'🔬',name:'Forschung',      desc:'+10 % Wirkung aller Sammelkarten',base:5,g:1.4, val:()=>`×${dec(cardEff())} Kartenwirkung`},
+  {tab:'forge',id:'orebuy',icon:'🚚',name:'Erzlieferung',  desc:'+25 Stück des tiefsten erreichten Erzes',base:1,g:1.05,use:()=>{const o=ORES.filter(x=>S.maxFloor>=x.from).pop();S.inv[o.name]=(S.inv[o.name]||0)+25;toast(`🚚 +25 ${o.name}`)}},
+  {tab:'forge',id:'potlong',icon:'⏳',name:'Destille',     desc:'Tränke wirken 20 % länger',      base:5, g:1.4, max:10,val:()=>`+${20*S.cu.potlong} % Dauer`},
+  {tab:'rel',  id:'relicbuy',icon:'⛩️',name:'Reliktschrein',desc:'Ein zufälliges Relikt',          base:30,g:1.4, use:()=>dropRelic()},
+];
+const cardEff=()=>1+0.1*(S.cu.cres||0);
+
+/* Tägliche Belohnung (7-Tage-Zyklus) */
+const DAILY=[{t:'stam',n:20},{t:'frag',f:'r',n:5},{t:'egg',n:1},{t:'coins',n:900},{t:'frag',f:'e',n:3},{t:'egg',n:2},{t:'frag',f:'l',n:2}];
+
+[[5,'Auftragnehmer'],[25,'Verlässlicher Partner'],[100,'Gildenmeister']]
+  .forEach(([n,name])=>ACHS.push({id:'q'+n,icon:'📜',name,desc:`Erledige ${n} Aufträge`,ok:()=>S.questsDone>=n}));
+[[1,'Kükenzeit'],[10,'Tierpfleger']]
+  .forEach(([n,name])=>ACHS.push({id:'p'+n,icon:'🥚',name,desc:`Brüte ${n} Begleiter aus`,ok:()=>S.hatched>=n}));
+ACHS.push({id:'pall',icon:'🐋',name:'Zoodirektor',desc:'Finde alle Begleiter',ok:()=>PETS.every(p=>S.pets[p.id])});
+[[1,'Jenseits der Sterne'],[5,'Kosmischer Kreislauf']]
+  .forEach(([n,name])=>ACHS.push({id:'t'+n,icon:'🌌',name,desc:`Transzendiere ${n}×`,ok:()=>S.transcends>=n}));
+[[10,'Hamsterfänger'],[50,'Goldrausch']]
+  .forEach(([n,name])=>ACHS.push({id:'m'+n,icon:'🐹',name,desc:`Fange ${n} Goldhamster`,ok:()=>S.moles>=n}));
+[[1,'Herausgefordert'],[10,'Prüfungsmeister'],[25,'Unbezwingbar']]
+  .forEach(([n,name])=>ACHS.push({id:'ch'+n,icon:'⚔️',name,desc:`Schließe ${n} Herausforderung${n>1?'en':''} ab`,ok:()=>Object.values(S.chalDone).reduce((a,b)=>a+b,0)>=n}));
+ACHS.push({id:'gem5',icon:'💎',name:'Juwelier',desc:'Schleife einen makellosen Edelstein',ok:()=>S.gemSeen.some(k=>k.endsWith('4'))});
+ACHS.push({id:'brew10',icon:'⚗️',name:'Alchemist',desc:'Braue 10 Tränke',ok:()=>S.brewed>=10});
+ACHS.push({id:'won',icon:'💜',name:'Bezwinger des Abgrunds',desc:'Besiege das Herz des Abgrunds auf Etage 4.000',ok:()=>S.wins>=1});
+ACHS.push({id:'won5',icon:'👑',name:'Herrscher der Tiefe',desc:'Besiege das Herz des Abgrunds 5-mal',ok:()=>S.wins>=5});
+ACHS.push({id:'speed',icon:'⏱️',name:'Tiefenflug',desc:'Erreiche in einem Lauf Etage 1.000 in unter 2 Minuten',ok:()=>(S.rec[1000]||Infinity)<120});
+ACHS.push({id:'d7',icon:'📅',name:'Treue Seele',desc:'Hole 7 Tage in Folge die Tagesbelohnung ab',ok:()=>S.daily.streak>=7});
+ACHS.push({id:'ev10',icon:'🌧️',name:'Glückspilz',desc:'Erlebe 10 Etagen-Ereignisse',ok:()=>S.events>=10});
+
+function fresh(){return{coins:0,essence:0,essTotal:0,floor:1,runMax:1,maxFloor:1,rebirths:0,
+  up:Object.fromEntries(UPS.map(u=>[u.id,0])),eu:Object.fromEntries(EUPS.map(u=>[u.id,0])),
+  relics:{},relicCount:0,ach:[],bossKills:0,chests:0,autoskill:true,
+  level:1,xp:0,stats:{str:0,dex:0,per:0,wis:0},codex:{},inv:{},forge:{pick:0,tool:0},
+  stam:30,dig:null,sites:0,frags:{c:0,r:0,e:0,l:0},fos:Object.fromEntries(FOS.map(f=>[f.id,0])),
+  pets:{},equip:[],eggs:0,hatches:[],autodig:false,cu:Object.fromEntries(CUPS.map(u=>[u.id,0])),hatched:0,quests:null,questsDone:0,shop:null,events:0,sound:true,
+  ver:2,wins:0,rec:{},runTime:0,runStart:1,
+  skipped:0,cpsPeak:0,chal:null,xpAvg:0,bpsAvg:0,autoReb:false,autoRebSec:60,autoEss:false,
+  opt:{dmgNums:true,particles:true,toasts:true,sci:false,flash:true},chalDone:{},gems:{},sockets:[null,null,null,null,null],gemSeen:[],potions:{},brewed:0,
+  stars:0,starsTotal:0,transcends:0,su:Object.fromEntries(SUPS.map(u=>[u.id,0])),moles:0,daily:{last:'',streak:0},
+  auto:true,autobuy:true,buyMode:1,totalCoins:0,blocks:0,clicks:0,playTime:0,cpsAvg:0,seen:1,last:Date.now()}}
+let S=fresh();
+
+/* ---------- Formeln ---------- */
+const BAL={hpG:1.16,valG:1.15,dmgMs:20,dmgMsF:1.5,greedMs:25,greedMsF:1.5,mpow:0.25,minerBase:0.3};
+const ms=(L,k,f)=>Math.pow(f,Math.floor(L/k));
+const essMult=()=>Math.exp(Math.min(400,0.6*Math.sqrt(S.essTotal))); // Obergrenze gegen Zahlenüberlauf
+const achMult=()=>1+0.05*S.ach.length;
+const pb=stat=>{let s=0;for(const id of S.equip){const p=PET[id];if(p&&p.stat===stat)s+=p.val*(S.pets[id]||0)}return s};
+const gb=type=>{let s=0;for(let i=0;i<socketCount();i++){const g=S.sockets[i];if(g&&g.startsWith(type))s+=GEM_TIERS[+g.slice(type.length)].v}return s*(1+0.1*S.cu.gemx)};
+const socketCount=()=>Math.min(5,3+Math.floor(S.forge.pick/5));
+const clickDmg=()=>(2+S.up.dmg)*ms(S.up.dmg,BAL.dmgMs,BAL.dmgMsF)*essMult()*(1+0.5*S.eu.power)*achMult()*(1+0.25*rl('pick'))
+  *(1+0.08*S.stats.str)*Math.pow(1.6,S.forge.pick)*(1+0.01*cardCache*cardEff())*(1+0.1*S.fos.power)*(1+pb('dmg')+pb('all'))*starMult()*buffMult('dmg')
+  *(1+0.5*chl('nominer'))*(1+0.15*chl('armor'))*(1+gb('fire'))*(potOn('might')?3:1);
+const critChance=()=>Math.min(1,0.05+0.01*S.up.crit+0.01*rl('eye')+0.005*S.stats.dex+pb('crit'));
+const critMult=()=>2+0.25*S.up.critDmg+0.2*rl('fang')+0.03*S.stats.dex;
+const minerCount=()=>S.up.miners+3*S.eu.crew;
+const minerDmg=()=>clickDmg()*BAL.minerBase*(1+BAL.mpow*S.up.mpow)*(1+0.25*rl('helm'))*Math.pow(1.6,S.forge.tool)*(1+pb('miner'))*(1+0.5*chl('noclick'));
+const pen=()=>3*S.up.pen+10*S.forge.pick+25*chl('armor');
+const ARMOR={rock:1,ore:1.5,chest:0.5,boss:2};
+const floorArmor=()=>2*S.floor*(inChal('armor')?5:1);
+const armorOf=b=>Math.floor(floorArmor()*ARMOR[b.kind]);
+const armorMult=b=>100/(100+Math.max(0,armorOf(b)-pen()));
+const xpMult=()=>(1+0.05*S.stats.wis)*(1+0.1*S.fos.map)*(1+pb('xp'))*(1+gb('spirit'))*(potOn('wisdom')?3:1)*(1+0.1*S.cu.hxp);
+const stamMax=()=>30+5*S.fos.mammoth+5*S.cu.dmax;
+const stamRegen=()=>(1/15)*(1+0.15*S.fos.sun)*(1+0.1*S.cu.dreg)*(1+0.5*S.su.autodig);
+const minerRate=()=>minerCount()*(1+0.15*S.up.mspd)*(1+gb('wind'));
+const minerDps=()=>minerRate()*minerDmg()*(1+critChance()*(critMult()-1));
+const oreChance=()=>Math.min(0.9,(0.15+0.01*S.up.luck+0.02*rl('compass')+0.005*S.stats.per+pb('ore'))*(potOn('luck')?2:1));
+const coinMult=()=>(1+0.2*S.up.greed)*ms(S.up.greed,BAL.greedMs,BAL.greedMsF)*essMult()*(1+0.5*S.eu.wealth)*achMult()*(1+0.2*rl('coin'))*(skillOn('gold')?3:1)
+  *(1+0.04*S.stats.per)*(1+0.1*S.fos.amber)*(1+pb('coin')+pb('all'))*starMult()*buffMult('coin')
+  *(1+0.5*chl('poor'))*(1+gb('gold'))*(potOn('greed')?3:1)*(inChal('poor')?0.1:1);
+const starMult=()=>Math.pow(1+S.starsTotal,1.5)*Math.pow(1.5,S.su.sdmg||0);
+// Etage 400: 1 Stern, 1.000: 6, 2.000: 25, 4.000: 100
+function starGain(){return S.runMax<TRANS_FLOOR?0:Math.floor(Math.pow(S.runMax/400,2))}
+const chestChance=()=>Math.min(0.08,Math.min(0.04,0.012*(1+0.2*rl('key')))*(potOn('luck')?2:1));
+const bossTime=()=>inChal('wrath')?15:30+3*rl('ward')+10*S.su.bosst+10*chl('wrath');
+const isBossFloor=f=>f%25===0;
+const cdMult=()=>Math.max(0.5,1-0.05*rl('glass'));
+const bombInterval=()=>Math.max(1.5,10-0.4*S.up.bomb);
+const bombDmg=()=>clickDmg()*(3+S.up.bomb);
+const hpBase=f=>Math.min(1e300,2*Math.pow(BAL.hpG,f-1)); // Obergrenze verhindert Unendlich-Werte
+const valBase=f=>Math.pow(BAL.valG,f-1);
+const startFloor=()=>Math.min(MAX_FLOOR-100,1+5*S.eu.start+100*(S.su.sstart||0));
+const offlineEff=()=>0.3+0.14*S.eu.night;
+function essenceGain(){return S.runMax<15?0:Math.floor(Math.pow(S.runMax/8,1.7)*(1+0.25*S.eu.flow)*(1+0.1*rl('dust'))*(1+0.03*S.stats.wis)*(1+0.1*S.fos.egg)*(1+pb('ess'))*(1+0.5*S.starsTotal)*(1+0.5*S.su.essboost))}
+const layerIdx=f=>{let k=0;LAYERS.forEach((x,i)=>{if(f>=x.from)k=i});return k};
+const layerOf=f=>LAYERS[layerIdx(f)];
+
+/* ---------- Formatierung ---------- */
+const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','UDc','DDc','TDc','QaDc','QiDc'];
+function fmt(n){
+  if(!isFinite(n))return '∞';
+  if(n<0)return '-'+fmt(-n);
+  if(S.opt&&S.opt.sci&&n>=1e6)return n.toExponential(2).replace('+','').replace('.',',');
+  if(n<1000)return n<10?dec(Math.floor(n*10)/10):String(Math.floor(n));
+  const e=Math.floor(Math.log10(n)/3);
+  if(e<SUF.length){const v=n/Math.pow(1000,e);return (v<10?v.toFixed(2):v<100?v.toFixed(1):v.toFixed(0)).replace('.',',')+SUF[e]}
+  return n.toExponential(2).replace('+','').replace('.',',');
+}
+const dec=n=>(Math.round(n*10)/10).toString().replace('.',',');
+const pct=x=>Math.round(x*100)+' %';
+function ftime(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} h ${m} min`:m?`${m} min ${s%60} s`:`${s} s`}
+
+/* ---------- Mine ---------- */
+const G={blocks:[],els:[],crk:[],hpb:[],ico:[],fx:null,stairsFound:false,pend:null};
+const grid=document.getElementById('grid');
+
+function pickW(arr,w){let t=w.reduce((a,b)=>a+b,0)*Math.random();for(let i=0;i<arr.length;i++){if((t-=w[i])<0)return arr[i]}return arr[arr.length-1]}
+
+function genFloor(){
+  const f=S.floor;
+  const unlocked=ORES.filter(o=>f>=o.from);
+  // die vier neuesten Erze sind häufig, ältere tauchen weiterhin selten auf (für die Schmiede)
+  const cand=unlocked, w=cand.map((_,i)=>{const r=cand.length-1-i;return r<4?r+1:0.4});
+  G.event=(!isBossFloor(f)&&Math.random()<0.12)?EVENTS[Math.random()*EVENTS.length|0].id:null;
+  if(G.event)S.events++;
+  const oc=Math.min(0.95,oreChance()*(f%10===0?2:1)*(G.event==='rush'?3:1));
+  const hb=hpBase(f)*(G.event==='soft'?0.3:1);
+  const cc=G.event==='cache'?0.15:chestChance();
+  G.blocks=[];G.boss=isBossFloor(f);
+  if(G.boss){
+    const hp=Math.min(1e305,hb*400*(inChal('wrath')?2:1)*(f>=MAX_FLOOR?5:1));
+    G.blocks.push({kind:'boss',key:'boss',hp,max:hp,alive:true,stairs:false,val:25*unlocked[unlocked.length-1].val});
+    G.bossT=bossTime();
+  }else for(let i=0;i<N;i++){
+    let t;
+    if(Math.random()<cc)t={kind:'chest',key:'chest',hp:4,val:40*unlocked[unlocked.length-1].val};
+    else if(Math.random()<oc){const o=pickW(cand,w);t={kind:'ore',key:o.name,ore:o,hp:o.hp,val:o.val}}
+    else t={kind:'rock',key:'L'+layerIdx(f),hp:1,val:1};
+    const hp=Math.min(1e305,hb*t.hp);
+    G.blocks.push({...t,hp,max:hp,alive:true,stairs:false});
+  }
+  const idx=G.blocks.map((b,i)=>b.kind==='chest'?-1:i).filter(i=>i>=0);
+  const sb=G.blocks[idx[Math.random()*idx.length|0]];sb.stairs=true;
+  if(S.eu.dowse&&sb.kind!=='boss'){sb.hp*=0.25;sb.max*=0.25}
+  G.stairsFound=false;clearTimeout(G.pend);G.pend=null;
+  // bei Überlegenheit leuchtet die Treppe und die Bergleute schlagen zuerst dort zu
+  G.rush=!G.boss&&powerRatio(f)>=RUSH_RATIO;
+  buildGrid();
+  if(unlocked.length>S.seen){S.seen=unlocked.length;toast(`Neues Erz entdeckt: <b style="color:${unlocked[unlocked.length-1].col}">${unlocked[unlocked.length-1].name}</b>!`)}
+}
+
+function buildGrid(){
+  const L=layerOf(S.floor);
+  grid.innerHTML='';G.els=[];G.crk=[];G.hpb=[];G.ico=[];
+  G.blocks.forEach((b,i)=>{
+    const el=document.createElement('div');
+    el.className='cell '+b.kind+(b.stairs?' hint':'');
+    el.dataset.i=i;
+    el.style.setProperty('--a',L.a);el.style.setProperty('--b',L.b);
+    if(b.ore)el.style.setProperty('--c',b.ore.col);
+    el.title=(b.kind==='ore'?b.ore.name:b.kind==='chest'?'Schatztruhe':b.kind==='boss'?'Wächter der Tiefe':ROCKS[layerIdx(S.floor)])+` · Rüstung ${armorOf(b)}`;
+    el.innerHTML='<span class="crk"></span><div class="hp"><i></i></div><span class="ico"></span>';
+    G.crk.push(el.children[0]);G.hpb.push(el.children[1].firstChild);G.ico.push(el.children[2]);
+    if(b.kind==='chest')el.children[2].textContent='💰';
+    if(b.kind==='boss'){
+      const [icon,name]=S.floor>=MAX_FLOOR?['💜','Herz des Abgrunds']:BOSSES[(S.floor/25-1)%BOSSES.length];
+      el.children[2].textContent=icon;
+      el.insertAdjacentHTML('beforeend',`<div class="bossinfo"><b>${name}</b><span id="bossHp"></span></div><div class="btimer"><i id="bossBar"></i></div>`);
+    }
+    grid.append(el);G.els.push(el);
+  });
+  G.fx=document.createElement('div');G.fx.className='fx';grid.append(G.fx);
+}
+
+function renderCell(i){
+  const b=G.blocks[i],el=G.els[i];if(!el)return;
+  if(b.alive){
+    const f=1-b.hp/b.max;
+    el.classList.toggle('hurt',f>0);
+    G.crk[i].style.opacity=Math.min(.85,f*1.15);
+    G.hpb[i].style.width=(100*b.hp/b.max)+'%';
+  }else{
+    el.className='cell dead'+(b.stairs?' stairs':'')+(b.kind==='boss'?' boss':'');
+    el.title=b.stairs?'Treppe nach unten':'';
+    G.ico[i].textContent=b.stairs?(S.floor>=MAX_FLOOR?'🏆':'▼'):'';
+  }
+}
+const BOSSES=[['🗿','Steingolem'],['🦂','Höhlenskorpion'],['🐉','Magmadrache'],['👹','Tiefendämon'],['🦑','Abgrundkrake'],['💀','Knochenkönig'],['👁️','Allsehendes Auge'],['🌑','Leerenschatten']];
+
+function hit(i,dmg,fxCls){
+  const b=G.blocks[i];if(!b||!b.alive)return;
+  dmg*=armorMult(b)*(1+0.2*cardLvl(b.key)*cardEff());
+  if(!(dmg>=0))return;
+  b.hp-=Math.min(dmg,1e306);
+  if(fxCls)floatText(i,fmt(dmg),fxCls);
+  if(b.hp<=0)breakBlock(i);else renderCell(i);
+}
+
+function breakBlock(i){
+  const b=G.blocks[i];b.alive=false;
+  const v=valBase(S.floor)*b.val*coinMult()*(1+0.2*cardLvl(b.key)*cardEff())*(G.event==='gold'?5:1);
+  addCoins(v);S.blocks++;secBlocks++;
+  const lv0=cardLvl(b.key);
+  S.codex[b.key]=(S.codex[b.key]||0)+1;
+  if(cardLvl(b.key)>lv0){recalcCards();dirty.codex=true;
+    toast(`📘 Sammelkarte <b>${CODEX.find(c=>c.key===b.key).name}</b> erreicht Stufe ${lv0+1}!`)}
+  const best=ORES.filter(o=>S.floor>=o.from).pop();
+  if(b.kind==='ore')S.inv[b.ore.name]=(S.inv[b.ore.name]||0)+1;
+  else if(b.kind==='chest')S.inv[best.name]=(S.inv[best.name]||0)+5;
+  else if(b.kind==='boss'){S.inv[best.name]=(S.inv[best.name]||0)+25;S.stam=Math.min(stamMax(),S.stam+5)}
+  addXp((1+0.15*S.floor)*({rock:1,ore:2,chest:10,boss:100}[b.kind])*xpMult()*(G.event==='rune'?5:1));
+  if(G.event==='fossil'&&Math.random()<0.12)S.frags.c++;
+  questEvent('blocks');questEvent(b.kind,b.key);
+  hatchTick();
+  if(b.kind==='boss'&&Math.random()<0.25)addEgg(1,'Der Wächter hinterließ ein Ei!');
+  snd(b.kind==='boss'?'boss':b.kind==='chest'?'chest':'break');
+  floatText(i,'+'+fmt(v),'coin');
+  burst(i,b.kind==='ore'?b.ore.col:b.kind==='chest'?'#ffc940':layerOf(S.floor).a);
+  renderCell(i);
+  if(b.kind==='chest'){S.chests++;toast(`Schatztruhe! <b class="gold">+${fmt(v)}</b> Münzen`)}
+  if(b.kind==='boss'&&S.floor>=MAX_FLOOR)winGame();
+  if(b.kind==='boss'){S.bossKills++;toast(`🗡️ Wächter besiegt! <b class="gold">+${fmt(v)}</b> Münzen`);
+    if(S.opt.flash&&grid.animate)grid.animate([{filter:'brightness(2.2)'},{filter:'none'}],{duration:450})}
+  if(Math.random()<(b.kind==='boss'?1:b.kind==='chest'?0.05:0))dropRelic();
+  if(b.kind==='boss')dropGem(Math.min(2,Math.floor(S.floor/250)),1+(Math.random()<0.5?1:0));
+  else if(b.kind==='chest'&&Math.random()<0.3)dropGem(0,1);
+  else if(b.kind==='ore'&&Math.random()<0.002)dropGem(0,1);
+  if(b.stairs){
+    G.stairsFound=true;
+    if(S.auto&&!G.pend)G.pend=setTimeout(descend,G.rush?60:200);
+  }
+}
+
+/* Schnellabstieg: Je stärker du im Vergleich zur nächsten Etage bist, desto mehr Etagen überspringst du.
+   Ab 1,5-facher Überlegenheit 3 Etagen, bei 1000-facher rund 47. Wächter werden nur übersprungen,
+   wenn du sie ohnehin mit einem Schlag besiegen würdest (nie in der Prüfung „Wächterzorn“). */
+const RUSH_RATIO=1.5,BOSS_SKIP=1000;
+function powerRatio(f){
+  const arm=100/(100+Math.max(0,2*f-pen()));
+  const d=inChal('nominer')?clickDmg():inChal('noclick')?minerDmg():Math.max(clickDmg(),minerDmg());
+  return d*arm/hpBase(f);
+}
+function skipCount(){
+  const r=powerRatio(S.floor+1);
+  if(!(r>=RUSH_RATIO))return 1;
+  let n=Math.min(500,1+Math.floor(Math.log(r)/Math.log(BAL.hpG)));
+  for(let bf=Math.ceil((S.floor+1)/25)*25;bf<S.floor+n;bf+=25)
+    if(inChal('wrath')||powerRatio(bf)<BOSS_SKIP){n=bf-S.floor;break}
+  return Math.max(1,Math.min(n,MAX_FLOOR-S.floor));
+}
+// Beim Abstieg räumen die Bergleute die übrigen Blöcke ab: 60 % Münzen, 50 % EP, Erze ins Lager
+function sweepFloor(){
+  let v=0,xp=0,cnt=0;
+  for(const b of G.blocks){
+    if(!b.alive||b.kind==='boss')continue;
+    cnt++;
+    v+=valBase(S.floor)*b.val*(1+0.2*cardLvl(b.key)*cardEff())*(G.event==='gold'?5:1);
+    xp+=(1+0.15*S.floor)*({rock:1,ore:2,chest:10}[b.kind]);
+    if(b.kind==='ore')S.inv[b.ore.name]=(S.inv[b.ore.name]||0)+1;
+  }
+  if(v>0)addCoins(v*coinMult()*0.6);
+  if(xp>0)addXp(xp*xpMult()*0.5*(G.event==='rune'?5:1));
+  if(cnt)hatchProgress(Math.ceil(cnt/2));
+}
+function descend(){
+  if(!G.stairsFound||S.floor>=MAX_FLOOR)return;
+  sweepFloor();
+  const n=skipCount();
+  if(n>1){
+    // übersprungene Etagen werfen trotzdem Münzen, Erfahrung und Erz ab
+    let coins=0,xp=0;
+    for(let k=1;k<n;k++){const f=S.floor+k;coins+=12*valBase(f);xp+=12*(1+0.15*f)}
+    addCoins(coins*coinMult());
+    addXp(xp*xpMult());
+    const best=ORES.filter(o=>S.floor+n>=o.from).pop();
+    S.inv[best.name]=(S.inv[best.name]||0)+2*(n-1);
+    S.skipped+=n-1;
+    hatchProgress(10*(n-1));
+  }
+  S.floor+=n;
+  if(S.floor>S.runMax){
+    lastProgT=Date.now();
+    for(const m of REC_FLOORS)if(S.runMax<m&&S.floor>=m&&m-S.runStart>=200&&S.runTime<(S.rec[m]||Infinity))S.rec[m]=S.runTime;
+  }
+  S.runMax=Math.max(S.runMax,S.floor);
+  if(S.floor>S.maxFloor){S.maxFloor=S.floor}
+  genFloor();
+  snd('down');
+  if(n>1)floatText(Math.min(Math.floor(N/2),G.els.length-1),`⏩ +${n} Etagen`,'jump');
+  checkChal();
+  if(G.event)toast(`${EV[G.event].icon} <b>${EV[G.event].name}</b> – ${EV[G.event].desc}!`);
+}
+
+function winGame(){
+  S.wins++;
+  const first=S.wins===1;
+  if(S.runStart<=MAX_FLOOR-200&&S.runTime<(S.rec.win||Infinity))S.rec.win=S.runTime;
+  snd('lvl');
+  showModal(first?'🏆 Du hast den Grund des Abgrunds erreicht!':'🏆 Das Herz des Abgrunds ist erneut gefallen!',
+    `Etage ${MAX_FLOOR} – tiefer geht es nicht.${first?'<br>Das Spiel ist geschafft! Du kannst weiter Sterne sammeln, Prüfungen meistern und deinen Rekord verbessern.':''}
+    <br><br>Zeit in diesem Lauf: <b>${ftime(S.runTime)}</b> · Bestzeit: <b>${ftime(S.rec.win)}</b>
+    <br>Eine <b>Transzendenz</b> bringt jetzt <b class="star">${starGain()} Sterne</b>.`);
+}
+function aliveIdx(){const a=[];for(let i=0;i<G.blocks.length;i++)if(G.blocks[i].alive)a.push(i);return a}
+
+function strike(i,fx=true){
+  if(inChal('noclick'))return;
+  const crit=Math.random()<critChance();
+  hit(i,clickDmg()*(skillOn('rage')?5:1)*(crit?critMult():1),fx?(crit?'crit':'dmg'):null);
+}
+function playerHit(i){
+  const b=G.blocks[i];if(!b)return;
+  if(!b.alive){if(b.stairs)descend();return}
+  S.clicks++;
+  strike(i);
+  snd('hit');
+  const el=G.els[i];if(el&&el.animate&&b.kind!=='boss')el.animate([{transform:'scale(.9)'},{transform:'scale(1)'}],{duration:110});
+}
+
+function bossFail(){
+  toast('⌛ Der Wächter war zu stark – zurück nach oben! Werde stärker und versuche es erneut.');
+  S.floor--;genFloor();
+}
+
+/* ---------- Held ---------- */
+const ptsFree=()=>3*(S.level-1)+S.cu.hpts-Object.values(S.stats).reduce((a,b)=>a+b,0);
+function addXp(x,live=true){
+  if(!(x>0))return;
+  S.xp+=x;if(live)secXp+=x;
+  let up=0;
+  while(S.xp>=levelNeed(S.level)){S.xp-=levelNeed(S.level);S.level++;up++}
+  if(up){dirty.hero=true;snd('lvl');toast(`⭐ Heldenstufe <b>${S.level}</b>! +${3*up} Attributpunkte`)}
+}
+function addStat(id,n){n=Math.min(n,ptsFree());if(n>0){S.stats[id]+=n;dirty.hero=true}}
+
+/* ---------- Schmiede ---------- */
+function canForge(tr){
+  const k=S.forge[tr.id];if(k>=ORES.length)return false;
+  return forgeReq(tr,k).every(([o,n])=>(S.inv[o.name]||0)>=n);
+}
+function doForge(id){
+  const tr=FORGE.find(t=>t.id===id);if(!canForge(tr))return;
+  const k=S.forge[id];
+  for(const [o,n] of forgeReq(tr,k))S.inv[o.name]-=n;
+  S.forge[id]++;dirty.forge=true;
+  toast(`🔨 ${ORES[k].name}${tr.suffix} geschmiedet!`);
+}
+
+/* ---------- Ausgrabung ---------- */
+function newDig(){
+  S.dig=Array.from({length:DIG_N},()=>{
+    const r=Math.random();
+    if(r<0.2)return{o:0,t:null,n:0};
+    if(r<0.26)return{o:0,t:'s',n:3};
+    if(r<0.76)return{o:0,t:'c',n:1+(Math.random()*3|0)};
+    if(r<0.93)return{o:0,t:'r',n:1+(Math.random()*2|0)};
+    if(r<0.975)return{o:0,t:'e',n:1};
+    if(r<0.99)return{o:0,t:'egg',n:1};
+    return{o:0,t:'l',n:1};
+  });
+  dirty.dig=true;
+}
+function digCell(i){
+  const c=S.dig[i];if(!c||c.o||S.stam<1)return;
+  S.stam--;c.o=1;
+  if(c.t==='s')S.stam=Math.min(stamMax(),S.stam+c.n);
+  else if(c.t==='egg')addEgg(1,'Du hast ein versteinertes Ei ausgegraben!');
+  else if(c.t){S.frags[c.t]+=c.n*(Math.random()<0.05*S.cu.ddbl?2:1);if(c.t==='l')toast('🏺 Legendäres Fragment gefunden!')}
+  questEvent('dig');
+  dirty.dig=true;
+  if(S.dig.every(x=>x.o)){S.sites++;toast('🦴 Stätte vollständig ausgegraben – eine neue wird freigelegt.');newDig()}
+}
+const fcost=(f,L)=>Math.ceil(f.base*Math.pow(f.g,L));
+function buyFos(id){
+  const f=FOS.find(x=>x.id===id),c=fcost(f,S.fos[id]);
+  if(S.frags[f.cur]<c)return;
+  S.frags[f.cur]-=c;S.fos[id]++;dirty.dig=true;
+}
+
+/* ---------- Begleiter ---------- */
+const petSlots=()=>Math.min(4,1+Math.floor(S.level/20))+S.su.petslot+S.cu.pslot;
+const hatchNeed=()=>Math.ceil(HATCH_NEED*(1-0.3*S.su.hatch)*(1-0.05*S.cu.bfast));
+const broodSlots=()=>3+S.cu.brood;
+function addEgg(n,msg){
+  S.eggs+=n;dirty.pets=true;
+  if(msg)toast('🥚 '+msg);
+  startHatch();
+}
+// füllt alle freien Brutplätze mit wartenden Eiern
+function startHatch(){
+  while(S.eggs>0&&S.hatches.length<broodSlots()){S.eggs--;S.hatches.push({prog:0,need:hatchNeed()})}
+  dirty.pets=true;
+}
+function hatchOne(){
+  const rar=pickW([0,1,2,3],RAR.map(r=>r.w)),pool=PETS.filter(p=>p.rar===rar),p=pool[Math.random()*pool.length|0];
+  const isNew=!S.pets[p.id];
+  S.pets[p.id]=(S.pets[p.id]||0)+1;S.hatched++;
+  if(isNew&&S.equip.length<petSlots())S.equip.push(p.id);
+  toast(`🐣 <b style="color:${RAR[rar].col}">${p.icon} ${p.name}</b> ist geschlüpft!${isNew?' (neu)':` (Stufe ${S.pets[p.id]})`}`);
+  snd('egg');
+}
+function hatchProgress(n){
+  if(!S.hatches.length)return;
+  for(const h of S.hatches)h.prog+=n;
+  const done=S.hatches.filter(h=>h.prog>=h.need).length;
+  if(!done)return;
+  S.hatches=S.hatches.filter(h=>h.prog<h.need);
+  for(let i=0;i<done;i++)hatchOne();
+  startHatch();
+}
+const hatchTick=()=>hatchProgress(1);
+function toggleEquip(id){
+  const k=S.equip.indexOf(id);
+  if(k>=0)S.equip.splice(k,1);
+  else if(!S.pets[id])return;
+  else if(S.equip.length<petSlots())S.equip.push(id);
+  else toast(`Alle ${petSlots()} Plätze belegt – nimm zuerst einen Begleiter heraus.`);
+  dirty.pets=true;
+}
+const petFx=p=>{const l=S.pets[p.id]||1;return '+'+Math.round(p.val*l*100)+' % '+STATTXT[p.stat]};
+
+/* ---------- Aufträge ---------- */
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function genQuest(){
+  const types=['ore','blocks','chest','floor','dig','skill','boss'].filter(t=>(t!=='skill'||S.maxFloor>=10)&&(t!=='boss'||S.maxFloor>=25));
+  const t=types[Math.random()*types.length|0],q={t,prog:0};
+  if(t==='ore'){const un=ORES.filter(o=>S.floor>=o.from).slice(-3),o=un[Math.random()*un.length|0];q.key=o.name;q.need=R(3,8)*10;q.txt=`Baue ${q.need}× ${o.name} ab`}
+  else if(t==='blocks'){q.need=R(3,8)*100;q.txt=`Baue ${q.need} Blöcke ab`}
+  else if(t==='boss'){q.need=R(1,2);q.txt=`Besiege ${q.need} Wächter`}
+  else if(t==='chest'){q.need=R(2,4);q.txt=`Öffne ${q.need} Schatztruhen`}
+  else if(t==='floor'){q.need=S.runMax+R(2,6)*5;q.txt=`Erreiche Etage ${q.need}`}
+  else if(t==='dig'){q.need=R(2,4)*5;q.txt=`Grabe ${q.need} Felder aus`}
+  else{q.need=R(3,6);q.txt=`Setze ${q.need}× Fähigkeiten ein`}
+  const rw=[{t:'stam',n:15},{t:'frag',f:'r',n:4},{t:'frag',f:'e',n:1},{t:'egg',n:1},{t:'coins',n:300},{t:'frag',f:'c',n:12}];
+  q.rw=rw[Math.random()*rw.length|0];
+  return q;
+}
+const qProg=q=>q.t==='floor'?Math.min(q.need,S.runMax):q.prog;
+function questEvent(t,key){
+  if(!S.quests)return;
+  for(const q of S.quests)if(q.t===t&&(!q.key||q.key===key)&&q.prog<q.need){q.prog++;if(q.prog>=q.need){dirty.quest=true;toast(`📜 Auftrag erfüllt: <b>${q.txt}</b> – hol dir die Belohnung!`)}}
+}
+function rewardTxt(r){
+  if(r.t==='stam')return `⚡ +${r.n} Ausdauer`;
+  if(r.t==='egg')return `🥚 ${r.n} Begleiter-Ei`;
+  if(r.t==='coins')return `💰 Münzbeutel (${r.n/60} Min. Ertrag)`;
+  const f=FRAG.find(x=>x.id===r.f);return `${f.icon} ${r.n} ${f.name}e Fragmente`;
+}
+function grantReward(r){
+  if(r.t==='stam')S.stam=Math.min(stamMax()+r.n,S.stam+r.n);
+  else if(r.t==='egg')addEgg(r.n);
+  else if(r.t==='coins')addCoins(Math.max(500,S.cpsAvg*r.n),false);
+  else S.frags[r.f]+=r.n;
+  dirty.dig=dirty.pets=true;
+}
+function claimQuest(i){
+  const q=S.quests[i];if(!q||qProg(q)<q.need)return;
+  grantReward(q.rw);S.questsDone++;snd('chest');
+  toast(`📜 Belohnung: ${rewardTxt(q.rw)}`);
+  S.quests[i]=genQuest();dirty.quest=true;
+}
+function rerollQuest(i){if(S.stam<3)return;S.stam-=3;S.quests[i]=genQuest();dirty.quest=true}
+
+/* ---------- Wandernder Händler ---------- */
+const SHOP_MS=5*60*1000;
+function genShop(){
+  const un=ORES.filter(o=>S.maxFloor>=o.from).slice(-5);
+  const gets=[{t:'stam',n:10},{t:'egg',n:1},{t:'frag',f:'r',n:5},{t:'frag',f:'e',n:2},{t:'coins',n:240},{t:'frag',f:'l',n:1}];
+  S.shop={t:Date.now()+SHOP_MS,offers:Array.from({length:3},()=>{
+    const o=un[Math.random()*un.length|0],g=gets[Math.random()*(Math.random()<0.15?gets.length:gets.length-1)|0];
+    return{ore:o.name,n:R(4,12)*10*(g.t==='egg'||g.f==='l'?3:1),get:g,done:false}})};
+  dirty.quest=true;
+}
+function trade(i){
+  const o=S.shop.offers[i];if(!o||o.done||(S.inv[o.ore]||0)<o.n)return;
+  S.inv[o.ore]-=o.n;o.done=true;grantReward(o.get);snd('chest');
+  toast(`🤝 Handel abgeschlossen: ${rewardTxt(o.get)}`);dirty.quest=true;
+}
+
+/* ---------- Ton ---------- */
+let AC=null;const sndLast={};
+function snd(type){
+  if(!S.sound)return;
+  const now=performance.now();
+  if(now-(sndLast[type]||0)<(type==='hit'||type==='break'?70:150))return;
+  sndLast[type]=now;
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+    const t=AC.currentTime;
+    const tone=(f,d,wave,vol,delay=0,slide=0)=>{
+      const o=AC.createOscillator(),g=AC.createGain();o.type=wave;
+      o.frequency.setValueAtTime(f,t+delay);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+delay+d);
+      g.gain.setValueAtTime(vol,t+delay);g.gain.exponentialRampToValueAtTime(0.0001,t+delay+d);
+      o.connect(g).connect(AC.destination);o.start(t+delay);o.stop(t+delay+d+0.02);
+    };
+    const noise=(d,vol,freq)=>{
+      const len=AC.sampleRate*d|0,buf=AC.createBuffer(1,len,AC.sampleRate),ch=buf.getChannelData(0);
+      for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len);
+      const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();
+      s.buffer=buf;fl.type='lowpass';fl.frequency.value=freq;g.gain.value=vol;
+      s.connect(fl).connect(g).connect(AC.destination);s.start(t);
+    };
+    if(type==='hit')noise(0.05,0.05,2500);
+    else if(type==='break')noise(0.12,0.07,700);
+    else if(type==='chest'){tone(880,0.1,'triangle',0.06);tone(1320,0.16,'triangle',0.06,0.08)}
+    else if(type==='boss'){tone(220,0.4,'sawtooth',0.04);tone(330,0.4,'sawtooth',0.035,0.1);tone(440,0.5,'sawtooth',0.035,0.2)}
+    else if(type==='lvl')[523,659,784,1047].forEach((f,k)=>tone(f,0.15,'triangle',0.05,k*0.07));
+    else if(type==='down')tone(400,0.18,'sine',0.05,0,150);
+    else if(type==='egg'){tone(660,0.1,'sine',0.06);tone(990,0.2,'sine',0.06,0.1)}
+  }catch(e){}
+}
+
+/* ---------- Edelsteine ---------- */
+function gainGem(key,n){
+  S.gems[key]=(S.gems[key]||0)+n;
+  if(!S.gemSeen.includes(key))S.gemSeen.push(key);
+  dirty.gems=true;
+}
+function dropGem(tier,n){
+  const g=GEMS[Math.random()*GEMS.length|0];
+  gainGem(gemKey(g.id,tier),n);
+  if(tier>0||n>1)toast(`💎 Edelstein: <b style="color:${g.col}">${n}× ${g.icon} ${g.name} (${GEM_TIERS[tier].name})</b>`);
+}
+function socketGem(key){
+  if(!(S.gems[key]>0))return;
+  const i=S.sockets.findIndex((s,k)=>k<socketCount()&&!s);
+  if(i<0){toast('Alle Sockel sind belegt – klicke einen Sockel an, um ihn zu leeren.');return}
+  S.gems[key]--;S.sockets[i]=key;dirty.gems=true;
+}
+function unsocket(i){const k=S.sockets[i];if(!k)return;S.sockets[i]=null;gainGem(k,1)}
+function combineGem(key){
+  const t=GEMS.find(g=>key.startsWith(g.id)),tier=+key.slice(t.id.length);
+  if(tier>=GEM_TIERS.length-1||(S.gems[key]||0)<3)return false;
+  S.gems[key]-=3;gainGem(gemKey(t.id,tier+1),1);return true;
+}
+function combineAll(){
+  let n=0;
+  for(let tier=0;tier<GEM_TIERS.length-1;tier++)for(const g of GEMS)while(combineGem(gemKey(g.id,tier)))n++;
+  if(n){snd('chest');toast(`💎 ${n} Edelsteine geschliffen!`)}
+}
+
+/* ---------- Alchemie ---------- */
+function potionCost(){
+  const k=ORES.filter(o=>S.maxFloor>=o.from).length-1;
+  return k<1?[[ORES[0],120]]:[[ORES[k],40],[ORES[k-1],80]];
+}
+function brew(id){
+  const p=POTIONS.find(x=>x.id===id),cost=potionCost();
+  if(!cost.every(([o,n])=>(S.inv[o.name]||0)>=n))return;
+  for(const [o,n] of cost)S.inv[o.name]-=n;
+  if(p.dur)S.potions[id]=(S.potions[id]||0)+p.dur*(1+0.2*S.cu.potlong);
+  else S.stam=Math.min(stamMax()+20,S.stam+20);
+  S.brewed++;snd('egg');dirty.forge=true;
+  toast(`${p.icon} ${p.name} gebraut!`);
+}
+
+/* ---------- Relikte ---------- */
+function dropRelic(){
+  const r=RELICS[Math.random()*RELICS.length|0];
+  S.relics[r.id]=rl(r.id)+1;S.relicCount++;
+  toast(`🏺 Relikt gefunden: <b>${r.icon} ${r.name}</b> (Stufe ${S.relics[r.id]})`);
+  dirty.rel=true;
+}
+
+/* ---------- Fähigkeiten ---------- */
+const SK=Object.fromEntries(SKILLS.map(s=>[s.id,{t:0,cd:0}]));
+const skillOn=id=>SK[id].t>0;
+const skillUnlocked=s=>S.maxFloor>=s.unlock;
+function useSkill(id){
+  const s=SKILLS.find(x=>x.id===id),st=SK[id];
+  if(!skillUnlocked(s)||st.cd>0)return;
+  st.cd=s.cd*cdMult();st.t=s.dur;
+  questEvent('skill');
+  if(id==='quake'){
+    grid.animate([{transform:'translate(-6px,2px)'},{transform:'translate(6px,-3px)'},{transform:'translate(-4px,3px)'},{transform:'none'}],{duration:400});
+    const d=clickDmg()*25;
+    for(const i of aliveIdx())hit(i,d,G.blocks.length===1||Math.random()<0.25?'bomb':null);
+  }
+}
+function buildSkills(){
+  const box=$('skills');box.innerHTML='';
+  for(const s of SKILLS){
+    const el=document.createElement('button');el.className='skill';
+    el.innerHTML=`<span class="si">${s.icon}</span><div><b>${s.name}</b><small></small></div><kbd>${s.key}</kbd><span class="cd"></span>`;
+    el.onclick=()=>useSkill(s.id);
+    s.el=el;s.sm=el.querySelector('small');s.cdEl=el.querySelector('.cd');
+    box.append(el);
+  }
+}
+function renderSkills(){
+  for(const s of SKILLS){
+    const st=SK[s.id];
+    if(!skillUnlocked(s)){s.el.className='skill locked';s.sm.textContent=`ab Etage ${s.unlock}`;s.cdEl.style.setProperty('--p',0);continue}
+    if(st.t>0){s.el.className='skill active';s.sm.textContent=`aktiv · ${Math.ceil(st.t)} s`;s.cdEl.style.setProperty('--p',0)}
+    else if(st.cd>0){s.el.className='skill';s.sm.textContent=`bereit in ${Math.ceil(st.cd)} s`;s.cdEl.style.setProperty('--p',st.cd/(s.cd*cdMult()))}
+    else{s.el.className='skill ready';s.sm.textContent=s.desc;s.cdEl.style.setProperty('--p',0)}
+  }
+}
+
+function minerHits(h){
+  if(inChal('nominer'))return;
+  const d=minerDmg(),cc=critChance(),cm=critMult();
+  const groups=Math.min(h,8);
+  for(let g=0;g<groups;g++){
+    const n=Math.floor(h/groups)+(g<h%groups?1:0);
+    const alive=aliveIdx();if(!alive.length)return;
+    const st=g===0?alive.find(k=>G.blocks[k].stairs):undefined;
+    const i=st!==undefined?st:alive[Math.random()*alive.length|0];
+    let crits=0;
+    if(n<=4){for(let k=0;k<n;k++)if(Math.random()<cc)crits++}else crits=Math.round(n*cc);
+    hit(i,d*((n-crits)+crits*cm),Math.random()<0.35?'miner':null);
+  }
+}
+
+function bomb(){
+  const alive=aliveIdx();if(!alive.length)return;
+  const c=alive[Math.random()*alive.length|0],cx=c%COLS,cy=Math.floor(c/COLS);
+  const el=G.els[c];
+  const bm=document.createElement('div');bm.className='boom';
+  bm.style.left=(el.offsetLeft+el.offsetWidth/2)+'px';bm.style.top=(el.offsetTop+el.offsetHeight/2)+'px';
+  G.fx.append(bm);setTimeout(()=>bm.remove(),460);
+  const d=bombDmg();
+  for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++){
+    if(x<0||y<0||x>=COLS||y>=ROWS)continue;
+    hit(y*COLS+x,d,x===cx&&y===cy?'bomb':null);
+  }
+}
+
+/* ---------- Effekte ---------- */
+let fxCount=0;
+function floatText(i,txt,cls){
+  if(fxCount>45||!G.fx||(!S.opt.dmgNums&&cls!=='jump'))return;
+  const el=G.els[i];if(!el)return;
+  const s=document.createElement('span');s.className='ft '+cls;s.textContent=txt;
+  s.style.left=(el.offsetLeft+el.offsetWidth/2+(Math.random()*20-10))+'px';
+  s.style.top=(el.offsetTop+el.offsetHeight/2+(Math.random()*10-5))+'px';
+  G.fx.append(s);fxCount++;
+  setTimeout(()=>{s.remove();fxCount--},900);
+}
+function burst(i,col){
+  if(fxCount>45||!S.opt.particles)return;
+  const el=G.els[i];
+  for(let k=0;k<6;k++){
+    const p=document.createElement('div');p.className='pt';
+    p.style.background=col;
+    p.style.left=(el.offsetLeft+el.offsetWidth/2)+'px';p.style.top=(el.offsetTop+el.offsetHeight/2)+'px';
+    const a=Math.random()*Math.PI*2,r=20+Math.random()*25;
+    p.style.setProperty('--dx',Math.cos(a)*r+'px');p.style.setProperty('--dy',Math.sin(a)*r+'px');
+    G.fx.append(p);setTimeout(()=>p.remove(),620);
+  }
+}
+function toast(html){
+  if(!S.opt.toasts)return;
+  const box=document.getElementById('toasts');
+  if(box.children.length>=5)box.firstChild.remove();
+  const t=document.createElement('div');t.className='toast';t.innerHTML=html;
+  document.getElementById('toasts').append(t);setTimeout(()=>t.remove(),3100);
+}
+
+/* ---------- Wirtschaft ---------- */
+let secCoins=0,secXp=0,secBlocks=0,lastProgT=Date.now();
+function addCoins(v,live=true){if(!(v>0))return;v=Math.min(v,1e300);S.coins=Math.min(1e300,S.coins+v);S.totalCoins=Math.min(1e300,S.totalCoins+v);if(live)secCoins+=v}
+
+function costN(u,L,n){return u.base*Math.pow(u.g,L)*(Math.pow(u.g,n)-1)/(u.g-1)}
+function buyCount(u,L){
+  const room=u.max!=null?u.max-L:Infinity;if(room<=0)return 0;
+  const m=S.buyMode;
+  if(m==='max'){
+    const n=Math.floor(Math.log(S.coins*(u.g-1)/(u.base*Math.pow(u.g,L))+1)/Math.log(u.g));
+    return Math.max(1,Math.min(n,room));
+  }
+  return Math.min(m,room);
+}
+function buy(id){
+  const u=UP[id],L=S.up[id],n=buyCount(u,L);if(n<=0)return;
+  const c=costN(u,L,n);if(c>S.coins)return;
+  S.coins-=c;S.up[id]+=n;
+}
+function autoBuy(){
+  for(let k=0;k<300;k++){
+    let best=null,bc=Infinity,isCup=false;
+    for(const u of UPS){
+      const L=S.up[u.id];if(u.max!=null&&L>=u.max)continue;
+      const c=u.base*Math.pow(u.g,L);if(c<bc){bc=c;best=u;isCup=false}
+    }
+    // dauerhafte Tab-Upgrades kauft der Auto-Kauf mit, Verbrauchsgüter (Eier, Beutel …) nur von Hand
+    for(const u of CUPS){
+      if(u.use||(u.max!=null&&S.cu[u.id]>=u.max))continue;
+      const c=cupCost(u);if(c<bc){bc=c;best=u;isCup=true}
+    }
+    if(!best||bc>S.coins)return;
+    S.coins-=bc;
+    if(isCup){S.cu[best.id]++;dirty.cups=true}else S.up[best.id]++;
+  }
+}
+
+/* ---------- Tab-Upgrades (Münzen) ---------- */
+// Preis = Basis × Wachstum^Stufe × höchstes je erreichtes Einkommen pro Sekunde: „kostet X Sekunden Spitzenertrag“
+const cupScale=()=>Math.max(10,S.cpsPeak);
+const cupCost=u=>u.base*Math.pow(u.g,S.cu[u.id]||0)*cupScale();
+function buyCup(id){
+  const u=CUPS.find(x=>x.id===id);if(!u)return;
+  if(u.max!=null&&S.cu[id]>=u.max)return;
+  const c=cupCost(u);if(c>S.coins)return;
+  S.coins-=c;S.cu[id]=(S.cu[id]||0)+1;
+  if(u.use)u.use();
+  dirty.cups=true;for(const k in dirty)dirty[k]=true;
+}
+function renderCups(tab){
+  const box=$('cups-'+tab);if(!box)return;
+  box.innerHTML=CUPS.filter(u=>u.tab===tab).map(u=>{
+    const L=S.cu[u.id]||0,maxed=u.max!=null&&L>=u.max,c=cupCost(u);
+    return `<button class="up${maxed?' maxed no':c>S.coins?' no':''}" data-act="cup" data-arg="${u.id}"><div class="ui">${u.icon}</div>
+      <div><b>${u.name} <span class="lv">${u.use?`${L}× gekauft`:'Stufe '+L+(u.max!=null?'/'+u.max:'')}</span></b><small>${u.desc}</small><em>${u.val?u.val():''}</em></div>
+      <div class="uc g">${maxed?'MAX':fmt(c)}</div></button>`}).join('');
+}
+const ecost=(u,L)=>Math.ceil(u.base*Math.pow(u.g,L));
+function ebuy(id){
+  const u=EUPS.find(x=>x.id===id),L=S.eu[id];
+  if(u.max!=null&&L>=u.max)return;
+  const c=ecost(u,L);if(c>S.essence)return;
+  S.essence-=c;S.eu[id]++;
+  if(id==='auto')toast('🤖 Der Vorarbeiter ist eingestellt!');
+  if(id==='autoskill')toast('📋 Der Schichtleiter setzt jetzt deine Fähigkeiten ein!');
+}
+
+function buyAllEss(){
+  for(let k=0;k<500;k++){
+    let best=null,bc=Infinity;
+    for(const u of EUPS){const L=S.eu[u.id];if(u.max!=null&&L>=u.max)continue;const c=ecost(u,L);if(c<bc){bc=c;best=u}}
+    if(!best||bc>S.essence)return;
+    ebuy(best.id);
+  }
+}
+function rebirth(force){
+  const g=essenceGain();if(g<=0)return;
+  if(!force&&!confirm(`Wiedergeburt für ${g} Essenz?\n\nMünzen, Werkstatt-Upgrades und Etage werden zurückgesetzt. Essenz und Essenz-Upgrades bleiben.`))return;
+  S.essence+=g;S.essTotal+=g;S.rebirths++;
+  S.chal=null;lastProgT=Date.now();
+  S.coins=0;for(const k in S.up)S.up[k]=0;S.runTime=0;lastProgT=Date.now();
+  S.floor=startFloor();S.runMax=S.floor;S.runStart=S.floor;
+  if(S.floor>1)S.coins=300*valBase(S.floor)*coinMult();
+  genFloor();save();
+  toast(`✨ Wiedergeboren! <b class="ess">+${g} Essenz</b>`);
+}
+
+/* ---------- Herausforderungen ---------- */
+function startChal(id){
+  const c=CHALS.find(x=>x.id===id);if(chl(id)>=CHAL_MAX||S.chal)return;
+  const g=essenceGain();
+  if(!confirm(`Herausforderung „${c.name}“ starten?\n\nRegel: ${c.rule}\nZiel: Etage ${c.goal(chl(id))}\n\nDein Lauf beginnt neu auf Etage 1 (wie bei einer Wiedergeburt${g>0?`, du erhältst dabei ${g} Essenz`:''}).`))return;
+  if(g>0){S.essence+=g;S.essTotal+=g;S.rebirths++}
+  S.coins=0;for(const k in S.up)S.up[k]=0;S.runTime=0;lastProgT=Date.now();
+  S.floor=1;S.runMax=1;S.runStart=1;S.chal=id;
+  genFloor();save();dirty.chal=true;
+  toast(`${c.icon} Herausforderung gestartet: <b>${c.name}</b> – erreiche Etage ${c.goal(chl(id))}!`);
+}
+function abandonChal(){
+  if(!S.chal||!confirm('Herausforderung aufgeben? Dein Lauf geht ohne Einschränkung weiter.'))return;
+  S.chal=null;dirty.chal=true;genFloor();toast('Herausforderung aufgegeben.');
+}
+function checkChal(){
+  if(!S.chal)return;
+  const c=CHALS.find(x=>x.id===S.chal);
+  if(S.floor<c.goal(chl(c.id)))return;
+  S.chalDone[c.id]=chl(c.id)+1;S.chal=null;dirty.chal=true;snd('lvl');
+  showModal(`${c.icon} Herausforderung geschafft!`,`<b>${c.name}</b> (${chl(c.id)}/${CHAL_MAX}) abgeschlossen.<br>Dauerhafte Belohnung jetzt: <b>${c.rw(chl(c.id))}</b>.<br><small style="color:var(--mu)">Dein Lauf geht ohne Einschränkung weiter.</small>`);
+}
+
+/* ---------- Transzendenz ---------- */
+function transcend(){
+  const g=starGain();if(g<=0)return;
+  if(!confirm(`Transzendenz für ${g} Sternensplitter?\n\nZurückgesetzt werden: Münzen, Werkstatt, Etage, Essenz und Essenz-Upgrades.\nErhalten bleiben: Heldenstufe, Schmiede, Sammelbuch, Relikte, Begleiter, Ausgrabung, Erfolge.`))return;
+  S.stars+=g;S.starsTotal+=g;S.transcends++;S.chal=null;
+  const keep=S.su.keepauto?{auto:S.eu.auto,autoskill:S.eu.autoskill,dowse:S.eu.dowse}:{};
+  S.essence=0;S.essTotal=0;for(const k in S.eu)S.eu[k]=0;Object.assign(S.eu,keep);
+  S.coins=0;for(const k in S.up)S.up[k]=0;S.runTime=0;lastProgT=Date.now();
+  S.floor=1;S.runMax=1;S.runStart=1;
+  genFloor();save();snd('lvl');
+  for(const k in dirty)dirty[k]=true;
+  toast(`🌌 Transzendiert! <b class="star">+${g} Sternensplitter</b> – Schaden & Münzen ×${fmt(starMult())}`);
+}
+const scost=(u,L)=>Math.ceil(u.base*Math.pow(u.g,L));
+function sbuy(id){
+  const u=SUPS.find(x=>x.id===id),L=S.su[id];
+  if(u.max!=null&&L>=u.max)return;
+  const c=scost(u,L);if(c>S.stars)return;
+  S.stars-=c;S.su[id]++;
+}
+
+/* ---------- Goldhamster ---------- */
+const MOLE={el:null,life:0,next:45+Math.random()*60};
+function addBuff(k,m,t){BUFF[k].m=m;BUFF[k].t=Math.max(BUFF[k].t,t)}
+function spawnMole(){
+  const b=document.createElement('button');b.className='mole';b.textContent='🐹';b.title='Goldhamster – schnell anklicken!';
+  b.style.left=(12+Math.random()*76)+'%';b.style.top=(15+Math.random()*70)+'%';
+  b.addEventListener('pointerdown',e=>{e.stopPropagation();catchMole()});
+  $('minewrap').append(b);MOLE.el=b;MOLE.life=8;
+}
+function removeMole(){if(MOLE.el)MOLE.el.remove();MOLE.el=null;MOLE.next=60+Math.random()*90}
+function catchMole(){
+  if(!MOLE.el)return;
+  const r=pickW(MOLE_RW,MOLE_RW.map(x=>x.w));r.fn();
+  S.moles++;snd('chest');toast(`🐹 Goldhamster gefangen: <b>${r.txt}</b>`);
+  removeMole();
+}
+
+/* ---------- Pop-up & tägliche Belohnung ---------- */
+let modalCb=null;
+function showModal(title,html,btn,cb){
+  $('mTitle').textContent=title;$('mText').innerHTML=html;$('mOk').textContent=btn||'Weiter';
+  modalCb=cb||null;$('modal').hidden=false;
+}
+const dayStr=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+function checkDaily(){
+  const td=dayStr(new Date());
+  if(S.daily.last===td||!$('modal').hidden)return;
+  const y=new Date();y.setDate(y.getDate()-1);
+  const streak=S.daily.last===dayStr(y)?S.daily.streak+1:1;
+  const rw=DAILY[(streak-1)%7];
+  const week=DAILY.map((r,i)=>`<span class="chip${i===(streak-1)%7?' have':''}">Tag ${i+1}: ${rewardTxt(r)}</span>`).join('');
+  showModal('📅 Tägliche Belohnung',`Tag <b>${streak}</b> in Folge! Heute bekommst du <b>${rewardTxt(rw)}</b>.
+    <div class="req" style="justify-content:center;margin-top:10px">${week}</div><small style="color:var(--mu)">Komm jeden Tag wieder – wer einen Tag auslässt, beginnt wieder bei Tag 1.</small>`,
+    'Abholen',()=>{S.daily={last:td,streak};grantReward(rw);snd('chest');toast(`📅 ${rewardTxt(rw)}`)});
+}
+
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id);
+function buildShop(){
+  const box=$('ups');box.innerHTML='';
+  for(const u of UPS){
+    const el=document.createElement('button');el.className='up';
+    el.innerHTML=`<div class="ui">${u.icon}</div><div><b>${u.name} <span class="lv"></span></b><small>${u.desc}</small><em></em></div><div class="uc g"></div>`;
+    el.onclick=()=>{buy(u.id);renderUI()};
+    u.el=el;u.lv=el.querySelector('.lv');u.em=el.querySelector('em');u.uc=el.querySelector('.uc');
+    box.append(el);
+  }
+  const eb=$('eups');eb.innerHTML='';
+  for(const u of EUPS){
+    const el=document.createElement('button');el.className='up';
+    el.innerHTML=`<div class="ui">${u.icon}</div><div><b>${u.name} <span class="lv"></span></b><small>${u.desc}</small><em></em></div><div class="uc e"></div>`;
+    el.onclick=()=>{ebuy(u.id);renderUI()};
+    u.el=el;u.lv=el.querySelector('.lv');u.em=el.querySelector('em');u.uc=el.querySelector('.uc');
+    eb.append(el);
+  }
+}
+function buildStarShop(){
+  const box=$('sups');box.innerHTML='';
+  for(const u of SUPS){
+    const el=document.createElement('button');el.className='up';
+    el.innerHTML=`<div class="ui">${u.icon}</div><div><b>${u.name} <span class="lv"></span></b><small>${u.desc}</small><em></em></div><div class="uc s"></div>`;
+    el.onclick=()=>{sbuy(u.id);renderUI()};
+    u.el=el;u.lv=el.querySelector('.lv');u.em=el.querySelector('em');u.uc=el.querySelector('.uc');
+    box.append(el);
+  }
+}
+function renderStarShop(){
+  const g=starGain();
+  $('tInfo').innerHTML=`Die zweite, größere Wiedergeburt. Sie setzt zusätzlich <b>Essenz und Essenz-Upgrades</b> zurück, schenkt dir aber <b class="star">Sternensplitter</b>.<br>
+    Alle jemals erhaltenen Sterne geben <b>×${fmt(starMult())} Schaden & Münzen</b> und <b>×${dec(1+0.5*S.starsTotal)} Essenz</b>.<br>
+    Du hast <b class="star">${fmt(S.stars)} Sterne</b> (insgesamt ${fmt(S.starsTotal)}).<br><br>
+    Sterne pro Transzendenz: Etage 400 → 1 · 1.000 → 6 · 2.000 → 25 · 4.000 → 100.<br>
+    ${S.runMax<TRANS_FLOOR?`Erreiche in einem Lauf <b>Etage ${TRANS_FLOOR}</b>, um zu transzendieren (aktuell ${S.runMax}).`:`Transzendenz jetzt bringt <b class="star">+${g} Sterne</b>. Je tiefer, desto mehr!`}`;
+  $('transcendBtn').disabled=g<=0;
+  $('transcendBtn').textContent=g>0?`🌌 Transzendenz (+${fmt(g)} Sterne)`:`🌌 Transzendenz (ab Etage ${TRANS_FLOOR})`;
+  for(const u of SUPS){
+    const Lv=S.su[u.id],maxed=u.max!=null&&Lv>=u.max;
+    u.lv.textContent=u.max===1?'':'Stufe '+Lv+(u.max!=null?'/'+u.max:'');
+    u.em.textContent=u.val();
+    if(maxed){u.uc.textContent=u.max===1?'✔':'MAX';u.el.className='up maxed no'}
+    else{const c=scost(u,Lv);u.uc.textContent=fmt(c)+' ★';u.el.className='up'+(c>S.stars?' no':'')}
+  }
+}
+let cpsShow=0;
+function renderUI(){
+  $('hCoins').textContent=fmt(S.coins);
+  $('hCps').textContent=fmt(cpsShow);
+  $('hFloor').textContent=S.floor;
+  $('hEss').textContent=fmt(S.essence);
+  const L=layerOf(S.floor);
+  $('floorTitle').textContent='Etage '+S.floor;
+  $('floorSub').textContent=`${L.name} · ${S.floor*10} m tief · Rüstung ${floorArmor()}`;
+  $('hLvl').textContent=S.level+(ptsFree()>0?` (+${ptsFree()})`:'');
+  $('hXp').style.width=(100*S.xp/levelNeed(S.level))+'%';
+  $('cPen').textContent=fmt(pen());
+  document.body.style.setProperty('--tint',L.a+'55');
+  // rote Punkte: dort gibt es gerade etwas zu tun
+  const anyGem=Object.values(S.gems).some(n=>n>0);
+  const dots={
+    hero:ptsFree()>0,
+    forge:FORGE.some(canForge),
+    dig:!S.autodig&&S.stam>=stamMax(),
+    pets:S.equip.length<petSlots()&&PETS.some(p=>S.pets[p.id]&&!S.equip.includes(p.id)),
+    quest:!!S.quests&&S.quests.some(q=>qProg(q)>=q.need),
+    gems:(anyGem&&S.sockets.slice(0,socketCount()).some(s=>!s))||Object.entries(S.gems).some(([k,n])=>n>=3&&!k.endsWith('4')),
+    ess:!S.autoEss&&EUPS.some(u=>(u.max==null||S.eu[u.id]<u.max)&&ecost(u,S.eu[u.id])<=S.essence),
+  };
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('dot',!!dots[t.dataset.tab]&&!t.classList.contains('on')));
+  if(S.autoReb&&!$('tab-ess').hidden){
+    const left=Math.max(0,S.autoRebSec-(Date.now()-lastProgT)/1000);
+    $('autoRebInfo').textContent=S.chal?'Pausiert während einer Prüfung.':essenceGain()>0?`Nächste Auto-Wiedergeburt in ${Math.ceil(left)} s, falls keine neue Etage kommt.`:'Wartet, bis eine Wiedergeburt Essenz bringt (ab Etage 15).';
+  }else $('autoRebInfo').textContent='';
+  $('cSkip').textContent=G.boss?1:skipCount();
+  const tb=$('treasure');
+  if(G.boss){tb.hidden=false;tb.className='badge boss';tb.textContent=`🗡️ Wächter-Etage – besiege ihn in ${Math.round(bossTime())} s`}
+  else if(S.floor%10===0){tb.hidden=false;tb.className='badge';tb.textContent='✨ Schatzetage – doppelte Erzchance'}
+  else tb.hidden=true;
+  const eb=$('evBadge');
+  if(G.event){eb.hidden=false;eb.textContent=`${EV[G.event].icon} ${EV[G.event].name} – ${EV[G.event].desc}`}else eb.hidden=true;
+  $('sndBtn').textContent=S.sound?'🔊':'🔇';
+  if(G.boss&&G.blocks[0].alive&&$('bossHp')){
+    const b=G.blocks[0];
+    $('bossHp').textContent=`${fmt(Math.max(0,b.hp))} / ${fmt(b.max)} LP · ${dec(Math.max(0,G.bossT))} s`;
+    $('bossBar').style.width=(100*Math.max(0,G.bossT)/bossTime())+'%';
+  }
+  renderSkills();
+  $('autoSkillWrap').hidden=!S.eu.autoskill;
+  $('descBtn').disabled=!G.stairsFound;
+  $('cDmg').textContent=fmt(clickDmg());
+  $('cCrit').textContent=`${pct(critChance())} ×${dec(critMult())}`;
+  $('cDps').textContent=fmt(minerDps());
+  $('cMax').textContent='Etage '+S.maxFloor;
+
+  for(const u of UPS){
+    const Lv=S.up[u.id],maxed=u.max!=null&&Lv>=u.max;
+    u.lv.textContent='Stufe '+Lv+(u.max!=null?'/'+u.max:'');
+    u.em.textContent=u.val();
+    if(maxed){u.uc.textContent='MAX';u.el.className='up maxed no'}
+    else{
+      const n=buyCount(u,Lv),c=costN(u,Lv,n);
+      u.uc.innerHTML=(n>1?`<small>×${n}</small>`:'')+fmt(c);
+      u.el.className='up'+(c>S.coins?' no':'');
+    }
+  }
+  for(const u of EUPS){
+    const Lv=S.eu[u.id],maxed=u.max!=null&&Lv>=u.max;
+    u.lv.textContent=u.max===1?'':'Stufe '+Lv+(u.max!=null?'/'+u.max:'');
+    u.em.textContent=u.val();
+    if(maxed){u.uc.textContent=u.max===1?'✔':'MAX';u.el.className='up maxed no'}
+    else{const c=ecost(u,Lv);u.uc.textContent=fmt(c)+' ✦';u.el.className='up'+(c>S.essence?' no':'')}
+  }
+  const g=essenceGain();
+  $('pInfo').innerHTML=`Du hast <b class="ess">${fmt(S.essence)} Essenz</b> (insgesamt ${fmt(S.essTotal)} erhalten).<br>
+    Alle jemals erhaltene Essenz verstärkt dauerhaft <b>Schaden & Münzen</b> – aktuell <b>×${fmt(essMult())}</b>.<br><br>
+    Tiefste Etage in diesem Lauf: <b>${S.runMax}</b><br>
+    ${S.runMax<15?`Erreiche <b>Etage 15</b> für deine erste Wiedergeburt.`:`Wiedergeburt jetzt bringt <b class="ess">+${g} Essenz</b>.`}`;
+  $('rebirthBtn').disabled=g<=0;
+  $('rebirthBtn').textContent=g>0?`✨ Wiedergeburt (+${fmt(g)} Essenz)`:'✨ Wiedergeburt (ab Etage 15)';
+  if(!$('tab-ess').hidden)renderStarShop();
+  $('hStarWrap').hidden=!S.starsTotal;$('hStars').textContent=fmt(S.stars);
+  const bb=$('buffBadge'),bs=[];
+  if(BUFF.coin.t>0)bs.push(`💰 ×${BUFF.coin.m} Münzen ${Math.ceil(BUFF.coin.t)} s`);
+  if(BUFF.dmg.t>0)bs.push(`💥 ×${BUFF.dmg.m} Schaden ${Math.ceil(BUFF.dmg.t)} s`);
+  for(const p of POTIONS)if(potOn(p.id))bs.push(`${p.icon} ${Math.ceil(S.potions[p.id]/60)} min`);
+  const cb=$('chalBadge');
+  if(S.chal){const c=CHALS.find(x=>x.id===S.chal);cb.hidden=false;cb.textContent=`${c.icon} ${c.name}: Etage ${S.floor}/${c.goal(chl(c.id))}`}else cb.hidden=true;
+  bb.hidden=!bs.length;bb.textContent=bs.join(' · ');
+  if(!$('tab-stats').hidden)renderStats();
+  if(dirty.rel&&!$('tab-rel').hidden)renderRelics();
+  if(dirty.ach&&!$('tab-ach').hidden)renderAchs();
+  panelT+=1;
+  for(const [id,fn] of [['hero',renderHero],['forge',()=>{renderForge();renderAlch()}],['dig',renderDig],['codex',renderCodex],['pets',renderPets],['quest',renderQuests],['gems',renderGems],['chal',renderChal],['rel',()=>{}]])
+    if(!$('tab-'+id).hidden&&(dirty[id]||dirty.cups||panelT>=4)){dirty[id]=false;fn();renderCups(id)}
+  dirty.cups=false;
+  if(panelT>=4)panelT=0;
+}
+let panelT=0;
+const dirty={rel:true,ach:true,hero:true,forge:true,dig:true,codex:true,pets:true,quest:true,gems:true,chal:true};
+function renderAlch(){
+  const cost=potionCost(),ok=cost.every(([o,n])=>(S.inv[o.name]||0)>=n);
+  $('alchInfo').innerHTML=`Braue Tränke aus Erzen. Jeder Trank kostet: <span class="req" style="display:inline-flex;margin:4px 0 0">${
+    cost.map(([o,n])=>{const h=S.inv[o.name]||0;return chip(o.col,`${o.name} ${fmt(h)}/${fmt(n)}`,h>=n?'have':'miss')}).join('')}</span><br>
+    <small style="color:var(--mu)">Die Kosten richten sich nach dem tiefsten Erz, das du je erreicht hast. Gleiche Tränke verlängern die Dauer.</small>`;
+  $('potList').innerHTML=POTIONS.map(p=>{const left=S.potions[p.id]||0;
+    return `<button class="up${ok?'':' no'}" data-act="brew" data-arg="${p.id}"><div class="ui">${p.icon}</div>
+      <div><b>${p.name}</b><small>${p.desc}</small><em>${left>0?`aktiv · noch ${ftime(left)}`:''}</em></div><div class="uc g">Brauen</div></button>`}).join('');
+}
+function renderGems(){
+  const sc=socketCount();
+  $('gemInfo').innerHTML=`Edelsteine bekommst du von <b>Wächtern</b> (immer), aus <b>Schatztruhen</b> (30 %) und selten aus Erzblöcken. Setze sie in Sockel ein – sie bleiben für immer.<br>
+    Drei gleiche Steine lassen sich zur nächsten Stufe schleifen. Sockel: <b>${sc}</b> (+1 bei Spitzhacke Stufe 5 und 10).<br>
+    Aktiv: ${GEMS.map(g=>`${g.icon} +${Math.round(100*gb(g.id))} % ${g.stat}`).join(' · ')}`;
+  $('sockets').innerHTML=S.sockets.map((k,i)=>{
+    if(i>=sc)return `<div class="sock lock">🔒<small>Stufe ${i===3?5:10}</small></div>`;
+    if(!k)return `<div class="sock"><small>leer</small></div>`;
+    const g=GEMS.find(x=>k.startsWith(x.id)),t=+k.slice(g.id.length);
+    return `<div class="sock full" data-act="unsock" data-arg="${i}" style="border-color:${g.col}" title="Klicken zum Herausnehmen">${g.icon}<small>${GEM_TIERS[t].name}</small></div>`}).join('');
+  $('gemBag').innerHTML=`<div class="gemhead"><span></span>${GEM_TIERS.map(t=>`<span>${t.name}<br>+${Math.round(t.v*100)} %</span>`).join('')}</div>`+
+    GEMS.map(g=>`<div class="gemrow"><span style="color:${g.col}">${g.icon} ${g.name}<br><small style="color:var(--mu)">${g.stat}</small></span>${
+      GEM_TIERS.map((t,ti)=>{const k=gemKey(g.id,ti),n=S.gems[k]||0;
+        return n?`<div class="gcell" data-act="socket" data-arg="${k}" title="Klicken zum Einsetzen"><b>${n}</b>${n>=3&&ti<4?'<span style="color:var(--ok)">schleifbar</span>':'einsetzen'}</div>`
+                :`<div class="gcell none"><b>–</b></div>`}).join('')}</div>`).join('');
+}
+function renderChal(){
+  $('chalList').innerHTML=CHALS.map(c=>{const l=chl(c.id),act=inChal(c.id),max=l>=CHAL_MAX;
+    return `<div class="fcard" style="${act?'border-color:#ff8a8a':''}"><div class="fh"><span>${c.icon}</span><div><b>${c.name} <span class="lv" style="color:var(--mu);font-weight:500;font-size:12px">${l}/${CHAL_MAX}</span></b>
+      <small>Regel: ${c.rule}</small></div></div>
+      <small>${max?'Alle Stufen geschafft!':`Ziel: <b style="display:inline">Etage ${c.goal(l)}</b> · Belohnung: ${c.next}`}<br>Aktuell: ${l?c.rw(l):'noch keine Belohnung'}</small>
+      <div class="qrow">${act?`<small style="color:#ff8a8a">Läuft – Etage ${S.floor} / ${c.goal(l)}</small><button class="mini" data-act="abandon">Aufgeben</button>`
+        :max?'<span class="ok">✔ gemeistert</span>':`<span></span><button class="mini${S.chal?' no':''}" data-act="chal" data-arg="${c.id}">Starten</button>`}</div></div>`}).join('');
+}
+function renderPets(){
+  const slots=petSlots();
+  $('petInfo').innerHTML=`Begleiter schlüpfen aus Eiern. Eier gibt es von <b>Wächtern</b> (25 %), aus der <b>Ausgrabung</b>, als <b>Auftragsbelohnung</b> und beim <b>Händler</b>.<br>
+    Aktive Plätze: <b>${S.equip.length} / ${slots}</b> (+1 Platz alle 20 Heldenstufen, max. 4). Klicke einen Begleiter an, um ihn ein- oder auszusetzen. Doppelte steigern die Stufe.`;
+  $('hatchBox').innerHTML=S.hatches.length
+    ?`<b>Brutkasten ${S.hatches.length} / ${broodSlots()}</b> <small style="color:var(--mu)">· ${S.eggs} Eier warten</small>`+S.hatches.map(h=>
+      `<div class="hatch" style="margin-top:6px"><span class="egg" style="font-size:26px">🥚</span><div style="flex:1"><small>noch ${Math.max(0,h.need-h.prog)} Blöcke</small>
+      <div class="prog"><i style="width:${100*h.prog/h.need}%;background:var(--gold)"></i></div></div></div>`).join('')
+    :`<div class="hatch"><span class="egg" style="animation:none;filter:grayscale(1);opacity:.4">🥚</span><div><b>Kein Ei im Brutkasten</b><small>Besiege Wächter oder grabe, um Eier zu finden.</small></div></div>`;
+  $('petList').innerHTML=PETS.map(p=>{
+    const l=S.pets[p.id]||0,r=RAR[p.rar];
+    if(!l)return `<div class="pet unk"><div class="ri" style="filter:grayscale(1) brightness(.4)">${p.icon}</div><b>???</b><small style="color:${r.col}">${r.name}</small><em>+${Math.round(p.val*100)} % ${STATTXT[p.stat]} je Stufe</em></div>`;
+    return `<div class="pet${S.equip.includes(p.id)?' on':''}" data-act="equip" data-arg="${p.id}"><div class="ri">${p.icon}</div><b>${p.name}</b>
+      <small style="color:${r.col}">${r.name} · Stufe ${l}</small><em>${petFx(p)}</em></div>`}).join('');
+}
+function renderQuests(){
+  if(!S.quests)S.quests=[genQuest(),genQuest(),genQuest()];
+  $('questList').innerHTML=S.quests.map((q,i)=>{const p=qProg(q),done=p>=q.need;
+    return `<div class="fcard"><b>${q.txt}</b><small>Belohnung: ${rewardTxt(q.rw)}</small>
+      <div class="prog"><i style="width:${100*p/q.need}%;${done?'':'background:#3bb3ff'}"></i></div>
+      <div class="qrow"><small>${fmt(p)} / ${fmt(q.need)}</small><span style="display:flex;gap:5px">
+        ${done?`<button class="mini" data-act="claim" data-arg="${i}" style="border-color:var(--ok);color:var(--ok)">Abholen</button>`
+              :`<button class="mini${S.stam<3?' no':''}" data-act="reroll" data-arg="${i}" title="Neuer Auftrag für 3 Ausdauer">↻ 3 ⚡</button>`}</span></div></div>`}).join('');
+  if(!S.shop)genShop();
+  const left=Math.max(0,S.shop.t-Date.now())/1000;
+  $('shopInfo').innerHTML=`Der Händler tauscht Erze aus deinem Lager gegen seltene Waren. Neue Angebote in <b>${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}</b>.`;
+  $('shopList').innerHTML=S.shop.offers.map((o,i)=>{const ore=ORES.find(x=>x.name===o.ore),h=S.inv[o.ore]||0,ok=!o.done&&h>=o.n;
+    return `<div class="fcard"><div class="qrow" style="margin:0"><div><b>${rewardTxt(o.get)}</b>
+      <div class="req" style="margin:4px 0 0">${chip(ore.col,`${o.ore} ${fmt(h)}/${fmt(o.n)}`,h>=o.n?'have':'miss')}</div></div>
+      ${o.done?'<span class="ok">✔ gekauft</span>':`<button class="mini${ok?'':' no'}" data-act="trade" data-arg="${i}">Tauschen</button>`}</div></div>`}).join('');
+}
+const chip=(col,txt,cls='')=>`<span class="chip ${cls}"><span class="dot" style="background:${col}"></span>${txt}</span>`;
+function renderHero(){
+  const need=levelNeed(S.level),free=ptsFree();
+  $('heroInfo').innerHTML=`<b>Heldenstufe ${S.level}</b> · ${fmt(S.xp)} / ${fmt(need)} EP
+    <div class="prog"><i style="width:${100*S.xp/need}%"></i></div><br>
+    Jeder abgebaute Block gibt Erfahrung (Wächter besonders viel). Jede Stufe bringt <b>3 Attributpunkte</b>. Stufe und Attribute bleiben für immer.<br>
+    Freie Punkte: <b class="ok">${free}</b> · EP-Bonus ×${dec(xpMult())}`;
+  $('attrs').innerHTML=ATTRS.map(a=>`<div class="attr"><div class="ai">${a.icon}</div>
+    <div><b>${a.name} <span class="lv" style="color:var(--mu);font-weight:500;font-size:12px">${S.stats[a.id]}</span></b><small>${a.desc}</small><small style="color:#d9cff0">${a.fx(S.stats[a.id])}</small></div>
+    <div style="display:flex;gap:4px"><button class="mini${free<1?' no':''}" data-act="stat" data-arg="${a.id}" data-n="1">+1</button><button class="mini${free<1?' no':''}" data-act="stat" data-arg="${a.id}" data-n="10">+10</button></div></div>`).join('');
+}
+function renderForge(){
+  const have=ORES.filter(o=>S.inv[o.name]);
+  $('inv').innerHTML=have.length?have.map(o=>chip(o.col,`${o.name} ${fmt(S.inv[o.name])}`)).join(''):'<small style="color:var(--mu)">Noch keine Erze im Lager – baue Erzblöcke ab!</small>';
+  $('forgeList').innerHTML=FORGE.map(tr=>{
+    const k=S.forge[tr.id],cur=k?`${ORES[k-1].name}${tr.suffix} (Stufe ${k})`:tr.basic;
+    const bonus=tr.id==='pick'?`×${fmt(Math.pow(1.6,k))} Klickschaden · +${10*k} Durchschlag`:`×${fmt(Math.pow(1.6,k))} Bergmannschaden`;
+    if(k>=ORES.length)return `<div class="fcard"><div class="fh"><span>${tr.icon}</span><div><b>${cur}</b><small>${bonus} · Meisterstufe erreicht!</small></div></div></div>`;
+    const req=forgeReq(tr,k).map(([o,n])=>{const h=S.inv[o.name]||0;return chip(o.col,`${o.name} ${fmt(h)}/${fmt(n)}`,h>=n?'have':'miss')}).join('');
+    const ok=canForge(tr);
+    return `<div class="fcard"><div class="fh"><span>${tr.icon}</span><div><b>${cur}</b><small>${bonus}</small></div></div>
+      <small>Nächste Stufe: <b style="display:inline;color:${ORES[k].col}">${ORES[k].name}${tr.suffix}</b> – ${tr.desc}</small>
+      <div class="req">${req}</div>
+      <button class="btn${ok?' primary':''}" style="width:100%;${ok?'':'opacity:.45;cursor:not-allowed'}" data-act="forge" data-arg="${tr.id}">🔨 Schmieden</button></div>`}).join('');
+}
+function renderDig(){
+  if(!S.dig)newDig();
+  const mx=stamMax();
+  $('digInfo').innerHTML=`<b>Ausdauer ${Math.floor(S.stam)} / ${mx}</b> <small>(+1 alle ${dec(1/stamRegen())} s · Wächter geben +5)</small>
+    <div class="stambar"><i style="width:${100*S.stam/mx}%"></i></div>
+    Jeder Spatenstich kostet 1 Ausdauer. Finde Fragmente und tausche sie gegen dauerhafte Fundstücke.`;
+  $('frags').innerHTML=FRAG.map(f=>chip(f.col,`${f.icon} ${f.name}: ${fmt(S.frags[f.id])}`)).join('');
+  $('dgrid').innerHTML=S.dig.map((c,i)=>{
+    if(!c.o)return `<button class="dcell" data-act="dig" data-arg="${i}"></button>`;
+    if(!c.t)return `<div class="dcell open"></div>`;
+    if(c.t==='s')return `<div class="dcell open" title="Ausdauer">⚡<em style="color:#3bb3ff">+${c.n}</em></div>`;
+    if(c.t==='egg')return `<div class="dcell open" title="Begleiter-Ei">🥚</div>`;
+    const f=FRAG.find(x=>x.id===c.t);
+    return `<div class="dcell open" title="${f.name}">${f.icon}<em style="color:${f.col}">${c.n}</em></div>`}).join('');
+  $('fosList').innerHTML=FOS.map(f=>{const L=S.fos[f.id],c=fcost(f,L),fr=FRAG.find(x=>x.id===f.cur),ok=S.frags[f.cur]>=c;
+    return `<button class="up${ok?'':' no'}" data-act="fos" data-arg="${f.id}"><div class="ui">${f.icon}</div>
+      <div><b>${f.name} <span class="lv">Stufe ${L}</span></b><small>${f.desc}</small><em>${L?f.fx(L):'–'}</em></div>
+      <div class="uc" style="color:${fr.col}">${fmt(c)} ${fr.icon}</div></button>`}).join('');
+}
+function renderCodex(){
+  $('codexInfo').innerHTML=`Jeder Blocktyp hat eine Sammelkarte. Baue Blöcke ab, um sie aufzuwerten (${CARD_T.map(fmt).join(' / ')}).<br>
+    Jede Kartenstufe: <b>+20 % Schaden & Wert</b> gegen diesen Typ. Alle Stufen zusammen: <b>+${cardCache} % Schaden</b> überall.`;
+  $('codexList').innerHTML=CODEX.map(c=>{
+    const n=S.codex[c.key]||0,l=cardLvl(c.key);
+    if(!n)return `<div class="ce unk"><div class="sw" style="background:#2a2536"></div><div><b>???</b><small>noch nicht abgebaut</small></div><span class="stars"><span>☆☆☆☆☆☆</span></span></div>`;
+    const next=CARD_T[l],prev=l?CARD_T[l-1]:0;
+    return `<div class="ce"><div class="sw" style="background:${c.col}"></div><div><b>${c.name}</b>
+      <small>${fmt(n)} abgebaut${next?` · nächste Stufe bei ${fmt(next)}`:' · maximal'} · +${20*l} %</small>
+      <div class="prog"><i style="width:${next?100*(n-prev)/(next-prev):100}%;background:var(--gold)"></i></div></div>
+      <span class="stars">${'★'.repeat(l)}<span>${'☆'.repeat(6-l)}</span></span></div>`}).join('');
+}
+document.querySelector('aside').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,arg=b.dataset.arg;
+  if(a==='stat')addStat(arg,+b.dataset.n);
+  else if(a==='respec'){for(const k in S.stats)S.stats[k]=0;dirty.hero=true;toast('Attributpunkte zurückgesetzt.')}
+  else if(a==='forge')doForge(arg);
+  else if(a==='dig')digCell(+arg);
+  else if(a==='fos')buyFos(arg);
+  else if(a==='equip')toggleEquip(arg);
+  else if(a==='claim')claimQuest(+arg);
+  else if(a==='reroll')rerollQuest(+arg);
+  else if(a==='trade')trade(+arg);
+  else if(a==='socket')socketGem(arg);
+  else if(a==='unsock')unsocket(+arg);
+  else if(a==='combineAll')combineAll();
+  else if(a==='brew')brew(arg);
+  else if(a==='chal')startChal(arg);
+  else if(a==='abandon')abandonChal();
+  else if(a==='cup')buyCup(arg);
+  else if(a==='buyAllEss')buyAllEss();
+  else return;
+  renderUI();
+});
+function renderRelics(){
+  dirty.rel=false;
+  $('rels').innerHTML=RELICS.map(r=>{const l=rl(r.id);
+    return l?`<div class="relic"><div class="ri">${r.icon}</div><b>${r.name}</b><small>Stufe ${l}</small><em>${r.fx(l)}</em></div>`
+            :`<div class="relic unk"><div class="ri">${r.icon}</div><b>???</b><small>noch nicht gefunden</small><em>${r.desc} je Stufe</em></div>`}).join('');
+}
+function renderAchs(){
+  dirty.ach=false;
+  $('achInfo').innerHTML=`<b>${S.ach.length} / ${ACHS.length}</b> Erfolge freigeschaltet. Jeder gibt dauerhaft <b>+5 % Schaden & Münzen</b> (aktuell ×${dec(achMult())}).`;
+  $('achs').innerHTML=ACHS.map(a=>{const ok=S.ach.includes(a.id);
+    return `<div class="ach${ok?'':' no'}"><span class="ai">${ok?a.icon:'🔒'}</span><div><b>${a.name}</b><small>${a.desc}</small></div></div>`}).join('');
+}
+function checkAchs(){
+  for(const a of ACHS)if(!S.ach.includes(a.id)&&a.ok()){
+    S.ach.push(a.id);dirty.ach=true;
+    toast(`🏆 Erfolg: <b>${a.name}</b> (+5 % Schaden & Münzen)`);
+  }
+}
+/* Spielfortschritt: jeder Bereich zählt gleich viel */
+function completionParts(){
+  const relicTypes=RELICS.filter(r=>rl(r.id)>0).length,petTypes=PETS.filter(p=>S.pets[p.id]).length;
+  return [
+    ['🏆','Erfolge',S.ach.length,ACHS.length],
+    ['🕳️','Tiefe (Ziel: Grund auf Etage 4.000)',Math.min(S.maxFloor,MAX_FLOOR),MAX_FLOOR],
+    ['⭐','Heldenstufe (Ziel: 150)',Math.min(S.level,150),150],
+    ['💎','Erze entdeckt',S.seen,ORES.length],
+    ['📘','Sammelbuch-Sterne',cardCache,CODEX.length*CARD_T.length],
+    ['🔨','Schmiede-Stufen',S.forge.pick+S.forge.tool,ORES.length*2],
+    ['🏺','Relikt-Arten',relicTypes,RELICS.length],
+    ['🐣','Begleiter-Arten',petTypes,PETS.length],
+    ['🗿','Wächter-Arten besiegt (Etage 200)',Math.min(8,Math.floor((S.maxFloor-1)/25)),8],
+    ['🌌','Transzendenzen (Ziel: 10)',Math.min(S.transcends,10),10],
+    ['⚔️','Herausforderungen',CHALS.reduce((a,c)=>a+chl(c.id),0),CHALS.length*CHAL_MAX],
+    ['💎','Edelstein-Sorten',S.gemSeen.length,GEMS.length*GEM_TIERS.length],
+  ];
+}
+function completionPct(){const p=completionParts();return 100*p.reduce((a,[,,v,m])=>a+v/m,0)/p.length}
+function renderStats(){
+  const parts=completionParts(),total=completionPct();
+  $('completion').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">Spiel durchgespielt</b>
+    <b style="font-size:22px;color:var(--gold)">${total.toFixed(1).replace('.',',')} %</b></div>
+    <div class="stambar" style="height:12px"><i style="width:${total}%;background:linear-gradient(90deg,#ffc940,#ff8a5c)"></i></div>
+    ${parts.map(([ic,name,v,m])=>`<div class="srow" style="border:0;padding:3px 0;display:grid;grid-template-columns:1fr 70px 46px;gap:8px;align-items:center">
+      <span>${ic} ${name}</span><div class="prog" style="margin:0"><i style="width:${100*v/m}%;background:var(--gold)"></i></div>
+      <b style="text-align:right;font-size:12px">${Math.round(100*v/m)} %</b></div>`).join('')}`;
+  const rows=[['Tiefste Etage',S.maxFloor],['Wiedergeburten',S.rebirths],['Blöcke abgebaut',fmt(S.blocks)],
+    ['Klicks',fmt(S.clicks)],['Münzen insgesamt',fmt(S.totalCoins)],['Essenz insgesamt',fmt(S.essTotal)],
+    ['Wächter besiegt',fmt(S.bossKills)],['Schatztruhen',fmt(S.chests)],['Relikte gefunden',fmt(S.relicCount)],
+    ['Erfolge',S.ach.length+' / '+ACHS.length],['Transzendenzen',S.transcends],['Sterne insgesamt',fmt(S.starsTotal)],
+    ['Goldhamster gefangen',fmt(S.moles)],['Aufträge erledigt',fmt(S.questsDone)],['Begleiter ausgebrütet',fmt(S.hatched)],
+    ['Tagesserie',S.daily.streak+' Tage'],['Etagen übersprungen',fmt(S.skipped)],['Tränke gebraut',fmt(S.brewed)],
+    ['Herausforderungen geschafft',CHALS.reduce((a,c)=>a+chl(c.id),0)+' / '+CHALS.length*CHAL_MAX],
+    ['Ø Münzen/s',fmt(S.cpsAvg)],['Erze entdeckt',S.seen+' / '+ORES.length],['Spielzeit',ftime(S.playTime)],['Dieser Lauf',ftime(S.runTime)],['Abgrund bezwungen',S.wins+'×']];
+  const recs=REC_FLOORS.map(m=>[`⏱️ Bestzeit bis Etage ${m.toLocaleString('de-DE')}`,S.rec[m]!=null?ftime(S.rec[m]):'–']);
+  $('statList').innerHTML=rows.concat(recs).map(r=>`<div class="srow"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+}
+
+/* ---------- Eingabe ---------- */
+const hold={on:false,i:null,t:0};
+grid.addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.cell');if(!c)return;
+  e.preventDefault();
+  hold.on=true;hold.i=+c.dataset.i;hold.t=-0.2;
+  playerHit(hold.i);
+});
+grid.addEventListener('pointerover',e=>{const c=e.target.closest('.cell');if(c)hold.i=+c.dataset.i});
+grid.addEventListener('pointerleave',()=>{hold.i=null});
+['pointerup','pointercancel','blur'].forEach(ev=>window.addEventListener(ev,()=>{hold.on=false}));
+grid.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('keydown',e=>{
+  if(e.target.tagName==='TEXTAREA')return;
+  if(e.key==='ArrowDown'){e.preventDefault();descend()}
+  const s=SKILLS.find(x=>x.key===e.key);if(s)useSkill(s.id);
+});
+$('autoSkill').onchange=e=>{S.autoskill=e.target.checked};
+$('autoDig').onchange=e=>{S.autodig=e.target.checked};
+
+$('descBtn').onclick=descend;
+$('autoDesc').onchange=e=>{S.auto=e.target.checked;if(S.auto&&G.stairsFound&&!G.pend)G.pend=setTimeout(descend,200)};
+$('autoBuy').onchange=e=>{S.autobuy=e.target.checked};
+document.querySelectorAll('.buymode button').forEach(b=>b.onclick=()=>{
+  S.buyMode=b.dataset.m==='max'?'max':+b.dataset.m;syncBuyMode();renderUI();
+});
+function syncBuyMode(){document.querySelectorAll('.buymode button').forEach(b=>b.classList.toggle('on',String(S.buyMode)===b.dataset.m))}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  document.querySelectorAll('aside > [id^=tab-]').forEach(p=>p.hidden=p.id!=='tab-'+t.dataset.tab);
+  for(const k in dirty)dirty[k]=true;
+  renderUI();
+});
+$('rebirthBtn').onclick=rebirth;
+$('bSave').onclick=()=>{save();toast('Gespeichert.')};
+$('bExport').onclick=()=>{
+  save();const ta=$('saveText');ta.hidden=false;
+  ta.value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));ta.select();
+  try{navigator.clipboard.writeText(ta.value);toast('Spielstand-Code kopiert.')}catch(e){}
+};
+$('bImport').onclick=()=>{
+  const ta=$('saveText');
+  if(ta.hidden||!ta.value.trim()){ta.hidden=false;ta.value='';ta.focus();toast('Code einfügen und erneut »Importieren« drücken.');return}
+  try{applySave(JSON.parse(decodeURIComponent(escape(atob(ta.value.trim())))));genFloor();save();toast('Spielstand geladen.')}
+  catch(e){toast('Ungültiger Code.')}
+};
+let noSave=false;
+$('bReset').onclick=()=>{
+  if(!confirm('Wirklich ALLES zurücksetzen? Das kann nicht rückgängig gemacht werden.'))return;
+  noSave=true;try{localStorage.removeItem(KEY)}catch(e){}
+  location.reload();
+};
+$('mOk').onclick=()=>{$('modal').hidden=true;const cb=modalCb;modalCb=null;if(cb)cb();renderUI()};
+$('transcendBtn').onclick=transcend;
+
+/* ---------- Speichern ---------- */
+function save(){if(noSave)return;S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function applySave(d){
+  const f=fresh();
+  S=Object.assign(f,d);
+  S.up=Object.assign(fresh().up,d.up||{});
+  S.eu=Object.assign(fresh().eu,d.eu||{});
+  S.su=Object.assign(fresh().su,d.su||{});
+  S.cu=Object.assign(fresh().cu,d.cu||{});
+  S.rec=Object.assign({},d.rec||{});
+  // Altstände reparieren: vor Version 2 konnte die Transzendenz das Spiel über alle Grenzen treiben
+  S.floor=Math.min(S.floor,MAX_FLOOR);S.runMax=Math.min(S.runMax,MAX_FLOOR);S.maxFloor=Math.min(S.maxFloor,MAX_FLOOR);
+  if(!(d.ver>=2)){
+    S.ver=2;
+    const cap=100*Math.max(1,S.transcends);
+    if(S.starsTotal>cap){S.starsTotal=cap;S.stars=Math.min(S.stars,cap)}
+    if(!isFinite(S.essTotal)||S.essTotal>1e12)S.essTotal=1e12;
+    if(!isFinite(S.essence)||S.essence>1e12)S.essence=1e12;
+    if(!isFinite(S.cpsPeak))S.cpsPeak=0;
+    if(!isFinite(S.cpsAvg))S.cpsAvg=0;
+  }
+  S.opt=Object.assign(fresh().opt,d.opt||{});
+  S.hatches=Array.isArray(d.hatches)?d.hatches.slice():(d.hatch?[d.hatch]:[]);
+  delete S.hatch;
+  S.chalDone=Object.assign({},d.chalDone||{});
+  S.gems=Object.assign({},d.gems||{});
+  S.potions=Object.assign({},d.potions||{});
+  S.gemSeen=Array.isArray(d.gemSeen)?d.gemSeen.slice():[];
+  S.sockets=Array.isArray(d.sockets)&&d.sockets.length===5?d.sockets.slice():[null,null,null,null,null];
+  if(S.chal&&!CHALS.some(c=>c.id===S.chal))S.chal=null;
+  S.daily=Object.assign(fresh().daily,d.daily||{});
+  S.relics=Object.assign({},d.relics||{});
+  S.ach=Array.isArray(d.ach)?d.ach.slice():[];
+  for(const k of ['stats','codex','inv','forge','frags','fos'])S[k]=Object.assign(fresh()[k],d[k]||{});
+  if(!Array.isArray(d.dig)||d.dig.length!==DIG_N)S.dig=null;
+  S.pets=Object.assign({},d.pets||{});
+  S.equip=Array.isArray(d.equip)?d.equip.filter(id=>PET[id]):[];
+  if(!Array.isArray(d.quests)||d.quests.length!==3)S.quests=null;
+  if(!d.shop||!Array.isArray(d.shop.offers))S.shop=null;
+  recalcCards();
+  $('autoDesc').checked=S.auto;$('autoBuy').checked=S.autobuy;$('autoSkill').checked=S.autoskill;$('autoDig').checked=S.autodig;syncBuyMode();
+  syncSettings();
+  dirty.rel=dirty.ach=true;
+}
+function syncSettings(){
+  document.querySelectorAll('[data-opt]').forEach(c=>{c.checked=!!S.opt[c.dataset.opt]});
+  $('autoReb').checked=S.autoReb;$('autoEss').checked=S.autoEss;$('autoRebSec').value=S.autoRebSec;
+}
+document.querySelectorAll('[data-opt]').forEach(c=>c.onchange=()=>{S.opt[c.dataset.opt]=c.checked;renderUI()});
+$('autoReb').onchange=e=>{S.autoReb=e.target.checked;lastProgT=Date.now()};
+$('autoEss').onchange=e=>{S.autoEss=e.target.checked};
+$('autoRebSec').onchange=e=>{S.autoRebSec=Math.max(5,Math.min(3600,+e.target.value||60));e.target.value=S.autoRebSec};
+function load(){
+  try{const raw=localStorage.getItem(KEY);if(raw){applySave(JSON.parse(raw));return true}}catch(e){}
+  return false;
+}
+window.addEventListener('beforeunload',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+
+// Offline gibt es Münzen, Erfahrung und Brutfortschritt anhand der Durchschnittswerte (max. 12 h)
+function grantOffline(sec,show){
+  const t=Math.min(sec,43200),eff=offlineEff();
+  const g=S.cpsAvg*t*eff,xp=S.xpAvg*t*eff,blocks=Math.floor(S.bpsAvg*t*eff);
+  if(g<=0&&xp<=0)return;
+  const lvl0=S.level,hatched0=S.hatched;
+  addCoins(g,false);addXp(xp,false);if(blocks>0)hatchProgress(blocks);
+  if(show&&$('modal').hidden)showModal('Willkommen zurück!',`Deine Bergleute haben <b>${ftime(t)}</b> lang weitergearbeitet (${pct(eff)} Effizienz):<br>
+    <b class="gold">+${fmt(g)} Münzen</b> · <b class="ok">+${fmt(xp)} EP</b>${S.level>lvl0?` (Heldenstufe ${lvl0} → ${S.level})`:''}${S.hatched>hatched0?`<br>🐣 ${S.hatched-hatched0} Begleiter sind geschlüpft`:''}`);
+}
+
+/* ---------- Spielschleife ---------- */
+const acc={miner:0,bomb:0,sec:0,auto:0,save:0,ui:0,rage:0};
+let lastT=performance.now();
+function tick(){
+  const now=performance.now();
+  let dt=(now-lastT)/1000;lastT=now;
+  if(dt>5){grantOffline(dt-5,dt>60);S.stam=Math.min(stamMax(),S.stam+(dt-5)*stamRegen());dt=5}
+  S.playTime+=dt;S.runTime+=dt;
+
+  acc.miner+=minerRate()*dt;
+  const h=Math.floor(acc.miner);
+  if(h>0){acc.miner-=h;minerHits(h)}
+
+  if(S.up.bomb>0){acc.bomb+=dt;if(acc.bomb>=bombInterval()){acc.bomb=0;bomb()}}
+
+  if(hold.on&&hold.i!=null){hold.t+=dt;while(hold.t>=0.1){hold.t-=0.1;playerHit(hold.i)}}
+
+  for(const s of SKILLS){const st=SK[s.id];if(st.t>0)st.t=Math.max(0,st.t-dt);else if(st.cd>0)st.cd=Math.max(0,st.cd-dt)}
+  if(skillOn('rage')){
+    acc.rage+=20*dt;
+    while(acc.rage>=1){acc.rage--;const a=aliveIdx();if(!a.length)break;strike(a[Math.random()*a.length|0],Math.random()<0.3)}
+  }
+  if(S.eu.autoskill&&S.autoskill)for(const s of SKILLS)if(SK[s.id].cd<=0&&SK[s.id].t<=0)useSkill(s.id);
+
+  if(G.boss&&G.blocks[0].alive){G.bossT-=dt;if(G.bossT<=0)bossFail()}
+  if(S.stam<stamMax())S.stam=Math.min(stamMax(),S.stam+stamRegen()*dt);
+  if(S.shop&&Date.now()>S.shop.t){genShop();toast('🧳 Der wandernde Händler hat neue Waren!')}
+
+  for(const k in BUFF)if(BUFF[k].t>0)BUFF[k].t=Math.max(0,BUFF[k].t-dt);
+  for(const k in S.potions)if(S.potions[k]>0)S.potions[k]=Math.max(0,S.potions[k]-dt);
+  // Auto-Graben: bis zu 4 Spatenstiche pro Sekunde, solange Ausdauer da ist
+  if(S.autodig){acc.dig=Math.min(0.25,(acc.dig||0)+dt);
+    while(acc.dig>=0.25&&S.stam>=1){acc.dig-=0.25;const k=S.dig.findIndex(c=>!c.o);if(k<0)break;digCell(k)}}
+  if(MOLE.el){if((MOLE.life-=dt)<=0)removeMole()}
+  else if((MOLE.next-=dt)<=0)spawnMole();
+
+  acc.sec+=dt;
+  if(acc.sec>=1){
+    const c=secCoins/acc.sec;
+    S.cpsAvg=S.cpsAvg*0.92+c*0.08;cpsShow=cpsShow*0.5+c*0.5;
+    if(isFinite(c))S.cpsPeak=Math.max(S.cpsPeak,c);
+    S.xpAvg=S.xpAvg*0.92+secXp/acc.sec*0.08;S.bpsAvg=S.bpsAvg*0.92+secBlocks/acc.sec*0.08;
+    secXp=0;secBlocks=0;
+    // Auto-Wiedergeburt, wenn eine Weile keine neue Etage erreicht wurde (nie während einer Prüfung)
+    if(S.autoReb&&!S.chal&&essenceGain()>0&&$('modal').hidden&&Date.now()-lastProgT>S.autoRebSec*1000){
+      rebirth(true);if(S.autoEss)buyAllEss();
+    }
+    if(S.autoEss)buyAllEss();
+    acc.sec=0;secCoins=0;
+    checkAchs();checkDaily();
+    if(S.su.autoquest)S.quests.forEach((q,i)=>{if(qProg(q)>=q.need)claimQuest(i)});
+  }
+  if(S.autobuy){acc.auto+=dt;if(acc.auto>=0.25){acc.auto=0;autoBuy()}}
+  if(S.eu.auto){acc.forge=(acc.forge||0)+dt;if(acc.forge>=1){acc.forge=0;FORGE.forEach(t=>doForge(t.id));FOS.forEach(f=>buyFos(f.id))}}
+  acc.save+=dt;if(acc.save>=10){acc.save=0;save()}
+  acc.ui+=dt;if(acc.ui>=0.12){acc.ui=0;renderUI()}
+}
+
+/* ---------- Start ---------- */
+const loaded=load();
+$('autoDesc').checked=S.auto;$('autoBuy').checked=S.autobuy;$('autoSkill').checked=S.autoskill;syncBuyMode();
+recalcCards();if(!S.dig)newDig();startHatch();
+$('autoDig').checked=S.autodig;syncSettings();
+if(!S.quests)S.quests=[genQuest(),genQuest(),genQuest()];
+if(!S.shop)genShop();
+$('sndBtn').onclick=()=>{S.sound=!S.sound;renderUI()};
+buildShop();buildSkills();genFloor();
+if(loaded){const away=(Date.now()-S.last)/1000;
+  S.stam=Math.min(stamMax(),S.stam+away*stamRegen());
+  if(away>30)grantOffline(away,true)}
+else toast('Willkommen! Schlage auf die Blöcke ein ⛏️');
+buildStarShop();
+renderUI();
+setInterval(tick,50);
+</script>
+</body>

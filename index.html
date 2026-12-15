@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spielesammlung</title>
+<meta name="description" content="Alle meine Browserspiele an einem Ort – direkt im Browser spielbar.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<style>
+:root{
+  --bg:#0b0b16; --panel:#15152a; --panel2:#1c1c38; --line:#2a2a4d;
+  --text:#ecebff; --muted:#9a98c4; --accent:#7c5cff; --accent2:#22d3ee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:radial-gradient(1200px 600px at 10% -10%,#2a1a5e55,transparent 60%),
+             radial-gradient(900px 500px at 100% 0%,#0e4a5a55,transparent 60%),var(--bg);
+  color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  min-height:100vh;line-height:1.45;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{padding:56px 0 28px;text-align:center}
+.logo{font-size:56px;display:inline-block;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-6deg)}}
+h1{font-size:clamp(34px,6vw,60px);font-weight:900;letter-spacing:-1px;margin-top:8px;
+   background:linear-gradient(90deg,#a78bfa,#22d3ee 50%,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:18px;margin-top:8px}
+.count{display:inline-block;margin-top:14px;padding:4px 12px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:14px}
+
+.bar{position:sticky;top:0;z-index:5;padding:14px 0;background:linear-gradient(var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
+.bar .wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.search{flex:1 1 240px;background:var(--panel);border:1px solid var(--line);color:var(--text);
+  border-radius:12px;padding:11px 14px;font-size:15px;outline:none}
+.search:focus{border-color:var(--accent)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:99px;
+  padding:8px 14px;font-size:14px;cursor:pointer;font:inherit;font-size:14px}
+.chip:hover{color:var(--text)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+section{margin:26px 0 10px}
+section h2{font-size:20px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+section h2 small{color:var(--muted);font-weight:500;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+
+.card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:18px;overflow:hidden;transition:transform .18s,border-color .18s,box-shadow .18s}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--c1);
+  box-shadow:0 14px 40px -12px var(--c1);outline:none}
+.thumb{height:118px;display:grid;place-items:center;font-size:58px;
+  background:linear-gradient(135deg,var(--c1),var(--c2));position:relative}
+.thumb::after{content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(45deg,#ffffff10 0 10px,transparent 10px 20px)}
+.thumb span{position:relative;z-index:1;filter:drop-shadow(0 4px 8px #0006);transition:transform .25s}
+.card:hover .thumb span{transform:scale(1.15) rotate(-5deg)}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.body h3{font-size:17px;font-weight:800}
+.body p{color:var(--muted);font-size:14px;flex:1}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 9px}
+.play{font-size:13px;font-weight:700;color:var(--c1)}
+.badge{position:absolute;top:10px;right:10px;z-index:2;background:#000a;color:#fff;font-size:11px;
+  font-weight:700;padding:3px 8px;border-radius:99px;letter-spacing:.5px}
+.empty{color:var(--muted);text-align:center;padding:40px 0;display:none}
+footer{color:var(--muted);text-align:center;font-size:13px;padding:40px 0 50px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="logo">🎮</div>
+  <h1>Spielesammlung</h1>
+  <p class="sub">Alle meine Browserspiele an einem Ort – einfach anklicken und losspielen.</p>
+  <span class="count" id="count"></span>
+</header>
+
+<div class="bar">
+  <div class="wrap">
+    <input class="search" id="q" type="search" placeholder="🔍 Spiel suchen …" autocomplete="off">
+    <div class="chips" id="chips"></div>
+  </div>
+</div>
+
+<main class="wrap" id="main"></main>
+<p class="empty" id="empty">Kein Spiel gefunden 🤷</p>
+
+<footer>Alle Spiele laufen direkt im Browser – Spielstände werden lokal gespeichert.</footer>
+
+<script>
+const KAT = {
+  aufbau:  {name:'Aufbau & Fabrik',   icon:'🏭'},
+  action:  {name:'Action & Parcours', icon:'🏃'},
+  denken:  {name:'Rätsel & Denken',   icon:'🧠'},
+  mix:     {name:'Kombinieren',       icon:'⚗️'},
+  test:    {name:'Experimente',       icon:'🧪'},
+};
+const SPIELE = [
+  {t:'HTL Labyrinth',       f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl.html', e:'🏫', k:'action', c:['#2563eb','#0ea5e9'], d:'Die HTL als begehbares 3D-Modell – finde deinen Weg durchs Schulgebäude.', b:'3D'},
+  {t:'Fabrik-Imperium',     f:'spiele/fabrik-imperium.html',     e:'🏭', k:'aufbau', c:['#f97316','#b45309'], d:'Rohstoffe fördern, Anlagen verketten und Waren durch dein Imperium fließen lassen.'},
+  {t:'Beltmatic',           f:'spiele/beltmatic.html',           e:'🔢', k:'aufbau', c:['#0ea5e9','#6366f1'], d:'Baue eine Fabrik aus Förderbändern und Rechenmaschinen und fördere Zahlen.'},
+  {t:'Kristall-Tiefen',     f:'spiele/kristall-tiefen.html',     e:'💎', k:'aufbau', c:['#8b5cf6','#06b6d4'], d:'Grabe immer tiefer, kaufe Maschinen und sammle Sternenstaub.'},
+  {t:'Abgrund-Schürfer',    f:'spiele/abgrund-schuerfer.html',   e:'⛏️', k:'aufbau', c:['#78716c','#f59e0b'], d:'Schürfe dich Etage für Etage in den Abgrund – mit Pets und Ausrüstung.'},
+  {t:'Minecraft 2D',        f:'spiele/minecraft-2d.html',        e:'🟫', k:'aufbau', c:['#16a34a','#854d0e'], d:'Block-Sandbox in 2D mit Crafting, Ofen, Inventar und Handel.'},
+  {t:'Dachläufer Parkour',  f:'spiele/dachlaeufer-parkour.html', e:'🏙️', k:'action', c:['#475569','#f43f5e'], d:'Klettere am Gerüst-Turm von den Dächern bis ins All – unten steigt der Smog!'},
+  {t:'NUR HOCH',            f:'spiele/nur-hoch.html',            e:'🧗', k:'action', c:['#0891b2','#a3e635'], d:'3D-Parcours: Spring und kletter immer weiter nach oben bis zum Gipfel.', b:'3D'},
+  {t:'Super Klempner Bros', f:'spiele/klempner-bros.html',       e:'🍄', k:'action', c:['#dc2626','#2563eb'], d:'Klassisches 2D-Jump-’n’-Run: laufen, springen, ins Ziel kommen.'},
+  {t:'Makro rollt',         f:'spiele/makro-rollt.html',         e:'🟠', k:'action', c:['#ea580c','#db2777'], d:'Makro, der kugelrunde Slowake, rollt durch die Stadt und sucht seine große Liebe.'},
+  {t:'Neon Sammler',        f:'spiele/neon-sammler.html',        e:'✨', k:'action', c:['#d946ef','#22d3ee'], d:'Sammle Kristalle, baue Kombos auf, wähle Upgrades und überlebe so lange wie möglich.'},
+  {t:'Sternenfänger',       f:'spiele/sternenfaenger.html',      e:'⭐', k:'action', c:['#1e3a8a','#facc15'], d:'Steuere dein Raumschiff und fange so viele Sterne wie möglich.'},
+  {t:'CalcFight',           f:'spiele/calcfight.html',           e:'⚡', k:'denken', c:['#ef4444','#f59e0b'], d:'Taschenrechner · Kampf · Ruhm: kombiniere Attacken und Schilde, sammle Münzen und klettere im Leaderboard.'},
+  {t:'Kisten-Logik',        f:'spiele/kisten-logik/',            e:'📦', k:'denken', c:['#ca8a04','#65a30d'], d:'Schiebe jede Kiste auf das Feld ihrer Farbe – 12 Level und ein tägliches Rätsel.'},
+  {t:'3D Labyrinth',        f:'spiele/labyrinth-3d.html',        e:'🧭', k:'denken', c:['#047857','#22c55e'], d:'Finde im 3D-Irrgarten den grün leuchtenden Ausgang.', b:'3D'},
+  {t:'KI-Flugschule',       f:'spiele/ki-flugschule.html',       e:'🤖', k:'denken', c:['#4f46e5','#14b8a6'], d:'Ein neuronales Netz lernt durch Evolution, durch die Tore zu fliegen.'},
+  {t:'Ursuppe',             f:'spiele/ursuppe.html',             e:'🧬', k:'mix',    c:['#059669','#0284c7'], d:'Aus vier Elementen wird alles – kombiniere und entdecke neue Dinge.'},
+  {t:'Merge Village',       f:'spiele/merge-village.html',       e:'🏡', k:'mix',    c:['#f472b6','#fb923c'], d:'Verschmelze Gegenstände und lass dein Dorf wachsen.'},
+  {t:'My Little Alchemy',   f:'spiele/my-little-alchemy.html',   e:'⚗️', k:'mix',    c:['#7c3aed','#ec4899'], d:'Mische Elemente zusammen und entdecke neue Kombinationen.'},
+  {t:'Merge Test',          f:'spiele/merge-test.html',          e:'🔀', k:'test',   c:['#334155','#7c3aed'], d:'Prototyp eines Merge-Spiels mit Shop und Auto-Merge.'},
+  {t:'Dragable',            f:'spiele/dragable.html',            e:'🌈', k:'test',   c:['#4400ff','#ff00bb'], d:'Bunte Drag-&-Drop-Spielerei mit Regenbogen-Animationen.'},
+  {t:'Nix',                 f:'spiele/nix.html',                 e:'🌀', k:'test',   c:['#00b3ff','#00ff6e'], d:'Kleines Farb- und Animations-Experiment.'},
+];
+
+const main = document.getElementById('main'), q = document.getElementById('q'),
+      chips = document.getElementById('chips'), empty = document.getElementById('empty');
+let aktiv = 'alle';
+document.getElementById('count').textContent = SPIELE.length + ' Spiele';
+
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function chip(id, label){
+  const b = document.createElement('button');
+  b.className = 'chip' + (id === aktiv ? ' on' : '');
+  b.textContent = label;
+  b.onclick = () => { aktiv = id; [...chips.children].forEach(x => x.classList.toggle('on', x === b)); render(); };
+  chips.appendChild(b);
+}
+chip('alle', 'Alle');
+for (const [id, k] of Object.entries(KAT)) chip(id, k.icon + ' ' + k.name);
+
+function render(){
+  const s = q.value.trim().toLowerCase();
+  main.innerHTML = '';
+  let n = 0;
+  for (const [id, k] of Object.entries(KAT)){
+    if (aktiv !== 'alle' && aktiv !== id) continue;
+    const liste = SPIELE.filter(g => g.k === id && (!s || (g.t + ' ' + g.d).toLowerCase().includes(s)));
+    if (!liste.length) continue;
+    n += liste.length;
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h2>${k.icon} ${k.name} <small>${liste.length}</small></h2><div class="grid">` +
+      liste.map(g => `
+        <a class="card" href="${esc(g.f)}" style="--c1:${g.c[0]};--c2:${g.c[1]}">
+          ${g.b ? `<span class="badge">${g.b}</span>` : ''}
+          <div class="thumb"><span>${g.e}</span></div>
+          <div class="body">
+            <h3>${esc(g.t)}</h3>
+            <p>${esc(g.d)}</p>
+            <div class="meta"><span class="tag">${k.name}</span><span class="play">Spielen ▶</span></div>
+          </div>
+        </a>`).join('') + '</div>';
+    main.appendChild(sec);
+  }
+  empty.style.display = n ? 'none' : 'block';
+}
+q.addEventListener('input', render);
+render();
+</script>
+</body>
+</html>

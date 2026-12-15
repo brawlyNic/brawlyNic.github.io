@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Labyrinth</title>
+<style>
+  :root { --gold:#ffc46b; --panel:rgba(14,12,18,.88); --text:#f1e9dc; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#05060a; color:var(--text);
+    font-family:system-ui,"Segoe UI",Roboto,sans-serif; user-select:none; }
+  canvas#game { display:block; }
+  #vignette { position:fixed; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75) 100%); }
+  #hud { position:fixed; top:14px; left:16px; display:flex; gap:10px; flex-wrap:wrap; pointer-events:none; }
+  .chip { background:rgba(0,0,0,.5); border:1px solid rgba(255,196,107,.25); padding:6px 12px;
+    border-radius:20px; font-size:14px; letter-spacing:.3px; }
+  .chip b { color:var(--gold); font-weight:600; }
+  #map { position:fixed; top:14px; right:16px; border-radius:10px; border:1px solid rgba(255,196,107,.3);
+    pointer-events:none; }
+  #cross { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px;
+    border-radius:50%; background:rgba(255,255,255,.55); pointer-events:none; }
+  #overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.55); backdrop-filter:blur(3px); padding:16px; }
+  #overlay.hidden { display:none; }
+  .panel { background:var(--panel); border:1px solid rgba(255,196,107,.35); border-radius:16px;
+    padding:28px 32px; max-width:460px; width:100%; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+  .panel h1 { margin:0 0 6px; font-size:34px; color:var(--gold); letter-spacing:1px; }
+  .panel p { margin:8px 0 18px; line-height:1.5; opacity:.9; }
+  .panel button { background:linear-gradient(#ffcf85,#e9a443); color:#2a1a05; border:0; border-radius:10px;
+    padding:12px 28px; font-size:17px; font-weight:700; cursor:pointer; }
+  .panel button:hover { filter:brightness(1.08); }
+  .help { margin-top:20px; font-size:13px; opacity:.7; line-height:1.8; }
+  kbd { background:#2a2630; border:1px solid #4a4452; border-bottom-width:2px; border-radius:4px;
+    padding:1px 6px; font-size:12px; font-family:inherit; }
+  #toast { position:fixed; left:50%; bottom:40px; transform:translateX(-50%); background:rgba(0,0,0,.6);
+    padding:8px 18px; border-radius:20px; font-size:15px; opacity:0; transition:opacity .3s; pointer-events:none; }
+  #toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<div id="vignette"></div>
+<div id="hud">
+  <div class="chip">Level <b id="lvl">1</b></div>
+  <div class="chip">Zeit <b id="time">0:00</b></div>
+  <div class="chip">Kristalle <b id="gems">0/0</b></div>
+</div>
+<canvas id="map"></canvas>
+<div id="cross"></div>
+<div id="toast"></div>
+<div id="overlay">
+  <div class="panel">
+    <h1 id="title">3D Labyrinth</h1>
+    <p id="msg">Finde den grün leuchtenden Ausgang.<br>Sammle unterwegs die blauen Kristalle!</p>
+    <button id="btn">Spiel starten</button>
+    <div class="help">
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Pfeiltasten – bewegen<br>
+      Maus – umsehen (ins Bild klicken) · <kbd>Q</kbd><kbd>E</kbd> – drehen<br>
+      <kbd>Shift</kbd> – rennen · <kbd>M</kbd> – Karte · <kbd>P</kbd> – Pause
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  const C = 2;        // Zellgröße
+  const H = 2.8;      // Wandhöhe
+  const R = 0.28;     // Spielerradius
+  const EYE = 1.35;   // Augenhöhe
+
+  // ---------- Renderer / Szene ----------
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.domElement.id = 'game';
+  document.body.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x05060a);
+  scene.fog = new THREE.Fog(0x05060a, 2, 16);
+
+  const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 100);
+  camera.rotation.order = 'YXZ';
+
+  scene.add(new THREE.AmbientLight(0x404a66, 0.45));
+  scene.add(new THREE.HemisphereLight(0x8090b0, 0x201810, 0.25));
+  const torch = new THREE.PointLight(0xffb066, 1.6, 13, 1.6);
+  scene.add(torch);
+
+  // ---------- Prozedurale Texturen ----------
+  function makeTex(draw, size = 256) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    draw(c.getContext('2d'), size);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+  function noise(g, s, a) {
+    const img = g.getImageData(0, 0, s, s), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (Math.random() - .5) * a;
+      d[i] += n; d[i + 1] += n; d[i + 2] += n;
+    }
+    g.putImageData(img, 0, 0);
+  }
+  const brickTex = makeTex((g, s) => {
+    g.fillStyle = '#1d1714'; g.fillRect(0, 0, s, s);
+    const rows = 8, bh = s / rows, bw = s / 4;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * bw / 2;
+      for (let c = -1; c < 5; c++) {
+        g.fillStyle = `hsl(${14 + Math.random() * 14},${28 + Math.random() * 18}%,${24 + Math.random() * 14}%)`;
+        g.fillRect(c * bw + off + 3, r * bh + 3, bw - 6, bh - 6);
+      }
+    }
+    noise(g, s, 28);
+  });
+  const floorTex = makeTex((g, s) => {
+    g.fillStyle = '#121216'; g.fillRect(0, 0, s, s);
+    const n = 2, t = s / n;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const l = 20 + Math.random() * 10;
+      g.fillStyle = `hsl(230,6%,${l}%)`;
+      g.fillRect(x * t + 4, y * t + 4, t - 8, t - 8);
+    }
+    noise(g, s, 34);
+  });
+  const ceilTex = makeTex((g, s) => {
+    g.fillStyle = '#17120e'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = `hsl(25,25%,${9 + Math.random() * 6}%)`;
+      g.fillRect(0, i * s / 6 + 2, s, s / 6 - 4);
+    }
+    noise(g, s, 20);
+  });
+
+  const wallMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: .92, metalness: 0 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: .85, metalness: .05 });
+  const ceilMat = new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 1 });
+  const gemGeo = new THREE.OctahedronGeometry(0.2);
+  const gemMat = new THREE.MeshStandardMaterial({ color: 0x55ddff, emissive: 0x1a90c0, emissiveIntensity: 1.3, roughness: .15, metalness: .3 });
+
+  // ---------- Labyrinth-Generator (Recursive Backtracker) ----------
+  function genMaze(n) {
+    const w = 2 * n + 1;
+    const g = Array.from({ length: w }, () => new Array(w).fill(1));
+    const vis = new Uint8Array(n * n);
+    const stack = [[0, 0]];
+    vis[0] = 1; g[1][1] = 0;
+    while (stack.length) {
+      const [cx, cy] = stack[stack.length - 1];
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+        .map(([dx, dy]) => [cx + dx, cy + dy, dx, dy])
+        .filter(([x, y]) => x >= 0 && y >= 0 && x < n && y < n && !vis[y * n + x]);
+      if (!nb.length) { stack.pop(); continue; }
+      const [nx, ny, dx, dy] = nb[Math.random() * nb.length | 0];
+      g[2 * cy + 1 + dy][2 * cx + 1 + dx] = 0;
+      g[2 * ny + 1][2 * nx + 1] = 0;
+      vis[ny * n + nx] = 1;
+      stack.push([nx, ny]);
+    }
+    // ein paar Schleifen einbauen, damit es nicht nur einen Weg gibt
+    for (let i = 0; i < n; i++) {
+      const x = 1 + (Math.random() * (w - 2) | 0), z = 1 + (Math.random() * (w - 2) | 0);
+      if (g[z][x] !== 1) continue;
+      if ((x % 2 === 0 && z % 2 === 1 && !g[z][x - 1] && !g[z][x + 1]) ||
+          (x % 2 === 1 && z % 2 === 0 && !g[z - 1][x] && !g[z + 1][x])) g[z][x] = 0;
+    }
+    return g;
+  }
+
+  // ---------- Spielzustand ----------
+  let level = 1, grid, W, group, seen;
+  let gems = [], gemTotal = 0, gemGot = 0;
+  let exitObj, exitLight, exitX, exitZ;
+  let px = 0, pz = 0, yaw = 0, pitch = 0, bob = 0, bobAmp = 0;
+  let state = 'menu', elapsed = 0, showMap = true, locked = false;
+
+  function build() {
+    if (group) {
+      scene.remove(group);
+      group.traverse(o => { if (o.geometry && o.geometry !== gemGeo) o.geometry.dispose(); });
+    }
+    group = new THREE.Group();
+    scene.add(group);
+
+    const n = Math.min(4 + level * 2, 22);
+    grid = genMaze(n);
+    W = grid.length;
+    seen = new Uint8Array(W * W);
+
+    // Wände (instanziert)
+    let cnt = 0;
+    for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) if (grid[z][x]) cnt++;
+    const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(C, H, C), wallMat, cnt);
+    const m = new THREE.Matrix4();
+    let k = 0;
+    for (let z = 0; z < W; z++) for (let x = 0; x < W; x++)
+      if (grid[z][x]) { m.makeTranslation((x + .5) * C, H / 2, (z + .5) * C); walls.setMatrixAt(k++, m); }
+    group.add(walls);
+
+    // Boden & Decke
+    const size = W * C;
+    floorTex.repeat.set(W, W); ceilTex.repeat.set(W, W);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(size, size), floorMat);
+    floor.rotation.x = -Math.PI / 2; floor.position.set(size / 2, 0, size / 2);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(size, size), ceilMat);
+    ceil.rotation.x = Math.PI / 2; ceil.position.set(size / 2, H, size / 2);
+    group.add(floor, ceil);
+
+    // Start
+    px = 1.5 * C; pz = 1.5 * C; pitch = 0;
+    yaw = grid[1][2] === 0 ? -Math.PI / 2 : Math.PI;
+
+    // Ausgang: am weitesten entfernte Zelle (BFS)
+    const dist = bfs(1, 1);
+    let best = [W - 2, W - 2], bd = -1;
+    for (let z = 1; z < W; z += 2) for (let x = 1; x < W; x += 2)
+      if (dist[z * W + x] > bd) { bd = dist[z * W + x]; best = [x, z]; }
+    exitX = (best[0] + .5) * C; exitZ = (best[1] + .5) * C;
+    exitObj = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35, 0),
+      new THREE.MeshStandardMaterial({ color: 0x66ff99, emissive: 0x22ff66, emissiveIntensity: 1.6, roughness: .2 }));
+    core.position.y = 1.3;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.05, 12, 48),
+      new THREE.MeshBasicMaterial({ color: 0x66ffaa }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.03;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, H, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x44ff88, transparent: true, opacity: .12, side: THREE.DoubleSide, depthWrite: false }));
+    beam.position.y = H / 2;
+    exitObj.add(core, ring, beam);
+    exitObj.userData.core = core;
+    exitObj.position.set(exitX, 0, exitZ);
+    exitLight = new THREE.PointLight(0x44ff88, 1.4, 9, 1.5);
+    exitLight.position.set(exitX, 1.4, exitZ);
+    group.add(exitObj, exitLight);
+
+    // Kristalle in Sackgassen
+    gems = []; gemGot = 0;
+    const deadEnds = [];
+    for (let z = 1; z < W; z += 2) for (let x = 1; x < W; x += 2) {
+      if ((x === 1 && z === 1) || (x === best[0] && z === best[1])) continue;
+      const open = (!grid[z][x - 1]) + (!grid[z][x + 1]) + (!grid[z - 1][x]) + (!grid[z + 1][x]);
+      if (open === 1) deadEnds.push([x, z]);
+    }
+    deadEnds.sort(() => Math.random() - .5);
+    gemTotal = Math.min(deadEnds.length, 2 + level);
+    for (let i = 0; i < gemTotal; i++) {
+      const [x, z] = deadEnds[i];
+      const g = new THREE.Mesh(gemGeo, gemMat);
+      g.position.set((x + .5) * C, 1, (z + .5) * C);
+      g.userData = { cx: x, cz: z, phase: Math.random() * 6 };
+      group.add(g); gems.push(g);
+    }
+
+    elapsed = 0;
+    sizeMap();
+    document.getElementById('lvl').textContent = level;
+  }
+
+  function bfs(sx, sz) {
+    const d = new Int32Array(W * W).fill(-1);
+    const q = [[sx, sz]]; d[sz * W + sx] = 0;
+    for (let i = 0; i < q.length; i++) {
+      const [x, z] = q[i];
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, nz = z + dz;
+        if (!grid[nz][nx] && d[nz * W + nx] < 0) { d[nz * W + nx] = d[z * W + x] + 1; q.push([nx, nz]); }
+      }
+    }
+    return d;
+  }
+
+  function wallAt(x, z) {
+    const gx = Math.floor(x / C), gz = Math.floor(z / C);
+    return gx < 0 || gz < 0 || gx >= W || gz >= W || grid[gz][gx] === 1;
+  }
+  function collides(x, z) {
+    return wallAt(x - R, z - R) || wallAt(x + R, z - R) || wallAt(x - R, z + R) || wallAt(x + R, z + R);
+  }
+
+  // Sichtbare Bereiche für die Karte aufdecken
+  function reveal() {
+    const cx = Math.floor(px / C), cz = Math.floor(pz / C);
+    const mark = (x, z) => {
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, zz = z + dz;
+        if (xx >= 0 && zz >= 0 && xx < W && zz < W) seen[zz * W + xx] = 1;
+      }
+    };
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      let x = cx, z = cz;
+      for (let s = 0; s < 10; s++) {
+        mark(x, z);
+        x += dx; z += dz;
+        if (grid[z][x]) break;
+      }
+    }
+  }
+
+  // ---------- Sound ----------
+  let actx;
+  function tones(freqs, dur = .14, type = 'sine', vol = .18) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      freqs.forEach((f, i) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.value = f;
+        const t = actx.currentTime + i * dur * .75;
+        g.gain.setValueAtTime(.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + .02);
+        g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        o.connect(g).connect(actx.destination);
+        o.start(t); o.stop(t + dur + .05);
+      });
+    } catch (e) {}
+  }
+
+  // ---------- UI ----------
+  const overlay = document.getElementById('overlay');
+  const btn = document.getElementById('btn');
+  const titleEl = document.getElementById('title');
+  const msgEl = document.getElementById('msg');
+  const toastEl = document.getElementById('toast');
+  let toastTimer;
+  function toast(t) {
+    toastEl.textContent = t; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+  }
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  function showOverlay(title, msg, label) {
+    titleEl.textContent = title; msgEl.innerHTML = msg; btn.textContent = label;
+    overlay.classList.remove('hidden');
+  }
+  function lock() {
+    try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+  function play() {
+    state = 'play';
+    overlay.classList.add('hidden');
+    lock();
+  }
+  function pause() {
+    if (state !== 'play') return;
+    state = 'pause';
+    showOverlay('Pause', `Level ${level} · ${fmt(elapsed)}`, 'Weiterspielen');
+  }
+  function win() {
+    state = 'won';
+    if (document.pointerLockElement) document.exitPointerLock();
+    tones([523, 659, 784, 1047], .22, 'triangle', .2);
+    let bestTxt = '';
+    try {
+      const key = 'lab3d-best-' + level, prev = parseFloat(localStorage.getItem(key));
+      if (!prev || elapsed < prev) { localStorage.setItem(key, elapsed); bestTxt = '<br>🏆 Neue Bestzeit!'; }
+      else bestTxt = `<br>Bestzeit: ${fmt(prev)}`;
+    } catch (e) {}
+    showOverlay('Geschafft!',
+      `Level ${level} in <b>${fmt(elapsed)}</b><br>Kristalle: ${gemGot}/${gemTotal}${bestTxt}`,
+      'Nächstes Level');
+  }
+
+  btn.addEventListener('click', () => {
+    if (state === 'won') { level++; build(); }
+    play();
+  });
+
+  renderer.domElement.addEventListener('click', () => { if (state === 'play' && !document.pointerLockElement) lock(); });
+  document.addEventListener('pointerlockchange', () => {
+    const now = document.pointerLockElement === renderer.domElement;
+    if (locked && !now) pause();
+    locked = now;
+  });
+  document.addEventListener('mousemove', e => {
+    if (!locked || state !== 'play') return;
+    yaw -= e.movementX * .0022;
+    pitch = Math.max(-1.2, Math.min(1.2, pitch - e.movementY * .0022));
+  });
+
+  const keys = {};
+  addEventListener('keydown', e => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    keys[e.code] = true;
+    if (e.code === 'KeyM') showMap = !showMap;
+    if (e.code === 'KeyP') { if (state === 'play') pause(); else if (state === 'pause') play(); }
+    if (e.code === 'Enter' && state !== 'play') btn.click();
+  });
+  addEventListener('keyup', e => { keys[e.code] = false; });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+  // ---------- Minikarte ----------
+  const mapEl = document.getElementById('map');
+  const mctx = mapEl.getContext('2d');
+  let mapSize = 200;
+  function sizeMap() {
+    mapSize = Math.round(Math.min(220, innerWidth * .32));
+    const dpr = Math.min(devicePixelRatio, 2);
+    mapEl.width = mapSize * dpr; mapEl.height = mapSize * dpr;
+    mapEl.style.width = mapEl.style.height = mapSize + 'px';
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function drawMap() {
+    mapEl.style.display = showMap ? 'block' : 'none';
+    if (!showMap) return;
+    const s = mapSize / W;
+    mctx.clearRect(0, 0, mapSize, mapSize);
+    mctx.fillStyle = 'rgba(5,5,10,.7)';
+    mctx.fillRect(0, 0, mapSize, mapSize);
+    for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
+      if (!seen[z * W + x]) continue;
+      mctx.fillStyle = grid[z][x] ? '#7a5a44' : '#2c2c38';
+      mctx.fillRect(x * s, z * s, s + .5, s + .5);
+    }
+    const ex = Math.floor(exitX / C), ez = Math.floor(exitZ / C);
+    if (seen[ez * W + ex]) {
+      mctx.fillStyle = '#55ff88';
+      mctx.beginPath(); mctx.arc((ex + .5) * s, (ez + .5) * s, s * .45, 0, 7); mctx.fill();
+    }
+    mctx.fillStyle = '#55ddff';
+    for (const g of gems) {
+      const { cx, cz } = g.userData;
+      if (seen[cz * W + cx]) { mctx.beginPath(); mctx.arc((cx + .5) * s, (cz + .5) * s, s * .3, 0, 7); mctx.fill(); }
+    }
+    // Spieler
+    const mx = px / C * s, my = pz / C * s;
+    const fx = -Math.sin(yaw), fy = -Math.cos(yaw);
+    const sz = Math.max(4, s * .7);
+    mctx.fillStyle = '#ffc46b';
+    mctx.beginPath();
+    mctx.moveTo(mx + fx * sz, my + fy * sz);
+    mctx.lineTo(mx - fx * sz * .6 + fy * sz * .6, my - fy * sz * .6 - fx * sz * .6);
+    mctx.lineTo(mx - fx * sz * .6 - fy * sz * .6, my - fy * sz * .6 + fx * sz * .6);
+    mctx.closePath(); mctx.fill();
+  }
+
+  // ---------- Spielschleife ----------
+  const hudTime = document.getElementById('time');
+  const hudGems = document.getElementById('gems');
+  const clock = new THREE.Clock();
+
+  function update(dt, t) {
+    if (state === 'play') {
+      elapsed += dt;
+      const turn = ((keys.ArrowLeft || keys.KeyQ) ? 1 : 0) - ((keys.ArrowRight || keys.KeyE) ? 1 : 0);
+      yaw += turn * 2.4 * dt;
+      let f = ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0);
+      let s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+      const len = Math.hypot(f, s);
+      const sprint = keys.ShiftLeft || keys.ShiftRight;
+      if (len > 0) {
+        f /= len; s /= len;
+        const sp = (sprint ? 5.4 : 3.3) * dt;
+        const sn = Math.sin(yaw), cs = Math.cos(yaw);
+        const dx = (-sn * f + cs * s) * sp, dz = (-cs * f - sn * s) * sp;
+        if (!collides(px + dx, pz)) px += dx;
+        if (!collides(px, pz + dz)) pz += dz;
+        bob += dt * (sprint ? 13 : 9);
+      }
+      bobAmp += ((len > 0 ? 1 : 0) - bobAmp) * Math.min(1, dt * 8);
+
+      // Kristalle einsammeln
+      for (let i = gems.length - 1; i >= 0; i--) {
+        const g = gems[i];
+        if (Math.hypot(g.position.x - px, g.position.z - pz) < .7) {
+          group.remove(g); gems.splice(i, 1); gemGot++;
+          tones([880, 1320], .12, 'sine', .15);
+          toast(`💎 Kristall ${gemGot}/${gemTotal}`);
+        }
+      }
+      // Ausgang erreicht?
+      if (Math.hypot(exitX - px, exitZ - pz) < .8) win();
+    }
+
+    camera.position.set(px, EYE + Math.sin(bob) * .05 * bobAmp, pz);
+    camera.rotation.set(pitch, yaw, Math.sin(bob * .5) * .008 * bobAmp);
+    torch.position.set(px, EYE + .1, pz);
+    torch.intensity = 1.55 + Math.sin(t * 11) * .05 + Math.sin(t * 23.7) * .04 + (Math.random() - .5) * .04;
+
+    for (const g of gems) {
+      g.rotation.y = t * 1.5 + g.userData.phase;
+      g.position.y = 1 + Math.sin(t * 2 + g.userData.phase) * .12;
+    }
+    if (exitObj) {
+      exitObj.userData.core.rotation.y = t * 1.2;
+      exitObj.userData.core.rotation.x = t * .7;
+      exitObj.userData.core.position.y = 1.3 + Math.sin(t * 1.8) * .1;
+      exitLight.intensity = 1.3 + Math.sin(t * 3) * .25;
+    }
+
+    reveal();
+    hudTime.textContent = fmt(elapsed);
+    hudGems.textContent = `${gemGot}/${gemTotal}`;
+  }
+
+  function loop() {
+    const dt = Math.min(clock.getDelta(), .05);
+    update(dt, clock.elapsedTime);
+    renderer.render(scene, camera);
+    drawMap();
+    requestAnimationFrame(loop);
+  }
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    sizeMap();
+  });
+
+  build();
+  loop();
+})();
+</script>
+</body>
+</html>

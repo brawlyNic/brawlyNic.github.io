@@ -1,0 +1,434 @@
+<title>KI-Flugschule</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KI-Flugschule">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one-screen lab bench. Game screen left, instrument panel right (stacked below on portrait). Deliberately dark-only, like an oscilloscope. */
+:root {
+  --bg: #0d1117;
+  --panel: #151b24;
+  --line: #273140;
+  --fg: #e4e9f0;
+  --muted: #8794a6;
+  --accent: #ffb347;     /* the agents */
+  --best: #5ee0c1;       /* the current champion */
+  --neg: #f0607a;        /* negative weights */
+  --sky1: #12233a;
+  --sky2: #1c3552;
+  --pipe: #2f4a3c;
+  --pipe-edge: #4f7d63;
+  --f-display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--f-body); font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.app {
+  height: 100%; box-sizing: border-box;
+  padding-inline: 16px; padding-block: 14px;
+  display: grid; gap: 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: 1.6rem; margin: 0; letter-spacing: .02em; }
+h1 span { color: var(--accent); }
+.tag { color: var(--muted); font-size: .9rem; }
+.stage { min-height: 0; display: flex; align-items: center; justify-content: center; }
+#game {
+  display: block; height: 100%; max-height: 100%; max-width: 100%;
+  aspect-ratio: 3 / 4; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--sky1);
+}
+aside { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.box h2 { margin: 0; font-family: var(--f-display); font-weight: 500; font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.stat b { display: block; font-family: var(--f-mono); font-weight: 500; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.stat small { color: var(--muted); font-size: .78rem; }
+.stat.hl b { color: var(--best); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+button {
+  font: inherit; font-weight: 600; color: var(--fg); background: #1f2834;
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-height: 44px;
+  cursor: pointer; flex: 1 1 auto;
+}
+button:active { transform: translateY(1px); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--best); outline-offset: 2px; }
+button.on { background: var(--accent); color: #1a1206; border-color: var(--accent); }
+button.primary { background: var(--best); color: #07211b; border-color: var(--best); }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; flex: 1; font-family: var(--f-mono); }
+.seg button + button { border-left: 1px solid var(--line); }
+label.slider { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: .88rem; }
+label.slider output { font-family: var(--f-mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+label.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); height: 28px; }
+canvas.chart { width: 100%; height: 120px; display: block; }
+canvas.net { width: 100%; height: 170px; display: block; }
+.note { color: var(--muted); font-size: .82rem; line-height: 1.45; margin: 0; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--best); color: #07211b; font-weight: 600; padding: 8px 16px; border-radius: 999px; }
+@media (max-width: 820px), (orientation: portrait) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(280px, 55vh) auto; height: auto; min-height: 100%; }
+  aside { overflow: visible; }
+  #game { height: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
+</style>
+
+<div class="app">
+  <header>
+    <h1>KI-<span>Flugschule</span></h1>
+    <span class="tag">Ein neuronales Netz lernt durch Evolution, durch die Tore zu fliegen.</span>
+  </header>
+
+  <div class="stage"><canvas id="game" width="480" height="640" aria-label="Spielfeld"></canvas></div>
+
+  <aside>
+    <section class="box">
+      <h2>Training</h2>
+      <div class="stats">
+        <div class="stat"><b id="sGen">1</b><small>Generation</small></div>
+        <div class="stat"><b id="sAlive">0</b><small>noch im Flug</small></div>
+        <div class="stat"><b id="sScore">0</b><small>Tore jetzt</small></div>
+        <div class="stat hl"><b id="sBest">0</b><small>Rekord (Tore)</small></div>
+      </div>
+    </section>
+
+    <section class="box">
+      <h2>Steuerung</h2>
+      <div class="seg" role="group" aria-label="Geschwindigkeit">
+        <button data-speed="1" class="on">1×</button>
+        <button data-speed="5">5×</button>
+        <button data-speed="25">25×</button>
+        <button data-speed="100">100×</button>
+      </div>
+      <div class="row">
+        <button id="bPause">Pause</button>
+        <button id="bBest">Nur Champion</button>
+        <button id="bPlay">Selbst spielen</button>
+      </div>
+      <label class="slider" for="iMut">Mutationsrate <output id="oMut">10 %</output>
+        <input id="iMut" type="range" min="1" max="40" value="10">
+      </label>
+      <label class="slider" for="iPop">Population (ab nächster Generation) <output id="oPop">150</output>
+        <input id="iPop" type="range" min="20" max="400" step="10" value="150">
+      </label>
+      <div class="row">
+        <button id="bSave">Gehirn speichern</button>
+        <button id="bLoad">Laden</button>
+        <button id="bReset">Neu starten</button>
+      </div>
+    </section>
+
+    <section class="box">
+      <h2>Rekord pro Generation</h2>
+      <canvas id="chart" class="chart"></canvas>
+    </section>
+
+    <section class="box">
+      <h2>Gehirn des Champions</h2>
+      <canvas id="net" class="net"></canvas>
+      <p class="note">Links die 5 Sinne: Höhe, Fallgeschwindigkeit, Abstand zum Tor, Oberkante und Unterkante der Lücke. Rechts der Ausgang: über 0,5 heißt „flattern“. <span style="color:var(--best)">Türkis</span> = positives Gewicht, <span style="color:var(--neg)">Rot</span> = negatives.</p>
+    </section>
+  </aside>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+'use strict';
+// ---------- Welt ----------
+const W = 480, H = 640, BIRD_X = 110, R = 12;
+const GRAV = 0.45, FLAP = -7.6, MAXV = 11;
+const PIPE_W = 64, GAP = 150, SPACING = 230, SPEED = 3;
+const N_IN = 5, N_HID = 8;
+
+const $ = id => document.getElementById(id);
+const ctx = $('game').getContext('2d');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {};
+['--accent','--best','--neg','--sky1','--sky2','--pipe','--pipe-edge','--fg','--muted','--line'].forEach(k => C[k] = css(k));
+
+// Zufallszahlen mit Startwert, damit alle Vögel einer Generation dieselben Tore sehen
+function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+// ---------- Neuronales Netz ----------
+class Brain {
+  constructor(g) {
+    // Genom: w1 (N_HID*N_IN), b1 (N_HID), w2 (N_HID), b2 (1)
+    const len = N_HID * N_IN + N_HID + N_HID + 1;
+    this.g = g ? Float32Array.from(g) : Float32Array.from({ length: len }, () => gauss());
+    this.hid = new Float32Array(N_HID); this.out = 0; this.inp = new Float32Array(N_IN);
+  }
+  think(x) {
+    const g = this.g; let o = N_HID * N_IN + N_HID, k = 0;
+    this.inp.set(x);
+    let s2 = g[o + N_HID];
+    for (let h = 0; h < N_HID; h++) {
+      let s = g[N_HID * N_IN + h];
+      for (let i = 0; i < N_IN; i++) s += g[k++] * x[i];
+      this.hid[h] = Math.tanh(s);
+      s2 += g[o + h] * this.hid[h];
+    }
+    this.out = 1 / (1 + Math.exp(-s2));
+    return this.out > 0.5;
+  }
+  child(other, rate) {
+    const g = new Float32Array(this.g.length);
+    for (let i = 0; i < g.length; i++) {
+      g[i] = Math.random() < 0.5 ? this.g[i] : other.g[i];
+      if (Math.random() < rate) g[i] += gauss() * 0.5;
+    }
+    return new Brain(g);
+  }
+}
+
+// ---------- Zustand ----------
+let pop = [], pipes = [], gen = 1, frame = 0, score = 0, best = 0, history = [];
+let speed = 1, paused = false, onlyBest = false, human = null, mutRate = 0.10, popSize = 150, rand;
+
+function makeBird(brain, elite = false) { return { y: H / 2, vy: 0, alive: true, fit: 0, brain, elite }; }
+
+function newWorld() {
+  rand = rng((gen * 7919) >>> 0);
+  pipes = []; frame = 0; score = 0;
+  for (let x = W + 60; x < W + 60 + SPACING * 3; x += SPACING) addPipe(x);
+}
+function addPipe(x) { pipes.push({ x, top: 70 + rand() * (H - GAP - 140), passed: false }); }
+
+function start(saved) {
+  gen = saved?.gen ?? 1; best = saved?.best ?? 0; history = saved?.history ?? [];
+  pop = saved?.genomes ? saved.genomes.map((g, i) => makeBird(new Brain(g), i === 0))
+                       : Array.from({ length: popSize }, () => makeBird(new Brain()));
+  newWorld();
+}
+
+function nextPipe() { return pipes.find(p => p.x + PIPE_W > BIRD_X - R); }
+
+function senses(b, p) {
+  return [ b.y / H, b.vy / MAXV, (p.x - BIRD_X) / W, p.top / H, (p.top + GAP) / H ];
+}
+
+function hit(b) {
+  if (b.y - R < 0 || b.y + R > H) return true;
+  for (const p of pipes) {
+    if (BIRD_X + R > p.x && BIRD_X - R < p.x + PIPE_W && (b.y - R < p.top || b.y + R > p.top + GAP)) return true;
+  }
+  return false;
+}
+
+function step() {
+  frame++;
+  const p = nextPipe();
+  const birds = human ? [human] : pop;
+  for (const b of birds) {
+    if (!b.alive) continue;
+    if (b.brain && b.brain.think(senses(b, p))) b.vy = FLAP;
+    if (b.flap) { b.vy = FLAP; b.flap = false; }
+    b.vy = Math.min(b.vy + GRAV, MAXV); b.y += b.vy;
+    b.fit++;
+    if (hit(b)) b.alive = false;
+  }
+  for (const q of pipes) {
+    q.x -= SPEED;
+    if (!q.passed && q.x + PIPE_W < BIRD_X - R) { q.passed = true; score++; }
+  }
+  if (pipes[0].x + PIPE_W < 0) pipes.shift();
+  if (pipes[pipes.length - 1].x < W + 60) addPipe(pipes[pipes.length - 1].x + SPACING);
+
+  if (!human && score > best) best = score;
+  if (birds.every(b => !b.alive)) human ? endHuman() : evolve();
+}
+
+function evolve() {
+  history.push(score);
+  if (history.length > 200) history.shift();
+  pop.sort((a, b) => b.fit - a.fit);
+  // Fitness quadrieren: gute Flieger bekommen überproportional viele Kinder
+  const parents = pop.slice(0, Math.max(4, Math.floor(pop.length * 0.3)));
+  const total = parents.reduce((s, b) => s + b.fit * b.fit, 0);
+  const pick = () => { let r = Math.random() * total; for (const b of parents) { r -= b.fit * b.fit; if (r <= 0) return b.brain; } return parents[0].brain; };
+  const next = [];
+  const elites = Math.min(3, parents.length);
+  for (let i = 0; i < elites; i++) next.push(makeBird(new Brain(parents[i].brain.g), i === 0));
+  while (next.length < popSize) next.push(makeBird(pick().child(pick(), mutRate)));
+  pop = next; gen++;
+  newWorld();
+  drawChart();
+}
+
+function champion() { return pop.find(b => b.alive && b.elite) || pop.find(b => b.alive) || pop[0]; }
+
+// ---------- Selbst spielen ----------
+function startHuman() { human = makeBird(null); newWorld(); $('bPlay').classList.add('on'); $('bPlay').textContent = 'Zurück zur KI'; }
+function endHuman() {
+  toast(`Du hast ${score} Tore geschafft. Die KI hält ${best}.`);
+  human = null; $('bPlay').classList.remove('on'); $('bPlay').textContent = 'Selbst spielen';
+  pop.forEach(b => { b.y = H / 2; b.vy = 0; b.alive = true; b.fit = 0; }); newWorld();
+}
+const flap = e => { if (human) { e.preventDefault(); if (human.alive) human.flap = true; } };
+$('game').addEventListener('pointerdown', flap);
+addEventListener('keydown', e => { if (e.code === 'Space') flap(e); });
+
+// ---------- Zeichnen ----------
+function drawGame() {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, C['--sky1']); sky.addColorStop(1, C['--sky2']);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  // Sensorlinien des Champions
+  const p = nextPipe(), ch = human || champion();
+  if (ch && ch.alive && p) {
+    ctx.strokeStyle = C['--best']; ctx.globalAlpha = .35; ctx.setLineDash([4, 5]);
+    ctx.beginPath(); ctx.moveTo(BIRD_X, ch.y); ctx.lineTo(p.x, p.top);
+    ctx.moveTo(BIRD_X, ch.y); ctx.lineTo(p.x, p.top + GAP); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
+
+  for (const q of pipes) {
+    ctx.fillStyle = C['--pipe']; ctx.strokeStyle = C['--pipe-edge']; ctx.lineWidth = 2;
+    ctx.fillRect(q.x, 0, PIPE_W, q.top); ctx.strokeRect(q.x, -2, PIPE_W, q.top + 2);
+    ctx.fillRect(q.x, q.top + GAP, PIPE_W, H); ctx.strokeRect(q.x, q.top + GAP, PIPE_W, H);
+  }
+
+  const drawBird = (b, color, alpha) => {
+    ctx.globalAlpha = alpha; ctx.fillStyle = color;
+    ctx.save(); ctx.translate(BIRD_X, b.y); ctx.rotate(Math.max(-.5, Math.min(1, b.vy / 10)));
+    ctx.beginPath(); ctx.ellipse(0, 0, R + 2, R, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0d1117'; ctx.beginPath(); ctx.arc(6, -4, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore(); ctx.globalAlpha = 1;
+  };
+  if (human) { if (human.alive) drawBird(human, C['--accent'], 1); }
+  else {
+    if (!onlyBest) for (const b of pop) if (b.alive && b !== ch) drawBird(b, C['--accent'], .35);
+    if (ch && ch.alive) drawBird(ch, C['--best'], 1);
+  }
+
+  ctx.fillStyle = C['--fg']; ctx.font = '700 44px "Chakra Petch", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(score, W / 2, 70);
+  if (human && frame < 90) { ctx.font = '500 20px "IBM Plex Sans", sans-serif'; ctx.fillText('Tippen zum Flattern', W / 2, H / 2 + 60); }
+  if (paused) { ctx.font = '700 28px "Chakra Petch", sans-serif'; ctx.fillText('PAUSE', W / 2, H / 2); }
+}
+
+function fitCanvas(c) {
+  const r = c.getBoundingClientRect(), d = devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return [x, r.width, r.height];
+}
+
+function drawChart() {
+  const [x, w, h] = fitCanvas($('chart'));
+  x.clearRect(0, 0, w, h);
+  const pad = { l: 34, r: 8, t: 8, b: 18 };
+  const max = Math.max(5, ...history);
+  const nice = Math.ceil(max / 5) * 5;
+  x.font = '11px "IBM Plex Mono", monospace'; x.fillStyle = C['--muted']; x.strokeStyle = C['--line']; x.lineWidth = 1;
+  for (let i = 0; i <= 2; i++) {
+    const v = nice * i / 2, y = pad.t + (h - pad.t - pad.b) * (1 - i / 2);
+    x.beginPath(); x.moveTo(pad.l, y); x.lineTo(w - pad.r, y); x.stroke();
+    x.textAlign = 'right'; x.fillText(v, pad.l - 6, y + 4);
+  }
+  if (!history.length) { x.textAlign = 'center'; x.fillText('Erscheint nach Generation 1', (w + pad.l) / 2, h / 2); return; }
+  const firstGen = gen - history.length;
+  x.textAlign = 'left'; x.fillText('Gen ' + firstGen, pad.l, h - 3);
+  x.textAlign = 'right'; x.fillText('Gen ' + (gen - 1), w - pad.r, h - 3);
+  const px = i => pad.l + (w - pad.l - pad.r) * (history.length === 1 ? 1 : i / (history.length - 1));
+  const py = v => pad.t + (h - pad.t - pad.b) * (1 - v / nice);
+  x.beginPath(); x.moveTo(px(0), py(0));
+  history.forEach((v, i) => x.lineTo(px(i), py(v)));
+  x.lineTo(px(history.length - 1), py(0)); x.closePath();
+  x.globalAlpha = .18; x.fillStyle = C['--best']; x.fill(); x.globalAlpha = 1;
+  x.beginPath(); history.forEach((v, i) => i ? x.lineTo(px(i), py(v)) : x.moveTo(px(i), py(v)));
+  x.strokeStyle = C['--best']; x.lineWidth = 2; x.stroke();
+  const li = history.length - 1; x.fillStyle = C['--best'];
+  x.beginPath(); x.arc(px(li), py(history[li]), 3.5, 0, Math.PI * 2); x.fill();
+}
+
+function drawNet() {
+  const [x, w, h] = fitCanvas($('net'));
+  x.clearRect(0, 0, w, h);
+  const ch = champion(); if (!ch || !ch.brain) return;
+  const b = ch.brain, g = b.g;
+  const col = [36, w / 2, w - 36];
+  const ys = n => Array.from({ length: n }, (_, i) => 14 + (h - 28) * (n === 1 ? .5 : i / (n - 1)));
+  const yi = ys(N_IN), yh = ys(N_HID), yo = ys(1);
+  const edge = (x1, y1, x2, y2, wt) => {
+    x.strokeStyle = wt > 0 ? C['--best'] : C['--neg'];
+    x.globalAlpha = Math.min(.9, .12 + Math.abs(wt) * .3); x.lineWidth = Math.min(4, .5 + Math.abs(wt));
+    x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
+  };
+  for (let hI = 0; hI < N_HID; hI++) for (let i = 0; i < N_IN; i++) edge(col[0], yi[i], col[1], yh[hI], g[hI * N_IN + i]);
+  const o = N_HID * N_IN + N_HID;
+  for (let hI = 0; hI < N_HID; hI++) edge(col[1], yh[hI], col[2], yo[0], g[o + hI]);
+  x.globalAlpha = 1;
+  const node = (cx, cy, a) => {
+    x.fillStyle = C['--sky1']; x.strokeStyle = C['--fg']; x.lineWidth = 1.5;
+    x.beginPath(); x.arc(cx, cy, 8, 0, Math.PI * 2); x.fill(); x.stroke();
+    x.globalAlpha = Math.min(1, Math.abs(a)); x.fillStyle = a >= 0 ? C['--best'] : C['--neg'];
+    x.beginPath(); x.arc(cx, cy, 6, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1;
+  };
+  yi.forEach((y, i) => node(col[0], y, b.inp[i]));
+  yh.forEach((y, i) => node(col[1], y, b.hid[i]));
+  node(col[2], yo[0], b.out * 2 - 1);
+  x.fillStyle = C['--muted']; x.font = '11px "IBM Plex Mono", monospace'; x.textAlign = 'right';
+  ['Höhe', 'Tempo', 'Abst.', 'Oben', 'Unten'].forEach((t, i) => x.fillText(t, col[0] - 12, yi[i] + 4));
+  x.textAlign = 'left'; x.fillText(b.out.toFixed(2), col[2] - 14, yo[0] + 24);
+}
+
+function updateStats() {
+  $('sGen').textContent = gen;
+  $('sAlive').textContent = human ? (human.alive ? 'Du' : '–') : pop.filter(b => b.alive).length;
+  $('sScore').textContent = score;
+  $('sBest').textContent = best;
+}
+
+// ---------- Schleife ----------
+let tick = 0;
+function loop() {
+  if (!paused) for (let i = 0; i < (human ? 1 : speed); i++) step();
+  drawGame();
+  if (++tick % 3 === 0) { updateStats(); drawNet(); }
+  requestAnimationFrame(loop);
+}
+
+// ---------- Bedienung ----------
+document.querySelectorAll('[data-speed]').forEach(btn => btn.addEventListener('click', () => {
+  speed = +btn.dataset.speed;
+  document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', b === btn));
+}));
+$('bPause').onclick = () => { paused = !paused; $('bPause').classList.toggle('on', paused); $('bPause').textContent = paused ? 'Weiter' : 'Pause'; };
+$('bBest').onclick = () => { onlyBest = !onlyBest; $('bBest').classList.toggle('on', onlyBest); };
+$('bPlay').onclick = () => human ? endHuman() : startHuman();
+$('iMut').oninput = e => { mutRate = e.target.value / 100; $('oMut').textContent = e.target.value + ' %'; };
+$('iPop').oninput = e => { popSize = +e.target.value; $('oPop').textContent = popSize; };
+$('bReset').onclick = () => { human = null; $('bPlay').classList.remove('on'); $('bPlay').textContent = 'Selbst spielen'; start(); drawChart(); toast('Neue, untrainierte Population gestartet.'); };
+$('bSave').onclick = () => {
+  const ch = [...pop].sort((a, b) => b.fit - a.fit)[0];
+  try { localStorage.setItem('flugschule-brain', JSON.stringify({ g: Array.from(ch.brain.g), best, gen })); toast('Champion-Gehirn auf diesem Gerät gespeichert.'); }
+  catch { toast('Speichern nicht möglich: der Browser blockiert lokalen Speicher.'); }
+};
+$('bLoad').onclick = () => {
+  let d = null; try { d = JSON.parse(localStorage.getItem('flugschule-brain')); } catch {}
+  if (!d) return toast('Noch kein Gehirn gespeichert. Tippe zuerst auf „Gehirn speichern“.');
+  const base = new Brain(d.g);
+  pop = Array.from({ length: popSize }, (_, i) => makeBird(i < 3 ? new Brain(d.g) : base.child(base, mutRate), i === 0));
+  best = Math.max(best, d.best); newWorld(); toast(`Gehirn aus Generation ${d.gen} geladen.`);
+};
+let tt; function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => el.hidden = true, 2600); }
+addEventListener('resize', drawChart);
+
+// Zustand über Seiten-Updates hinweg behalten
+window.claude?.hot?.snapshot?.(() => ({ gen, best, history, genomes: pop.map(b => Array.from(b.brain.g)) }));
+const boot = data => { start(data && data.genomes ? data : null); drawChart(); loop(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>

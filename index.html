@@ -65,6 +65,26 @@ section h2 small{color:var(--muted);font-weight:500;font-size:14px}
   font-weight:700;padding:3px 8px;border-radius:99px;letter-spacing:.5px}
 .empty{color:var(--muted);text-align:center;padding:40px 0;display:none}
 footer{color:var(--muted);text-align:center;font-size:13px;padding:40px 0 50px}
+dialog{margin:auto;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--text);
+  width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;overflow:auto}
+dialog::backdrop{background:#05050ccc;backdrop-filter:blur(4px)}
+dialog[open]{animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.95);opacity:0}}
+.dhead{display:flex;align-items:center;gap:14px;padding:18px 20px;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.dhead .em{font-size:40px;filter:drop-shadow(0 3px 6px #0006)}
+.dhead h2{font-size:22px;font-weight:900}
+.dhead p{font-size:14px;opacity:.9}
+.dhead .x{margin-left:auto;align-self:flex-start;background:#0004;border:0;color:#fff;width:34px;height:34px;
+  border-radius:50%;font-size:18px;cursor:pointer}
+.vlist{padding:14px;display:grid;gap:8px}
+.ver{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;text-decoration:none;color:inherit;
+  background:var(--panel2);border:1px solid var(--line);transition:border-color .15s,transform .15s}
+.ver:hover,.ver:focus-visible{border-color:var(--c1);transform:translateX(3px);outline:none}
+.ver .em{font-size:28px;width:36px;text-align:center}
+.ver b{display:block;font-size:16px}
+.ver small{color:var(--muted);font-size:13px}
+.ver .go{margin-left:auto;color:var(--c1);font-weight:700;font-size:13px;white-space:nowrap}
+.ver.haupt{border-color:var(--c1)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -86,6 +106,8 @@ footer{color:var(--muted);text-align:center;font-size:13px;padding:40px 0 50px}
 <main class="wrap" id="main"></main>
 <p class="empty" id="empty">Kein Spiel gefunden 🤷</p>
 
+<dialog id="wahl"></dialog>
+
 <footer>Alle Spiele laufen direkt im Browser – Spielstände werden lokal gespeichert.</footer>
 
 <script>
@@ -97,7 +119,16 @@ const KAT = {
   test:    {name:'Experimente',       icon:'🧪'},
 };
 const SPIELE = [
-  {t:'HTL Labyrinth',       f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl.html', e:'🏫', k:'action', c:['#2563eb','#0ea5e9'], d:'Die HTL als begehbares 3D-Modell – finde deinen Weg durchs Schulgebäude.', b:'3D'},
+  {t:'HTL Labyrinth',       f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl.html', e:'🏫', k:'action', c:['#2563eb','#0ea5e9'], d:'Die HTL als begehbares 3D-Modell – finde deinen Weg durchs Schulgebäude.', b:'7 Versionen',
+   v:[
+     {n:'Normal',          f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl.html',          e:'🏫', d:'Die Hauptversion – Maus & Tastatur.', haupt:true},
+     {n:'Touch',           f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl-touch.html',    e:'📱', d:'Für Handy & Tablet mit Touch-Steuerung.'},
+     {n:'Analyse',         f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl-analyse.html',  e:'🗺️', d:'Map-Analyse: den Gebäudeplan genau untersuchen.'},
+     {n:'Drohne',          f:'spiele/htl-labyrinth/drohne.html',      e:'🚁', d:'Drohnen-Version mit wechselbaren Kameras (älterer Stand).'},
+     {n:'Drohnenflug',     f:'spiele/htl-labyrinth/drohnenflug.html', e:'✈️', d:'Frei mit der Drohne über die HTL fliegen – mit Kino-Modus.'},
+     {n:'Online beitreten',f:'spiele/htl-labyrinth/beitreten.html',   e:'🌐', d:'Mit Code bei einem Freund mitspielen – gespielt wird die Version des Hosts.'},
+     {n:'3D-Ansicht',      f:'spiele/htl-labyrinth/3d-ansicht.html',  e:'🏛️', d:'Das Bundesschulzentrum Eisenstadt als 3D-Modell ansehen.'},
+   ]},
   {t:'Fabrik-Imperium',     f:'spiele/fabrik-imperium.html',     e:'🏭', k:'aufbau', c:['#f97316','#b45309'], d:'Rohstoffe fördern, Anlagen verketten und Waren durch dein Imperium fließen lassen.'},
   {t:'Beltmatic',           f:'spiele/beltmatic.html',           e:'🔢', k:'aufbau', c:['#0ea5e9','#6366f1'], d:'Baue eine Fabrik aus Förderbändern und Rechenmaschinen und fördere Zahlen.'},
   {t:'Kristall-Tiefen',     f:'spiele/kristall-tiefen.html',     e:'💎', k:'aufbau', c:['#8b5cf6','#06b6d4'], d:'Grabe immer tiefer, kaufe Maschinen und sammle Sternenstaub.'},
@@ -150,13 +181,13 @@ function render(){
     const sec = document.createElement('section');
     sec.innerHTML = `<h2>${k.icon} ${k.name} <small>${liste.length}</small></h2><div class="grid">` +
       liste.map(g => `
-        <a class="card" href="${esc(g.f)}" style="--c1:${g.c[0]};--c2:${g.c[1]}">
+        <a class="card" href="${esc(g.f)}" ${g.v ? `data-wahl="${SPIELE.indexOf(g)}"` : ''} style="--c1:${g.c[0]};--c2:${g.c[1]}">
           ${g.b ? `<span class="badge">${g.b}</span>` : ''}
           <div class="thumb"><span>${g.e}</span></div>
           <div class="body">
             <h3>${esc(g.t)}</h3>
             <p>${esc(g.d)}</p>
-            <div class="meta"><span class="tag">${k.name}</span><span class="play">Spielen ▶</span></div>
+            <div class="meta"><span class="tag">${k.name}</span><span class="play">${g.v ? 'Version wählen ▶' : 'Spielen ▶'}</span></div>
           </div>
         </a>`).join('') + '</div>';
     main.appendChild(sec);
@@ -164,6 +195,35 @@ function render(){
   empty.style.display = n ? 'none' : 'block';
 }
 q.addEventListener('input', render);
+
+// Versionsauswahl (z. B. HTL Labyrinth)
+const wahl = document.getElementById('wahl');
+function zeigeVersionen(g){
+  wahl.style.cssText = `--c1:${g.c[0]};--c2:${g.c[1]}`;
+  wahl.innerHTML = `
+    <div class="dhead">
+      <span class="em">${g.e}</span>
+      <div><h2>${esc(g.t)}</h2><p>Welche Version willst du spielen?</p></div>
+      <button class="x" aria-label="Schließen">✕</button>
+    </div>
+    <div class="vlist">` + g.v.map(v => `
+      <a class="ver${v.haupt ? ' haupt' : ''}" href="${esc(v.f)}">
+        <span class="em">${v.e}</span>
+        <span><b>${esc(v.n)}</b><small>${esc(v.d)}</small></span>
+        <span class="go">${v.haupt ? 'Empfohlen ▶' : '▶'}</span>
+      </a>`).join('') + '</div>';
+  wahl.querySelector('.x').onclick = () => wahl.close();
+  wahl.showModal();
+  wahl.querySelector('.ver').focus({preventScroll:true});
+  wahl.scrollTop = 0;
+}
+main.addEventListener('click', e => {
+  const a = e.target.closest('a[data-wahl]');
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  zeigeVersionen(SPIELE[a.dataset.wahl]);
+});
+wahl.addEventListener('click', e => { if (e.target === wahl) wahl.close(); });
 render();
 </script>
 </body>

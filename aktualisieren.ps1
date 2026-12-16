@@ -33,6 +33,11 @@ $spiele = [ordered]@{
   'CalcFight\calcfight.html'                      = 'spiele\calcfight.html'
   'Minecraft_2D\minecraft2d.html'                 = 'spiele\minecraft-2d.html'
   'Kisten-Logik\index.html'                       = 'spiele\kisten-logik\index.html'
+  # HTL Labyrinth: Normal/Touch/Analyse liegen im eigenen Repo (htl-labyrinth), hier nur die Zusatzversionen
+  'HTL_3D-Modell_Labyrinth\labyrinth-htl-drohne.html' = 'spiele\htl-labyrinth\drohne.html'
+  'HTL_3D-Modell_Labyrinth\drohnenflug.html'          = 'spiele\htl-labyrinth\drohnenflug.html'
+  'HTL_3D-Modell_Labyrinth\beitreten.html'            = 'spiele\htl-labyrinth\beitreten.html'
+  'HTL_3D-Modell_Labyrinth\index.html'                = 'spiele\htl-labyrinth\3d-ansicht.html'
 }
 
 foreach ($quelle in $spiele.Keys) {

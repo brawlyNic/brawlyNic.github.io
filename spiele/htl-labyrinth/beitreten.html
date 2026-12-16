@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTL Labyrinth – Beitreten</title>
+<style>
+  :root { --acc:#ff9a4d; --text:#eef2f6; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#05070c; color:var(--text); font-family:system-ui,"Segoe UI",Roboto,sans-serif; }
+  body { display:flex; align-items:center; justify-content:center; padding:16px;
+    background:radial-gradient(ellipse at 50% 30%, #1a1410 0%, #05070c 70%); }
+  .panel { width:min(440px, 100%); background:rgba(12,14,20,.94); border:1px solid rgba(255,154,77,.3); border-radius:14px; padding:28px 24px; text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,.6); }
+  h1 { margin:0 0 4px; font-size:30px; letter-spacing:3px; color:var(--acc); }
+  .sub { font-size:13px; opacity:.7; margin-bottom:18px; }
+  input { width:100%; font:700 30px ui-monospace,Consolas,monospace; letter-spacing:6px; text-align:center; text-transform:uppercase; padding:10px; border-radius:10px;
+    border:1px solid rgba(255,154,77,.4); background:#0b0e15; color:var(--acc); outline:none; }
+  input:focus { border-color:var(--acc); }
+  button { margin-top:14px; width:100%; font-size:18px; font-weight:600; padding:12px; border-radius:10px; border:0; cursor:pointer; background:var(--acc); color:#1a0e04; }
+  button:disabled { opacity:.5; cursor:default; }
+  .status { min-height:40px; margin-top:14px; font-size:14px; line-height:1.4; }
+  .bar { height:6px; background:#1b1f29; border-radius:3px; overflow:hidden; margin-top:8px; display:none; }
+  .bar div { height:100%; width:0; background:var(--acc); transition:width .2s; }
+  .note { font-size:12px; opacity:.6; margin-top:14px; line-height:1.45; }
+</style>
+</head>
+<body>
+<div class="panel">
+  <h1>HTL LABYRINTH</h1>
+  <div class="sub">Online beitreten · gespielt wird die Version des Hosts</div>
+  <input id="code" maxlength="8" placeholder="CODE" autocomplete="off" spellcheck="false">
+  <button id="go">Beitreten</button>
+  <div class="bar" id="bar"><div></div></div>
+  <div class="status" id="status"></div>
+  <div class="note">Diese Datei kann selbst kein Spiel starten. Sie holt sich das Spiel vom Host und tritt mit dem Code bei – so spielen alle dieselbe Version. Internet wird gebraucht.</div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(() => {
+'use strict';
+const PEER_OPTS = { debug: 0, config: { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
+] } };
+const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const relayBase = code => `htllab/v2/${code}`;
+// dieselbe Fenster-Kennung wie das Spiel – damit erkennt der Host dich wieder
+const myCid = (() => { try { let v = sessionStorage.getItem('htl-cid'); if (!v) { v = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('htl-cid', v); } return v; } catch (e) { return Math.random().toString(36).slice(2, 10); } })();
+
+const $ = id => document.getElementById(id);
+const status = t => { $('status').innerHTML = t; };
+const progress = p => { $('bar').style.display = p == null ? 'none' : 'block'; $('bar').firstElementChild.style.width = (p || 0) + '%'; };
+
+// kleiner MQTT-3.1.1-Client (nur QoS 0) über WebSocket – wie im Spiel
+class MiniMQTT {
+  constructor(onMsg) { this.onMsg = onMsg; this.ws = null; this.ok = false; this.enc = new TextEncoder(); this.dec = new TextDecoder(); this.buf = new Uint8Array(0); this.pid = 1; this.closed = false; }
+  connect(i = 0) {
+    return new Promise((resolve, reject) => {
+      if (this.closed) return reject(new Error('closed'));
+      if (i >= RELAYS.length) return reject(new Error('kein Relay erreichbar'));
+      let done = false, ws;
+      try { ws = new WebSocket(RELAYS[i], ['mqtt']); } catch (e) { return this.connect(i + 1).then(resolve, reject); }
+      ws.binaryType = 'arraybuffer';
+      const fail = () => { if (done) return; done = true; clearTimeout(to); try { ws.close(); } catch (e) {} this.connect(i + 1).then(resolve, reject); };
+      const to = setTimeout(fail, 5000);
+      ws.onopen = () => { this.ws = ws; this.buf = new Uint8Array(0); this.packet(0x10, [this.str('MQTT'), [4, 2, 0, 30], this.str('htl' + Math.random().toString(36).slice(2, 12))]); };
+      ws.onmessage = e => this.feed(new Uint8Array(e.data), () => { if (done) return; done = true; clearTimeout(to); this.ok = true; resolve(this); });
+      ws.onerror = () => fail();
+      ws.onclose = () => { if (!done) fail(); this.ok = false; };
+    });
+  }
+  str(s) { const b = this.enc.encode(s), o = new Uint8Array(b.length + 2); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; }
+  packet(h, parts) {
+    let n = 0; for (const p of parts) n += p.length;
+    const len = []; let r = n; do { let d = r % 128; r = Math.floor(r / 128); if (r > 0) d |= 128; len.push(d); } while (r > 0);
+    const out = new Uint8Array(1 + len.length + n); out[0] = h; out.set(len, 1); let o = 1 + len.length;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    try { if (this.ws && this.ws.readyState === 1) this.ws.send(out); } catch (e) {}
+  }
+  sub(topic) { const id = this.pid++; this.packet(0x82, [[id >> 8, id & 255], this.str(topic), [0]]); }
+  pub(topic, obj) { if (this.ok) this.packet(0x30, [this.str(topic), this.enc.encode(JSON.stringify(obj))]); }
+  feed(chunk, onConnack) {
+    const b = new Uint8Array(this.buf.length + chunk.length); b.set(this.buf); b.set(chunk, this.buf.length);
+    let o = 0;
+    while (o + 2 <= b.length) {
+      let mul = 1, len = 0, i = o + 1, d;
+      do { if (i >= b.length) { this.buf = b.slice(o); return; } d = b[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
+      if (i + len > b.length) break;
+      const type = b[o] >> 4, body = b.subarray(i, i + len);
+      if (type === 2) onConnack();
+      else if (type === 3) {
+        const tl = (body[0] << 8) | body[1], topic = this.dec.decode(body.subarray(2, 2 + tl)), qos = (b[o] >> 1) & 3;
+        try { this.onMsg(topic, JSON.parse(this.dec.decode(body.subarray(2 + tl + (qos ? 2 : 0))))); } catch (e) {}
+      }
+      o = i + len;
+    }
+    this.buf = b.slice(o);
+  }
+  close() { this.closed = true; this.ok = false; try { this.packet(0xE0, []); this.ws && this.ws.close(); } catch (e) {} }
+}
+
+// Host-Version in einem Vollbild-Rahmen starten (dieselbe Funktion steht im Spiel)
+function htlLoadHost(html, opts) {
+  window.HTL_HOSTSRC = html;
+  const inj = '<script id="htl-inj">window.HTL_JOIN=' + JSON.stringify(opts) + ';<\/script>';
+  let fr = document.getElementById('htl-hostframe');
+  if (!fr) {
+    fr = document.createElement('iframe'); fr.id = 'htl-hostframe';
+    fr.setAttribute('allow', 'fullscreen; gamepad; autoplay; microphone'); fr.allowFullscreen = true;
+    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;background:#05070c';
+    fr.onload = () => { try { fr.contentWindow.focus(); } catch (e) {} };
+    document.body.appendChild(fr);
+  }
+  fr.srcdoc = html.replace(/<head[^>]*>/i, m => m + inj);
+}
+window.htlLoadHost = htlLoadHost;
+
+let attempt = 0;
+function join() {
+  const code = $('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!code) { status('Bitte den Code vom Host eingeben.'); return; }
+  const my = ++attempt;
+  $('go').disabled = true; progress(null);
+  let finished = false, peer = null, relay = null, recv = null, relayTried = false;
+  const alive = () => my === attempt && !finished;
+  const cleanup = () => { try { peer && peer.destroy(); } catch (e) {} try { relay && relay.close(); } catch (e) {} };
+  const fail = t => { if (!alive()) return; finished = true; cleanup(); status(t); progress(null); $('go').disabled = false; };
+
+  // Spielteile sammeln, entpacken, starten
+  const onMsg = async m => {
+    if (!alive() || !m || m.t !== 'src') return;
+    if (!recv || recv.v !== m.v || recv.n !== m.n) recv = { v: m.v, n: m.n, z: m.z, parts: [], got: 0 };
+    if (recv.parts[m.i] === undefined) { recv.parts[m.i] = m.d; recv.got++; }
+    progress(recv.got / recv.n * 100);
+    status(`⬇️ Lade das Spiel vom Host … ${Math.round(recv.got / recv.n * 100)} %`);
+    if (recv.got < recv.n) return;
+    finished = true;
+    const R = recv;
+    try {
+      const bin = atob(R.parts.join('')), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const html = R.z ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(bytes);
+      status('✅ Spiel geladen – trete bei …');
+      setTimeout(cleanup, 500);
+      htlLoadHost(html, { code, only: true, v: R.v });
+    } catch (e) { finished = false; fail('❌ Das Spiel konnte nicht entpackt werden (' + e.message + '). Ist der Browser aktuell?'); }
+  };
+
+  const tryRelay = why => {
+    if (!alive() || relayTried) return; relayTried = true;
+    try { peer && peer.destroy(); } catch (e) {} peer = null;
+    status(`🌐 ${why} – versuche es über den Relay-Server …`);
+    relay = new MiniMQTT((topic, m) => onMsg(m));
+    relay.connect().then(r => {
+      if (!alive()) return r.close();
+      r.sub(`${relayBase(code)}/c/${myCid}`);
+      r.pub(`${relayBase(code)}/h`, { c: myCid, m: { t: 'getsrc' } });
+      setTimeout(() => { if (alive() && !recv) fail('❌ Kein Spiel mit diesem Code gefunden. Stimmt der Code? Hat der Host das Spiel (in einer aktuellen Version) offen?'); }, 9000);
+    }).catch(() => fail('❌ Keine Verbindung möglich – ist das Internet da?'));
+  };
+
+  status('⏳ Verbinde mit dem Host …');
+  if (!window.Peer) return tryRelay('PeerJS nicht geladen');
+  peer = new Peer(PEER_OPTS);
+  peer.on('open', () => {
+    const c = peer.connect('htllab-' + code, { reliable: true });
+    c.on('open', () => { if (alive()) { status('⏳ Verbunden – hole das Spiel vom Host …'); c.send({ t: 'getsrc' }); } });
+    c.on('data', onMsg);
+    setTimeout(() => { if (alive() && !recv) tryRelay(c.open ? 'Der Host antwortet nicht direkt' : 'Keine Direktverbindung zwischen euren Netzwerken'); }, 7000);
+  });
+  peer.on('error', e => tryRelay(e.type === 'peer-unavailable' ? 'Host direkt nicht erreichbar' : 'Direktverbindung gestört'));
+}
+
+$('go').onclick = join;
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+const m = /[?&]join=([A-Za-z0-9]+)/.exec(location.search);
+if (m) { $('code').value = m[1].toUpperCase(); join(); } else $('code').focus();
+})();
+</script>
+</body>
+</html>

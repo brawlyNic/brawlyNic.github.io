@@ -1,0 +1,636 @@
+<title>HTL Eisenstadt 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: Vollbild-3D-Ansicht, darüber eine schwebende Werkzeugleiste (links oben) und eine Infokarte (links unten) im Stil eines Planstempels */
+:root{
+  --bg:#dfe5ea;
+  --sky:#cfd9e2;
+  --panel:#f7f9fa;
+  --panel-a:rgba(247,249,250,.94);
+  --fg:#16202a;
+  --muted:#58646f;
+  --line:#c3ccd4;
+  --accent:#1d5b9e;
+  --accent-soft:#dce8f5;
+  --accent-fg:#ffffff;
+  --mark:#d9661f;
+  --font-display:'IBM Plex Sans Condensed','Arial Narrow',system-ui,sans-serif;
+  --font-body:'IBM Plex Sans Condensed',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121820;--sky:#1a2430;--panel:#1b232d;--panel-a:rgba(27,35,45,.93);--fg:#e3e9ef;--muted:#9aa7b3;--line:#334150;
+  --accent:#6ea6e6;--accent-soft:#22364d;--accent-fg:#0d1620;--mark:#f0924f;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121820;--sky:#1a2430;--panel:#1b232d;--panel-a:rgba(27,35,45,.93);--fg:#e3e9ef;--muted:#9aa7b3;--line:#334150;
+  --accent:#6ea6e6;--accent-soft:#22364d;--accent-fg:#0d1620;--mark:#f0924f;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-100%);font:500 11px/1.2 var(--font-mono);letter-spacing:.02em;color:var(--fg);background:var(--panel-a);border:1px solid var(--line);padding:2px 6px;white-space:nowrap;border-radius:2px}
+.lbl.on{border-color:var(--mark);color:var(--mark)}
+.ui{position:fixed;inset:0;pointer-events:none;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.card{pointer-events:auto;background:var(--panel-a);border:1px solid var(--line);border-radius:4px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);max-width:340px;width:100%}
+.head{padding:12px 14px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.head h1{font:700 22px/1.05 var(--font-display);letter-spacing:-.01em;margin:0;text-wrap:balance}
+.head .sub{font:400 12px/1.35 var(--font-mono);color:var(--muted);margin-top:4px}
+.toggle-ui{font:500 12px var(--font-mono);background:none;border:1px solid var(--line);color:var(--fg);border-radius:3px;padding:4px 8px;cursor:pointer}
+.body{padding:10px 14px 12px;display:grid;gap:10px}
+.lab{font:500 10.5px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:500 13px var(--font-body);border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:3px;padding:5px 9px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn:focus-visible,.toggle-ui:focus-visible,a:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.hint{font:400 12px/1.4 var(--font-body);color:var(--muted)}
+#info .body{gap:6px}
+#info h2{font:600 18px/1.15 var(--font-display);margin:0;text-wrap:balance}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:2px 0 0;font-size:13.5px}
+#info dt{font:500 11px/1.7 var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+#info dd{margin:0;font-variant-numeric:tabular-nums}
+#info p{margin:0;font-size:13.5px;line-height:1.45}
+.basis{font:400 11.5px/1.4 var(--font-mono);color:var(--muted);border-top:1px dashed var(--line);padding-top:6px}
+.src{font-size:12.5px;line-height:1.5;max-height:38vh;overflow:auto}
+.src a{color:var(--accent)}
+.src ul{margin:4px 0 0;padding-left:16px}
+.scale{font:500 11px var(--font-mono);color:var(--muted)}
+.collapsed .body{display:none}
+.bottom{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+@media (max-width:560px){
+  .card{max-width:none}
+  .head h1{font-size:19px}
+  #info{max-height:34vh;overflow:auto}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div id="stage"></div>
+<div id="labels"></div>
+<div class="ui">
+  <section class="card" id="tools">
+    <div class="head">
+      <div>
+        <h1>HTL Eisenstadt 3D</h1>
+        <div class="sub">Bundesschulzentrum · Bad-Kissingen-Platz 3 · 7000 Eisenstadt</div>
+      </div>
+      <button class="toggle-ui" id="collapse" aria-expanded="true">Menü</button>
+    </div>
+    <div class="body">
+      <div>
+        <div class="lab">Ansicht</div>
+        <div class="row" id="views">
+          <button class="btn" data-view="overview">Übersicht</button>
+          <button class="btn" data-view="photo">Wie das Schul-Luftbild</button>
+          <button class="btn" data-view="plaza">Vorplatz</button>
+          <button class="btn" data-view="hall">Werkstätten & Hangar</button>
+        </div>
+      </div>
+      <div>
+        <div class="lab">Einblenden</div>
+        <div class="row">
+          <button class="btn" id="tFloors" aria-pressed="false">Geschoße (Röntgen)</button>
+          <button class="btn" id="tLabels" aria-pressed="true">Beschriftung</button>
+          <button class="btn" id="tOrtho" aria-pressed="true">Luftbild am Boden</button>
+          <button class="btn" id="tSrc" aria-pressed="false">Quellen</button>
+        </div>
+      </div>
+      <div class="hint">Ziehen dreht, Rechtsklick oder zwei Finger verschieben, Mausrad oder Pinch zoomt. Einen Trakt antippen zeigt seine Daten.</div>
+      <div class="src" id="src" hidden>
+        <strong>Grundlage des Modells</strong>
+        <ul>
+          <li>Gebäudeumriss, Innenhöfe und „3 Geschoße“: <a href="https://www.openstreetmap.org/relation/2707994" target="_blank" rel="noopener">OpenStreetMap</a> (© OpenStreetMap-Mitwirkende, ODbL)</li>
+          <li>Dachformen und Trakte: Orthofoto <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> (CC BY 4.0), auch als Bodenbild</li>
+          <li>Höhen und Fassaden: <a href="https://www.htleisenstadt.at/wp-content/uploads/2022/12/HTL_Luftaufnahme.jpg" target="_blank" rel="noopener">Luftaufnahme der HTL</a> auf htleisenstadt.at</li>
+          <li>Innenraum (Aula mit Ziegelwand und Bücherstiege): <a href="https://www.htleisenstadt.at/bibliothek/" target="_blank" rel="noopener">Seite der Bibliothek</a></li>
+          <li>Geschichte, Sanierung 2015–2017, Luftfahrzeughalle ca. 420 m²: <a href="https://www.htleisenstadt.at/schulhaus/" target="_blank" rel="noopener">Chronik der Schule</a></li>
+          <li>Aufstockung Labortrakt: <a href="https://pau.at/BHAK-BHAS-HTL-Eisenstadt" target="_blank" rel="noopener">Wettbewerbsprojekt PAUAT/AT4</a></li>
+        </ul>
+        <p class="hint" style="margin-top:6px">Es gibt keine öffentlichen Baupläne. Maße sind aus Luftbildern abgeleitet (Genauigkeit ca. ±2 m), Höhen geschätzt. Innenräume sind nicht nachgebaut, weil dazu keine Grundrisse vorliegen.</p>
+      </div>
+    </div>
+  </section>
+  <div class="bottom">
+    <section class="card" id="info" aria-live="polite">
+      <div class="body">
+        <div class="lab" id="iKind">Gesamtanlage</div>
+        <h2 id="iName">Bundesschulzentrum Eisenstadt</h2>
+        <dl id="iData"></dl>
+        <p id="iText"></p>
+        <div class="basis" id="iBasis"></div>
+      </div>
+    </section>
+    <div class="scale" id="scale"></div>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---------- Koordinaten ----------
+   Lokales System in Metern: x = Osten, y = Norden, Ursprung 47.8449 N / 16.5358 E.
+   Das Gebäuderaster ist um 30,4° gedreht: u entlang der Trakte, v quer dazu. */
+const ANG = 30.4 * Math.PI / 180, CA = Math.cos(ANG), SA = Math.sin(ANG);
+const uv2xy = (u, v) => [u * CA - v * SA, u * SA + v * CA];
+const V3 = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
+const FLOOR = 3.8;
+
+/* OpenStreetMap: Gebäude (Relation 2707994), Außenring + 3 Innenhöfe, xy in Metern */
+const OUTER = [[-47.0,33.9],[-53.8,45.3],[-46.3,49.8],[-50.8,57.4],[-46.0,60.2],[-38.2,64.9],[-52.1,88.1],[-49.8,89.5],[-53.1,95.0],[-55.9,93.3],[-70.6,117.8],[-53.9,127.8],[-21.5,73.8],[-10.9,80.2],[-12.0,81.9],[12.9,97.0],[20.1,85.0],[25.4,88.2],[21.6,94.4],[32.2,100.9],[57.3,59.4],[46.4,52.8],[43.2,58.5],[37.6,55.2],[44.2,43.5],[37.1,39.1],[40.0,34.4],[42.8,29.8],[50.1,34.2],[52.2,30.8],[57.4,29.7],[63.7,20.0],[62.3,14.5],[53.2,8.4],[46.7,10.1],[43.2,8.0],[38.9,15.2],[34.5,12.5],[30.1,9.8],[39.1,-5.1],[26.9,-12.5],[28.6,-15.4],[30.9,-19.3],[42.4,-12.3],[52.4,-28.8],[40.4,-36.1],[41.6,-38.0],[42.8,-40.1],[85.1,-14.6],[89.5,-22.0],[94.5,-30.8],[97.2,-29.0],[99.8,-27.4],[94.8,-18.9],[118.6,-4.9],[131.9,-27.6],[135.7,-25.3],[139.1,-24.7],[143.4,-33.1],[142.8,-36.1],[138.0,-38.8],[134.4,-37.1],[126.0,-42.2],[126.8,-43.6],[127.8,-45.3],[116.0,-52.5],[104.3,-33.3],[101.4,-35.0],[98.3,-36.9],[105.9,-49.3],[98.3,-53.9],[99.4,-55.7],[100.1,-55.3],[104.0,-61.6],[99.8,-64.3],[95.9,-57.9],[97.3,-57.1],[96.0,-55.0],[91.8,-57.6],[64.2,-74.6],[61.7,-76.1],[63.7,-79.4],[70.3,-75.4],[73.0,-79.8],[64.2,-85.2],[61.5,-80.7],[42.3,-92.4],[45.2,-97.2],[40.5,-100.1],[37.6,-95.3],[40.5,-93.5],[39.4,-91.7],[38.5,-90.1],[23.2,-99.4],[2.5,-65.3],[15.2,-57.6],[13.8,-55.2],[12.6,-53.2],[0.0,-60.9],[-5.1,-52.6],[-10.3,-44.0],[0.6,-37.4],[-5.3,-27.7],[-7.1,-24.7],[-19.0,-31.9],[-34.4,-6.7],[-32.0,-5.3],[-37.8,4.2],[-24.3,12.4],[-25.3,14.0],[-3.1,27.6],[-9.5,29.1],[-8.2,34.6],[-7.1,39.3],[-0.9,37.9],[-13.5,59.0],[-40.6,42.8],[-38.4,39.0]];
+const HOLES = [
+  [[15.7,-51.0],[18.4,-55.5],[39.2,-43.3],[36.5,-38.7]],
+  [[1.3,-27.9],[5.5,-34.8],[27.1,-21.7],[22.9,-14.8]],
+  [[27.1,85.3],[21.1,81.7],[34.5,59.2],[40.5,62.7]]
+];
+const SERVICE = [[84.8,-65.3],[91.8,-60.9],[96.7,-68.7],[89.6,-73.1]];
+const GROUND = { w: -205.416, n: 212.082, e: 256.286, s: -249.621 };
+
+/* Trakte im Gebäuderaster (u0, v0, u1, v1), aus Orthofoto und Schräg-Luftbild abgeleitet */
+const WINGS = [
+  { id:'nord', name:'Nordtrakt', kind:'Klassentrakt', r:[-15,53,31.6,77], floors:3, h:12.4, face:'klasse', roof:'#c9cdd0', label:true, kit:true,
+    text:'Langer dreigeschoßiger Trakt mit weißer Fassade und durchlaufenden Fensterbändern. Am Dach stehen große Lüftungs- und Technikaufbauten.',
+    basis:'Umriss: OSM + Orthofoto. Höhe: Schräg-Luftbild (3 Fensterbänder).' },
+  { id:'mitte', name:'Mitteltrakt', kind:'Klassentrakt', r:[31.6,28,59.6,77], floors:3, h:12.4, face:'klasse', roof:'#c9cdd0', label:true, kit:true,
+    text:'Verbindet Nordtrakt, Osttrakt und den Achteckbau. Auf dem Dach liegt ein Technikgeschoß mit Lichthof.',
+    basis:'Umriss: Orthofoto. Höhe: Schräg-Luftbild.' },
+  { id:'ost', name:'Osttrakt', kind:'Klassentrakt', r:[66.7,21.7,79.6,70.5], floors:3, h:12.4, face:'klasse', roof:'#c9cdd0', label:true,
+    text:'Schmaler Trakt entlang der Wiese im Osten, durch einen Innenhof vom Mitteltrakt getrennt.',
+    basis:'Umriss: OSM + Orthofoto. Höhe geschätzt.' },
+  { id:'steg', name:'Verbindungstrakt', kind:'Erschließung', r:[31.6,-6,42,28], floors:3, h:12.4, face:'klasse', roof:'#c9cdd0',
+    text:'Dreigeschoßige Verbindung zwischen dem Klassentrakt am Vorplatz und dem Mitteltrakt.',
+    basis:'Lage: Orthofoto. Höhe geschätzt.' },
+  { id:'sued', name:'Klassentrakt am Vorplatz', kind:'Klassentrakt', r:[-23,2.8,31.6,15], floors:3, h:12.4, face:'klasse', roof:'#cfd2d4', label:true, kit:true,
+    text:'Der Trakt, der im Schul-Luftbild vorne rechts mit dem großen Baum steht. Nordseitig wirft er im Orthofoto einen deutlichen Schatten.',
+    basis:'Umriss: Orthofoto. Höhe: Schattenlänge + Schräg-Luftbild.' },
+  { id:'kopf', name:'Kopfbau an der Straße', kind:'Anbau', r:[-32,-16.5,-23,11], floors:2, h:8.2, face:'klasse', roof:'#cfd2d4',
+    text:'Niedrigerer Kopfbau an der Westseite zur Straße.',
+    basis:'Umriss: Orthofoto. Höhe geschätzt.' },
+  { id:'labor', name:'Labortrakt mit Aufstockung', kind:'Labore', r:[-31,-52,30.5,-32], floors:2, h:8.6, face:'labor', roof:'#7d5a43', label:true,
+    text:'Erdgeschoß mit Laboren, darauf ein Obergeschoß mit dunkler Fassade und braunem Gründach. Das passt zum Wettbewerbsprojekt von PAUAT/AT4, das eine Aufstockung des Labortrakts vorsah.',
+    basis:'Umriss + Dachfarbe: Orthofoto. Aufstockung: Schräg-Luftbild + PAUAT-Projekttext.' },
+  { id:'labor2', name:'Labortrakt (Nordteil)', kind:'Labore', r:[17,-32,30.5,-24], floors:2, h:8.6, face:'labor', roof:'#7d5a43',
+    text:'Nördlicher Teil der Aufstockung am Innenhof.',
+    basis:'Orthofoto.' },
+  { id:'achteck', name:'Achteckbau', kind:'Sonderbau', oct:[54,-10,12.5,10.5], floors:2, h:8.0, face:'klasse', roof:'#c4c8cb', label:true,
+    text:'Markanter achteckiger Baukörper am Schulhof mit vier Oberlichtern. Die Nutzung ist öffentlich nicht beschrieben.',
+    basis:'Form: Orthofoto. Höhe geschätzt.' },
+  { id:'halle', name:'Werkstättenhalle', kind:'Werkstätten', r:[-31,-98.3,66,-55.3], floors:1, h:6.4, face:'halle', roof:'#b9bec2', label:true, sheds:true,
+    text:'Große eingeschoßige Halle mit fünf Reihen Sheddächern, die Tageslicht von oben in die Werkstätten bringen. Mit rund 4.200 m² der größte Teil der Anlage.',
+    basis:'Umriss + Shedreihen: Orthofoto. Höhe: Schräg-Luftbild.' },
+  { id:'halle2', name:'Hallenanbau', kind:'Werkstätten', r:[66,-81,73.5,-65], floors:1, h:5.2, face:'halle', roof:'#b9bec2',
+    text:'Kleiner Anbau zwischen Werkstättenhalle und Hangar.', basis:'Orthofoto.' },
+  { id:'hangar', name:'Luftfahrzeughalle', kind:'Flugtechnik', r:[72.6,-104,100.5,-64.5], floors:1, h:9.5, face:'hangar', roof:'#a7adb2', label:true, plane:true,
+    text:'Halle der Flugtechnik mit Vorplatz und Testplatz für Flugzeugmotoren, eröffnet im Juni 2016. Laut Schulchronik stehen rund 420 m² für die Fluggeräte zur Verfügung, der übrige Baukörper enthält vermutlich Nebenräume.',
+    basis:'Lage: Orthofoto (großer Hallenbau im Südosten). Zuordnung ist eine Annahme.' },
+  { id:'hangar2', name:'Hangar-Nebenbau', kind:'Flugtechnik', r:[100.5,-104,107,-90], floors:1, h:4.6, face:'halle', roof:'#a7adb2',
+    text:'Kleiner Nebenbau an der Luftfahrzeughalle.', basis:'OSM + Orthofoto.' },
+  { id:'nordfl', name:'Nordflügel', kind:'Anbau', r:[-1,75,18,137.5], floors:1, h:6.5, face:'base', roof:'#c2c6c9', label:true,
+    text:'Langer niedriger Flügel Richtung Allsportzentrum. Im Schul-Luftbild links vorne, mit dem rot-weißen Funkmast am Dach.',
+    basis:'Umriss: OSM. Höhe: Schräg-Luftbild.' },
+];
+const BASE_INFO = { id:'base', name:'Eingeschoßige Verbindungsbauten', kind:'Erdgeschoß', floors:1, h:4.6,
+  text:'Alle Flächen innerhalb des OSM-Umrisses, die nicht zu einem höheren Trakt gehören: Gänge, Garderoben, Nebenräume.',
+  basis:'Umriss: OpenStreetMap. Höhe geschätzt.' };
+const OVERALL = { name:'Bundesschulzentrum Eisenstadt', kind:'Gesamtanlage',
+  data:[['Schulen','HTL + HAK/HAS'],['Eröffnet','8. Nov. 1982'],['Generalsanierung','2015–2017'],['Geschoße','bis zu 3'],['Ausdehnung','ca. 215 × 230 m']],
+  text:'Ein Gebäudekomplex für HTL und HAK. Welche Trakte zu welcher Schule gehören, ist öffentlich nicht dokumentiert. Tipp: einen Trakt antippen.',
+  basis:'Architekten 1978: M. Szauer, G. Fickl. Modell: Annäherung aus Luftbildern, keine Baupläne.' };
+
+/* ---------- Renderer ---------- */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 3000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 8; controls.maxDistance = 900;
+
+function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function applyTheme(){ const c = new THREE.Color(cssVar('--sky') || '#cfd9e2'); scene.background = c; scene.fog = new THREE.Fog(c, 450, 1100); }
+applyTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+scene.add(new THREE.HemisphereLight(0xeef4ff, 0x8a8a7a, 1.15));
+const sun = new THREE.DirectionalLight(0xfff3e0, 2.1);
+sun.position.set(-160, 230, -40).normalize().multiplyScalar(400);
+sun.position.copy(V3(140, -180, 260));
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -200, right: 200, top: 200, bottom: -200, near: 10, far: 900 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.4;
+sun.target.position.copy(V3(30, 0, 0));
+scene.add(sun, sun.target);
+
+/* ---------- Fassadentexturen (Canvas) ---------- */
+function tex(draw, w = 512, h = 400){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+function ribbon(g, w, h, wall, top, bottom, glass, n){
+  g.fillStyle = wall; g.fillRect(0, 0, w, h);
+  const y0 = h * top, y1 = h * (1 - bottom);
+  const gr = g.createLinearGradient(0, y0, 0, y1);
+  gr.addColorStop(0, glass[0]); gr.addColorStop(1, glass[1]);
+  g.fillStyle = gr; g.fillRect(0, y0, w, y1 - y0);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, y0 + 3, w, 3);
+  g.fillStyle = wall; for (let i = 0; i <= n; i++) g.fillRect(i * w / n - 3, y0, 6, y1 - y0);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, y0 - 4, w, 4);
+  g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(0, h - 3, w, 3);
+}
+const T = {
+  klasse: { t: tex((g, w, h) => ribbon(g, w, h, '#f2f2ee', .26, .27, ['#3a4a58', '#25313c'], 4)), w: 5, h: FLOOR },
+  base:   { t: tex((g, w, h) => ribbon(g, w, h, '#efefea', .3, .3, ['#41505d', '#2a3540'], 3)), w: 4.5, h: 4.6 },
+  laborU: { t: tex((g, w, h) => ribbon(g, w, h, '#efefea', .28, .3, ['#41505d', '#2a3540'], 4)), w: 5, h: 4.2 },
+  laborO: { t: tex((g, w, h) => { g.fillStyle = '#4b5056'; g.fillRect(0, 0, w, h);
+              g.fillStyle = '#3e4348'; for (let i = 0; i < w; i += 32) g.fillRect(i, 0, 2, h);
+              g.fillStyle = '#1f272e'; g.fillRect(0, h * .3, w, h * .42);
+              g.fillStyle = '#4b5056'; for (let i = 0; i <= 3; i++) g.fillRect(i * w / 3 - 4, h * .3, 8, h * .42); }), w: 6, h: 4.4 },
+  halle:  { t: tex((g, w, h) => { g.fillStyle = '#ecece7'; g.fillRect(0, 0, w, h);
+              g.fillStyle = 'rgba(0,0,0,.06)'; for (let i = 0; i < w; i += 64) g.fillRect(i, 0, 2, h);
+              g.fillStyle = '#34424e'; g.fillRect(0, h * .12, w, h * .26);
+              g.fillStyle = '#ecece7'; for (let i = 0; i <= 4; i++) g.fillRect(i * w / 4 - 3, h * .12, 6, h * .26); }), w: 6, h: 6.4 },
+  hangar: { t: tex((g, w, h) => { g.fillStyle = '#a3abb2'; g.fillRect(0, 0, w, h);
+              for (let i = 0; i < w; i += 8) { g.fillStyle = i % 16 ? '#97a0a8' : '#aeb6bc'; g.fillRect(i, 0, 4, h); }
+              g.fillStyle = '#2f3b46'; g.fillRect(0, h * .06, w, h * .1); }), w: 4, h: 9.5 },
+};
+const matCache = {};
+function wallMat(key){
+  if (!matCache[key]) matCache[key] = new THREE.MeshStandardMaterial({ map: T[key].t, roughness: .85, metalness: 0, side: THREE.DoubleSide, transparent: true, opacity: 1 });
+  return matCache[key];
+}
+const roofMats = {};
+function roofMat(col){
+  if (!roofMats[col]) roofMats[col] = new THREE.MeshStandardMaterial({ color: col, roughness: .95, transparent: true, opacity: 1 });
+  return roofMats[col];
+}
+
+/* ---------- Geometrie-Helfer ---------- */
+function wallGeo(ring, z0, z1, tw, th){
+  const pos = [], uv = [];
+  let s = 0;
+  for (let i = 0; i < ring.length; i++){
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const A0 = V3(a[0], a[1], z0), B0 = V3(b[0], b[1], z0), B1 = V3(b[0], b[1], z1), A1 = V3(a[0], a[1], z1);
+    const u0 = s / tw, u1 = (s + L) / tw, v0 = z0 / th, v1 = z1 / th;
+    pos.push(...A0.toArray(), ...B0.toArray(), ...B1.toArray(), ...A0.toArray(), ...B1.toArray(), ...A1.toArray());
+    uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
+    s += L;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+function capGeo(ring, holes = [], z){
+  const sh = new THREE.Shape(ring.map(p => new THREE.Vector2(p[0], p[1])));
+  holes.forEach(hh => sh.holes.push(new THREE.Path(hh.map(p => new THREE.Vector2(p[0], p[1])))));
+  const g = new THREE.ShapeGeometry(sh);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, z, 0);
+  return g;
+}
+function rectRing(r, grow = 0){
+  const [u0, v0, u1, v1] = r;
+  return [[u0 - grow, v0 - grow], [u1 + grow, v0 - grow], [u1 + grow, v1 + grow], [u0 - grow, v1 + grow]].map(p => uv2xy(p[0], p[1]));
+}
+function octRing(o, grow = 0){
+  const [cu, cv, ru, rv] = o; const pts = [];
+  for (let i = 0; i < 8; i++){ const a = (i + .5) * Math.PI / 4; pts.push(uv2xy(cu + Math.cos(a) * (ru + grow) / Math.cos(Math.PI / 8), cv + Math.sin(a) * (rv + grow) / Math.cos(Math.PI / 8))); }
+  return pts;
+}
+function centroid(ring){ let x = 0, y = 0; ring.forEach(p => { x += p[0]; y += p[1]; }); return [x / ring.length, y / ring.length]; }
+
+const pickables = [];
+const groups = {};
+const slabs = new THREE.Group(); slabs.visible = false; scene.add(slabs);
+const slabMat = new THREE.MeshStandardMaterial({ color: 0x2f7fd0, transparent: true, opacity: .35, roughness: .6, side: THREE.DoubleSide, depthWrite: false });
+const slabEdge = new THREE.LineBasicMaterial({ color: 0x1d5b9e });
+
+function addMesh(geo, mat, info, grp){
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = true; m.receiveShadow = true; m.userData.info = info;
+  grp.add(m); pickables.push(m); return m;
+}
+function addSlabs(ring, holes, floors, h){
+  for (let k = 0; k < floors; k++){
+    const z = k * FLOOR + 0.05;
+    const g = capGeo(ring, holes, z);
+    slabs.add(new THREE.Mesh(g, slabMat));
+  }
+  const pts = ring.concat([ring[0]]).map(p => V3(p[0], p[1], 0.06));
+  for (let k = 0; k < floors; k++){
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p => p.clone().setY(k * FLOOR + 0.06))), slabEdge);
+    slabs.add(line);
+  }
+}
+
+/* ---------- Erdgeschoß-Sockel aus OSM ---------- */
+{
+  const grp = new THREE.Group(); scene.add(grp); groups.base = grp;
+  addMesh(wallGeo(OUTER, 0, BASE_INFO.h, T.base.w, T.base.h), wallMat('base'), BASE_INFO, grp);
+  HOLES.forEach(hh => addMesh(wallGeo(hh, 0, BASE_INFO.h, T.base.w, T.base.h), wallMat('base'), BASE_INFO, grp));
+  addMesh(capGeo(OUTER, HOLES, BASE_INFO.h), roofMat('#c6cacd'), BASE_INFO, grp);
+  addSlabs(OUTER, HOLES, 1, BASE_INFO.h);
+  const svc = { ...BASE_INFO, name:'Nebengebäude', kind:'Technik', h:3.4, text:'Kleines freistehendes Betriebsgebäude südlich der Halle (OSM: building=service).', basis:'OpenStreetMap.' };
+  addMesh(wallGeo(SERVICE, 0, 3.4, 4.5, 4.6), wallMat('base'), svc, grp);
+  addMesh(capGeo(SERVICE, [], 3.4), roofMat('#b5babe'), svc, grp);
+}
+
+/* ---------- Trakte ---------- */
+const labelAnchors = [];
+for (const w of WINGS){
+  const grp = new THREE.Group(); scene.add(grp); groups[w.id] = grp;
+  const ring = w.oct ? octRing(w.oct, .12) : rectRing(w.r, .12);
+  w.ring = ring;
+  if (w.face === 'labor'){
+    addMesh(wallGeo(ring, 0, 4.2, T.laborU.w, T.laborU.h), wallMat('laborU'), w, grp);
+    addMesh(wallGeo(ring, 4.2, w.h, T.laborO.w, T.laborO.h), wallMat('laborO'), w, grp);
+  } else {
+    const k = T[w.face];
+    addMesh(wallGeo(ring, 0, w.h, k.w, k.h), wallMat(w.face), w, grp);
+  }
+  addMesh(capGeo(ring, [], w.h), roofMat(w.roof), w, grp);
+  addSlabs(ring, [], w.floors, w.h);
+  // Attika
+  const att = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(p => new THREE.Vector2(p[0], p[1]))), { depth: .01, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, w.h, 0)), new THREE.LineBasicMaterial({ color: 0x8e979f }));
+  grp.add(att);
+  const c = centroid(ring);
+  if (w.label) labelAnchors.push({ w, pos: V3(c[0], c[1], w.h + 2) });
+}
+
+/* Shed-Dächer der Werkstättenhalle: 5 Reihen, Neigung wie im Schul-Luftbild (helle Dachflächen zur Vorplatzseite) */
+{
+  const hall = WINGS.find(w => w.id === 'halle');
+  const glass = new THREE.MeshStandardMaterial({ color: 0x5f7f99, roughness: .25, metalness: .3, transparent: true, opacity: 1 });
+  const sheet = roofMat('#e4e6e7');
+  const H = hall.h, rise = 2.0, depth = 4.6;
+  for (let i = 0; i < 5; i++){
+    const v0 = -91 + i * 5.1, v1 = v0 + depth, u0 = -21, u1 = 57;
+    const P = (u, v, z) => { const [x, y] = uv2xy(u, v); return V3(x, y, z); };
+    const pos = [];
+    const quad = (a, b, c, d) => pos.push(...a.toArray(), ...b.toArray(), ...c.toArray(), ...a.toArray(), ...c.toArray(), ...d.toArray());
+    const sl = []; const gl = [];
+    // geneigte Blechfläche
+    quad(P(u0, v0, H + rise), P(u1, v0, H + rise), P(u1, v1, H), P(u0, v1, H));
+    const gs = new THREE.BufferGeometry(); gs.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gs.computeVertexNormals();
+    const mS = new THREE.Mesh(gs, sheet); mS.castShadow = mS.receiveShadow = true; mS.userData.info = hall; groups.halle.add(mS); pickables.push(mS);
+    // senkrechte Verglasung + Seitendreiecke
+    const p2 = [];
+    const q2 = (a, b, c, d) => p2.push(...a.toArray(), ...b.toArray(), ...c.toArray(), ...a.toArray(), ...c.toArray(), ...d.toArray());
+    q2(P(u0, v0, H), P(u1, v0, H), P(u1, v0, H + rise), P(u0, v0, H + rise));
+    p2.push(...P(u0, v0, H).toArray(), ...P(u0, v1, H).toArray(), ...P(u0, v0, H + rise).toArray());
+    p2.push(...P(u1, v0, H).toArray(), ...P(u1, v1, H).toArray(), ...P(u1, v0, H + rise).toArray());
+    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); gg.computeVertexNormals();
+    const mG = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ color: 0x5f7f99, roughness: .3, metalness: .2, side: THREE.DoubleSide, transparent: true, opacity: 1 }));
+    mG.castShadow = true; mG.userData.info = hall; groups.halle.add(mG); pickables.push(mG);
+  }
+  sheet.side = THREE.DoubleSide;
+}
+
+/* Hangartor an der Ostseite (Annahme) */
+{
+  const hg = WINGS.find(w => w.id === 'hangar');
+  const [x0, y0] = uv2xy(100.62, -97), [x1, y1] = uv2xy(100.62, -71);
+  const doorTex = tex((g, w, h) => { g.fillStyle = '#7f8a93'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6; i++){ g.fillStyle = i % 2 ? '#86919a' : '#78838c'; g.fillRect(i * w / 6, 0, w / 6, h); g.fillStyle = '#5d6871'; g.fillRect(i * w / 6, 0, 3, h); }
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, h - 10, w, 10); });
+  doorTex.wrapS = doorTex.wrapT = THREE.ClampToEdgeWrapping;
+  const L = Math.hypot(x1 - x0, y1 - y0);
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(L, 7.2), new THREE.MeshStandardMaterial({ map: doorTex, roughness: .6, metalness: .3, side: THREE.DoubleSide, transparent: true, opacity: 1 }));
+  door.position.copy(V3((x0 + x1) / 2, (y0 + y1) / 2, 3.6));
+  door.rotation.y = Math.atan2(-(y1 - y0), x1 - x0) * -1 + 0;
+  door.lookAt(door.position.clone().add(V3(CA, SA, 0)));
+  door.userData.info = hg; groups.hangar.add(door); pickables.push(door);
+}
+
+/* Flugzeug in der Halle (sichtbar in der Röntgen-Ansicht) */
+const plane = new THREE.Group();
+{
+  const m = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: .5 });
+  const red = new THREE.MeshStandardMaterial({ color: 0xc23b2a, roughness: .5 });
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(.55, .25, 8, 16), m); fus.rotation.z = Math.PI / 2; fus.position.y = 1.4;
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(1.5, .12, 11), m); wing.position.set(.8, 1.9, 0);
+  const tailH = new THREE.Mesh(new THREE.BoxGeometry(.9, .08, 3.2), m); tailH.position.set(-3.7, 1.55, 0);
+  const tailV = new THREE.Mesh(new THREE.BoxGeometry(1, 1.4, .08), red); tailV.position.set(-3.7, 2.2, 0);
+  const prop = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.8, .14), new THREE.MeshStandardMaterial({ color: 0x222222 })); prop.position.set(4.05, 1.4, 0);
+  [fus, wing, tailH, tailV, prop].forEach(o => { o.castShadow = true; plane.add(o); });
+  const [px, py] = uv2xy(88, -84);
+  plane.position.copy(V3(px, py, 0));
+  plane.rotation.y = ANG + Math.PI;
+  scene.add(plane);
+}
+
+/* Vordach über dem Vorplatz (im Luftbild sichtbar) */
+{
+  const info = { name:'Vordach am Vorplatz', kind:'Flugdach', floors:0, h:3.6,
+    text:'Niedriges Flugdach über dem gemeinsamen Vorplatz von HTL und HAK. Im Wettbewerbsprojekt PAUAT/AT4 war vorgesehen, es zu entfernen. Auf dem Orthofoto und dem Schul-Luftbild ist es noch zu sehen.',
+    basis:'Orthofoto + Schräg-Luftbild + PAUAT-Projekttext.' };
+  const ring = rectRing([-34, 25.5, 14, 52.5]);
+  const grp = new THREE.Group(); scene.add(grp); groups.vordach = grp;
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(p => new THREE.Vector2(p[0], p[1]))), { depth: .45, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2); g.translate(0, 3.2, 0);
+  addMesh(g, roofMat('#d3d5d6'), info, grp);
+  const colMat = new THREE.MeshStandardMaterial({ color: 0xdedfe0, roughness: .7 });
+  for (let u = -30; u <= 10; u += 8) for (let v = 29; v <= 50; v += 7){
+    const [x, y] = uv2xy(u, v);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, 3.2, 8), colMat);
+    c.position.copy(V3(x, y, 1.6)); c.castShadow = true; grp.add(c);
+  }
+}
+
+/* Dachaufbauten (Technik) */
+{
+  const m = roofMat('#aeb4b9');
+  const boxes = [ ['nord', 2, 60, 14, 9, 2.4], ['nord', 20, 66, 8, 5, 1.8], ['mitte', 42, 52, 14, 14, 3.0], ['mitte', 36, 34, 6, 5, 2], ['sued', 10, 7, 9, 5, 2.2], ['sued', -12, 6, 5, 4, 1.6] ];
+  for (const [id, u, v, du, dv, hh] of boxes){
+    const w = WINGS.find(x => x.id === id);
+    const ring = rectRing([u, v, u + du, v + dv]);
+    addMesh(wallGeo(ring, w.h, w.h + hh, 4, 3), roofMat('#b9bec2'), w, groups[id]);
+    addMesh(capGeo(ring, [], w.h + hh), m, w, groups[id]);
+  }
+  // Funkmast am Nordflügel
+  const nf = WINGS.find(w => w.id === 'nordfl');
+  const mast = new THREE.Group();
+  for (let i = 0; i < 6; i++){
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(.18, .2, 1.5, 6), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xffffff : 0xd0302a }));
+    s.position.y = nf.h + .75 + i * 1.5; s.castShadow = true; mast.add(s);
+  }
+  const [mx, my] = uv2xy(8, 118); mast.position.copy(V3(mx, my, 0)); groups.nordfl.add(mast);
+}
+
+/* Bäume (Lage nach Orthofoto, vereinfacht) */
+{
+  const leaf = new THREE.MeshStandardMaterial({ color: 0x55743f, roughness: 1 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3f5a31, roughness: 1 });
+  const trunk = new THREE.MeshStandardMaterial({ color: 0x6b5442, roughness: 1 });
+  const add = (u, v, r, h, cyp) => {
+    const [x, y] = uv2xy(u, v); const t = new THREE.Group();
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(.25, .3, h * .4, 6), trunk); st.position.y = h * .2; t.add(st);
+    const cr = cyp ? new THREE.Mesh(new THREE.ConeGeometry(r, h * .9, 10), dark) : new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leaf);
+    cr.position.y = cyp ? h * .55 : h * .4 + r * .8; t.add(cr);
+    t.traverse(o => { o.castShadow = true; }); t.position.copy(V3(x, y, 0)); scene.add(t);
+  };
+  for (let v = -110; v <= 55; v += 11) add(-46, v, 3.2 + (Math.abs(v) % 3), 9);
+  [[-3, 47], [-3, 41], [-2, 35]].forEach(([u, v]) => add(u, v, 1.1, 11, true));
+  [[86, 64], [88, 44], [90, 22], [74, 12], [44, -48], [-26, 22], [-38, -26], [-39, -60]].forEach(([u, v]) => add(u, v, 3.6, 10));
+}
+
+/* ---------- Boden ---------- */
+const groundMat = new THREE.MeshStandardMaterial({ color: 0xb8bfa8, roughness: 1 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND.e - GROUND.w, GROUND.n - GROUND.s), groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.position.copy(V3((GROUND.w + GROUND.e) / 2, (GROUND.n + GROUND.s) / 2, -0.02));
+ground.receiveShadow = true; scene.add(ground);
+let orthoTex = null;
+new THREE.TextureLoader().load('boden.jpg', t => {
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  orthoTex = t; if (state.ortho){ groundMat.map = t; groundMat.color.set(0xffffff); groundMat.needsUpdate = true; }
+});
+const far = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: 0xa9b29a, roughness: 1 }));
+far.rotation.x = -Math.PI / 2; far.position.y = -0.08; far.receiveShadow = true; scene.add(far);
+
+/* ---------- UI-Zustand ---------- */
+const state = { floors: false, labels: true, ortho: true, selected: null };
+const labelsEl = document.getElementById('labels');
+for (const a of labelAnchors){ const d = document.createElement('div'); d.className = 'lbl'; d.textContent = a.w.name; labelsEl.appendChild(d); a.el = d; }
+
+function setXray(on){
+  state.floors = on;
+  const op = on ? .14 : 1;
+  scene.traverse(o => {
+    if (o.isMesh && o.material && o !== ground && o !== far && !slabs.children.includes(o) && !plane.children.includes(o)){
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach(m => { if (m.transparent === true && m !== slabMat){ m.opacity = op; m.depthWrite = !on; } });
+    }
+  });
+  slabs.visible = on;
+}
+function setOrtho(on){
+  state.ortho = on;
+  if (on && orthoTex){ groundMat.map = orthoTex; groundMat.color.set(0xffffff); }
+  else { groundMat.map = null; groundMat.color.set(0xb8bfa8); }
+  groundMat.needsUpdate = true;
+}
+function pressed(btn, on){ btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+const tF = document.getElementById('tFloors'), tL = document.getElementById('tLabels'), tO = document.getElementById('tOrtho'), tS = document.getElementById('tSrc');
+tF.onclick = () => { setXray(!state.floors); pressed(tF, state.floors); };
+tL.onclick = () => { state.labels = !state.labels; labelsEl.hidden = !state.labels; pressed(tL, state.labels); };
+tO.onclick = () => { setOrtho(!state.ortho); pressed(tO, state.ortho); };
+tS.onclick = () => { const s = document.getElementById('src'); s.hidden = !s.hidden; pressed(tS, !s.hidden); };
+const tools = document.getElementById('tools'), col = document.getElementById('collapse');
+col.onclick = () => { tools.classList.toggle('collapsed'); col.setAttribute('aria-expanded', tools.classList.contains('collapsed') ? 'false' : 'true'); };
+if (innerWidth < 560){ tools.classList.add('collapsed'); col.setAttribute('aria-expanded', 'false'); }
+
+/* Infokarte */
+const iKind = document.getElementById('iKind'), iName = document.getElementById('iName'), iData = document.getElementById('iData'), iText = document.getElementById('iText'), iBasis = document.getElementById('iBasis');
+function area(ring){ let a = 0; for (let i = 0; i < ring.length; i++){ const p = ring[i], q = ring[(i + 1) % ring.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a / 2); }
+function showInfo(info){
+  const dl = [];
+  if (!info){
+    iKind.textContent = OVERALL.kind; iName.textContent = OVERALL.name;
+    OVERALL.data.forEach(([k, v]) => dl.push(`<dt>${k}</dt><dd>${v}</dd>`));
+    iText.textContent = OVERALL.text; iBasis.textContent = OVERALL.basis;
+  } else {
+    iKind.textContent = info.kind; iName.textContent = info.name;
+    if (info.floors) dl.push(`<dt>Geschoße</dt><dd>${info.floors}</dd>`);
+    dl.push(`<dt>Höhe</dt><dd>ca. ${info.h.toFixed(1).replace('.', ',')} m</dd>`);
+    if (info.ring) dl.push(`<dt>Grundfläche</dt><dd>ca. ${Math.round(area(info.ring) / 10) * 10} m²</dd>`);
+    iText.textContent = info.text; iBasis.textContent = 'Grundlage: ' + info.basis;
+  }
+  iData.innerHTML = dl.join('');
+  labelAnchors.forEach(a => a.el.classList.toggle('on', info && a.w === info));
+}
+showInfo(null);
+
+/* Auswahl per Klick/Tipp */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let down = null, highlight = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(pickables, false)[0];
+  const info = hit ? hit.object.userData.info : null;
+  showInfo(info || null);
+  if (highlight){ scene.remove(highlight); highlight = null; }
+  if (info && info.ring){
+    const pts = info.ring.concat([info.ring[0]]).map(p => V3(p[0], p[1], info.h + .25));
+    highlight = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: new THREE.Color(cssVar('--mark') || '#d9661f'), linewidth: 2 }));
+    scene.add(highlight);
+  }
+});
+
+/* Kamerapositionen */
+const VIEWS = {
+  overview: { pos: [-170, -250, 230], tgt: [30, -5, 0] },
+  photo:    { pos: [-150, 150, 75], tgt: [25, -30, 0] },
+  plaza:    { pos: [-75, 45, 3.5], tgt: [10, 25, 6] },
+  hall:     { pos: [40, -190, 40], tgt: [55, -60, 4] },
+};
+function uvPos(p){ const [x, y] = uv2xy(p[0], p[1]); return V3(x, y, p[2]); }
+let anim = null;
+function goView(name, instant){
+  const v = VIEWS[name];
+  const toP = name === 'overview' ? V3(...v.pos) : uvPos(v.pos), toT = name === 'overview' ? V3(...v.tgt) : uvPos(v.tgt);
+  document.querySelectorAll('#views .btn').forEach(b => pressed(b, b.dataset.view === name));
+  if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches){ camera.position.copy(toP); controls.target.copy(toT); controls.update(); return; }
+  anim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: toP, t1: toT, s: performance.now(), d: 1400 };
+}
+document.querySelectorAll('#views .btn').forEach(b => b.onclick = () => goView(b.dataset.view));
+controls.addEventListener('start', () => { anim = null; document.querySelectorAll('#views .btn').forEach(b => pressed(b, false)); });
+
+/* Maßstab */
+const scaleEl = document.getElementById('scale');
+function updScale(){ const d = camera.position.distanceTo(controls.target); scaleEl.textContent = `Abstand Kamera–Ziel ${Math.round(d)} m · Raster 30,4° zu Nord`; }
+
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+goView(innerWidth < 560 ? 'overview' : 'photo', true);
+
+const tmp = new THREE.Vector3();
+function frame(now){
+  if (anim){
+    let k = Math.min(1, (now - anim.s) / anim.d); k = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    camera.position.lerpVectors(anim.p0, anim.p1, k); controls.target.lerpVectors(anim.t0, anim.t1, k);
+    if (k >= 1) anim = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  if (state.labels){
+    const w = innerWidth, h = innerHeight;
+    for (const a of labelAnchors){
+      tmp.copy(a.pos).project(camera);
+      const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
+      a.el.style.display = vis ? '' : 'none';
+      if (vis){ a.el.style.left = ((tmp.x + 1) / 2 * w) + 'px'; a.el.style.top = ((1 - tmp.y) / 2 * h) + 'px'; }
+    }
+  }
+  updScale();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__htl = { scene, camera, controls, goView };
+</script>

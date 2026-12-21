@@ -116,7 +116,6 @@ const KAT = {
   action:  {name:'Action & Parcours', icon:'🏃'},
   denken:  {name:'Rätsel & Denken',   icon:'🧠'},
   mix:     {name:'Kombinieren',       icon:'⚗️'},
-  test:    {name:'Experimente',       icon:'🧪'},
 };
 const SPIELE = [
   {t:'HTL Labyrinth',       f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl.html', e:'🏫', k:'action', c:['#2563eb','#0ea5e9'], d:'Die HTL als begehbares 3D-Modell – finde deinen Weg durchs Schulgebäude.', b:'7 Versionen',
@@ -130,13 +129,13 @@ const SPIELE = [
      {n:'3D-Ansicht',      f:'spiele/htl-labyrinth/3d-ansicht.html',  e:'🏛️', d:'Das Bundesschulzentrum Eisenstadt als 3D-Modell ansehen.'},
    ]},
   {t:'Fabrik-Imperium',     f:'spiele/fabrik-imperium.html',     e:'🏭', k:'aufbau', c:['#f97316','#b45309'], d:'Rohstoffe fördern, Anlagen verketten und Waren durch dein Imperium fließen lassen.'},
-  {t:'Beltmatic',           f:'spiele/beltmatic.html',           e:'🔢', k:'aufbau', c:['#0ea5e9','#6366f1'], d:'Baue eine Fabrik aus Förderbändern und Rechenmaschinen und fördere Zahlen.'},
+  {t:'Zahlenband',          f:'spiele/zahlenband.html',           e:'🔢', k:'aufbau', c:['#0ea5e9','#6366f1'], d:'Baue eine Fabrik aus Förderbändern und Rechenmaschinen und fördere Zahlen.'},
   {t:'Kristall-Tiefen',     f:'spiele/kristall-tiefen.html',     e:'💎', k:'aufbau', c:['#8b5cf6','#06b6d4'], d:'Grabe immer tiefer, kaufe Maschinen und sammle Sternenstaub.'},
   {t:'Abgrund-Schürfer',    f:'spiele/abgrund-schuerfer.html',   e:'⛏️', k:'aufbau', c:['#78716c','#f59e0b'], d:'Schürfe dich Etage für Etage in den Abgrund – mit Pets und Ausrüstung.'},
-  {t:'Minecraft 2D',        f:'spiele/minecraft-2d.html',        e:'🟫', k:'aufbau', c:['#16a34a','#854d0e'], d:'Block-Sandbox in 2D mit Crafting, Ofen, Inventar und Handel.'},
+  {t:'Blockwelt 2D',        f:'spiele/blockwelt-2d.html',        e:'🟫', k:'aufbau', c:['#16a34a','#854d0e'], d:'Block-Sandbox in 2D mit Crafting, Ofen, Inventar und Handel.'},
   {t:'Dachläufer Parkour',  f:'spiele/dachlaeufer-parkour.html', e:'🏙️', k:'action', c:['#475569','#f43f5e'], d:'Klettere am Gerüst-Turm von den Dächern bis ins All – unten steigt der Smog!'},
   {t:'NUR HOCH',            f:'spiele/nur-hoch.html',            e:'🧗', k:'action', c:['#0891b2','#a3e635'], d:'3D-Parcours: Spring und kletter immer weiter nach oben bis zum Gipfel.', b:'3D'},
-  {t:'Super Klempner Bros', f:'spiele/klempner-bros.html',       e:'🍄', k:'action', c:['#dc2626','#2563eb'], d:'Klassisches 2D-Jump-’n’-Run: laufen, springen, ins Ziel kommen.'},
+  {t:'Sprungheld',          f:'spiele/sprungheld.html',          e:'🦘', k:'action', c:['#dc2626','#2563eb'], d:'Klassisches 2D-Jump-’n’-Run: laufen, springen, ins Ziel kommen.'},
   {t:'Makro rollt',         f:'spiele/makro-rollt.html',         e:'🟠', k:'action', c:['#ea580c','#db2777'], d:'Makro, der kugelrunde Slowake, rollt durch die Stadt und sucht seine große Liebe.'},
   {t:'Neon Sammler',        f:'spiele/neon-sammler.html',        e:'✨', k:'action', c:['#d946ef','#22d3ee'], d:'Sammle Kristalle, baue Kombos auf, wähle Upgrades und überlebe so lange wie möglich.'},
   {t:'Sternenfänger',       f:'spiele/sternenfaenger.html',      e:'⭐', k:'action', c:['#1e3a8a','#facc15'], d:'Steuere dein Raumschiff und fange so viele Sterne wie möglich.'},
@@ -146,10 +145,7 @@ const SPIELE = [
   {t:'KI-Flugschule',       f:'spiele/ki-flugschule.html',       e:'🤖', k:'denken', c:['#4f46e5','#14b8a6'], d:'Ein neuronales Netz lernt durch Evolution, durch die Tore zu fliegen.'},
   {t:'Ursuppe',             f:'spiele/ursuppe.html',             e:'🧬', k:'mix',    c:['#059669','#0284c7'], d:'Aus vier Elementen wird alles – kombiniere und entdecke neue Dinge.'},
   {t:'Merge Village',       f:'spiele/merge-village.html',       e:'🏡', k:'mix',    c:['#f472b6','#fb923c'], d:'Verschmelze Gegenstände und lass dein Dorf wachsen.'},
-  {t:'My Little Alchemy',   f:'spiele/my-little-alchemy.html',   e:'⚗️', k:'mix',    c:['#7c3aed','#ec4899'], d:'Mische Elemente zusammen und entdecke neue Kombinationen.'},
-  {t:'Merge Test',          f:'spiele/merge-test.html',          e:'🔀', k:'test',   c:['#334155','#7c3aed'], d:'Prototyp eines Merge-Spiels mit Shop und Auto-Merge.'},
-  {t:'Dragable',            f:'spiele/dragable.html',            e:'🌈', k:'test',   c:['#4400ff','#ff00bb'], d:'Bunte Drag-&-Drop-Spielerei mit Regenbogen-Animationen.'},
-  {t:'Nix',                 f:'spiele/nix.html',                 e:'🌀', k:'test',   c:['#00b3ff','#00ff6e'], d:'Kleines Farb- und Animations-Experiment.'},
+  {t:'Elemente-Küche',      f:'spiele/elemente-kueche.html',   e:'⚗️', k:'mix',    c:['#7c3aed','#ec4899'], d:'Mische Elemente zusammen und entdecke neue Kombinationen.'},
 ];
 
 const main = document.getElementById('main'), q = document.getElementById('q'),

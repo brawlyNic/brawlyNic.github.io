@@ -13,12 +13,12 @@ $utf8   = New-Object System.Text.UTF8Encoding($false)
 # Quelle (relativ zu "Privat")  ->  Ziel (relativ zur Homepage)
 $spiele = [ordered]@{
   'HTML_Einzelprogramme\Fabrik-Imperium.html'     = 'spiele\fabrik-imperium.html'
-  'HTML_Einzelprogramme\beltmatic.html'           = 'spiele\beltmatic.html'
+  'HTML_Einzelprogramme\beltmatic.html'           = 'spiele\zahlenband.html'
   'HTML_Einzelprogramme\Kristall-Tiefen.html'     = 'spiele\kristall-tiefen.html'
   'HTML_Einzelprogramme\abgrund-schuerfer.html'   = 'spiele\abgrund-schuerfer.html'
   'HTML_Einzelprogramme\dachlaeufer-parkour.html' = 'spiele\dachlaeufer-parkour.html'
   'HTML_Einzelprogramme\only-up-parkour.html'     = 'spiele\nur-hoch.html'
-  'HTML_Einzelprogramme\mario-platformer.html'    = 'spiele\klempner-bros.html'
+  'HTML_Einzelprogramme\mario-platformer.html'    = 'spiele\sprungheld.html'
   'HTML_Einzelprogramme\labyrinth-3d.html'        = 'spiele\labyrinth-3d.html'
   'HTML_Einzelprogramme\makro-rollt.html'         = 'spiele\makro-rollt.html'
   'HTML_Einzelprogramme\neon-sammler.html'        = 'spiele\neon-sammler.html'
@@ -26,12 +26,9 @@ $spiele = [ordered]@{
   'HTML_Einzelprogramme\ki-flugschule.html'       = 'spiele\ki-flugschule.html'
   'HTML_Einzelprogramme\ursuppe.html'             = 'spiele\ursuppe.html'
   'HTML_Einzelprogramme\merge-village.html'       = 'spiele\merge-village.html'
-  'HTML_Einzelprogramme\MyLittleAlchemy1.html'    = 'spiele\my-little-alchemy.html'
-  'HTML_Einzelprogramme\merge test.html'          = 'spiele\merge-test.html'
-  'HTML_Einzelprogramme\dragable.html'            = 'spiele\dragable.html'
-  'HTML_Einzelprogramme\niclas1.html'             = 'spiele\nix.html'
+  'HTML_Einzelprogramme\MyLittleAlchemy1.html'    = 'spiele\elemente-kueche.html'
   'CalcFight\calcfight.html'                      = 'spiele\calcfight.html'
-  'Minecraft_2D\minecraft2d.html'                 = 'spiele\minecraft-2d.html'
+  'Minecraft_2D\minecraft2d.html'                 = 'spiele\blockwelt-2d.html'
   'Kisten-Logik\index.html'                       = 'spiele\kisten-logik\index.html'
   # HTL Labyrinth: Normal/Touch/Analyse liegen im eigenen Repo (htl-labyrinth), hier nur die Zusatzversionen
   'HTL_3D-Modell_Labyrinth\labyrinth-htl-drohne.html' = 'spiele\htl-labyrinth\drohne.html'
@@ -50,6 +47,33 @@ foreach ($quelle in $spiele.Keys) {
 $assetsZiel = Join-Path $site 'spiele\kisten-logik\assets'
 New-Item -ItemType Directory -Force $assetsZiel | Out-Null
 Copy-Item -Path (Join-Path $privat 'Kisten-Logik\assets\*') -Destination $assetsZiel -Recurse -Force
+
+# Neue Spielnamen: sichtbare Titel in den kopierten Dateien ersetzen
+# (Speicherstaende bleiben erhalten, interne Schluessel werden nicht angefasst)
+$d = [char]0x2013; $ue = [char]0x00FC; $oq = [char]0x201E; $cq = [char]0x201C
+$umbenennen = [ordered]@{
+  'spiele\blockwelt-2d.html' = @(
+    @('<title>2D Minecraft</title>', '<title>Blockwelt 2D</title>'),
+    @("2D Minecraft $d Hilfe", "Blockwelt 2D $d Hilfe"),
+    @('<h1>2D Minecraft</h1>', '<h1>Blockwelt 2D</h1>'))
+  'spiele\zahlenband.html' = @(
+    @('<title>Beltmatic</title>', '<title>Zahlenband</title>'))
+  'spiele\sprungheld.html' = @(
+    @('<title>Super Klempner Bros - 2D Parcours</title>', "<title>Sprungheld $d 2D Parcours</title>"),
+    @('<h1>SUPER KLEMPNER BROS</h1>', '<h1>SPRUNGHELD</h1>'))
+  'spiele\nur-hoch.html' = @(
+    @("ein 3D-Parcour-Kletterspiel im Stil von ${oq}Only Up${cq}", 'ein 3D-Parcour-Kletterspiel'))
+}
+foreach ($datei in $umbenennen.Keys) {
+  $pfad = Join-Path $site $datei
+  $t = [IO.File]::ReadAllText($pfad, $utf8)
+  foreach ($paar in $umbenennen[$datei]) { $t = $t.Replace($paar[0], $paar[1]) }
+  [IO.File]::WriteAllText($pfad, $t, $utf8)
+}
+# Elemente-Kueche hat keinen Titel: einen ergaenzen
+$ek = Join-Path $site 'spiele\elemente-kueche.html'
+$t  = [IO.File]::ReadAllText($ek, $utf8)
+if ($t -notmatch '<title>') { $t = $t.Replace('<head>', "<head>`n<title>Elemente-K${ue}che</title>"); [IO.File]::WriteAllText($ek, $t, $utf8) }
 
 # CalcFight: Statistik-Passwort nicht im Klartext veroeffentlichen, nur als SHA-256-Hash
 $cf = Join-Path $site 'spiele\calcfight.html'

@@ -1,0 +1,39 @@
+{
+  "spiele": {
+    "spiele/abgrund-schuerfer.html": {"stand": "b7352aa8610f6def", "updates": []},
+    "spiele/blockwelt-2d.html": {"stand": "893c81290b9a529b", "updates": []},
+    "spiele/calcfight.html": {"stand": "a04c69d734c0ce8c", "updates": []},
+    "spiele/dachlaeufer-parkour.html": {"stand": "0788db2d0fd5e1d7", "updates": []},
+    "spiele/elemente-kueche.html": {"stand": "efb52248539e768e", "updates": []},
+    "spiele/fabrik-imperium.html": {"stand": "5fb4f6cbb2bc35e9", "updates": []},
+    "spiele/htl-labyrinth/3d-ansicht.html": {"stand": "ec06746c3b330fdf", "updates": []},
+    "spiele/htl-labyrinth/beitreten.html": {"stand": "314c186478506c74", "updates": []},
+    "spiele/htl-labyrinth/drohne.html": {"stand": "550622c850df23bb", "updates": []},
+    "spiele/htl-labyrinth/drohnenflug.html": {"stand": "5103438d7ec1b7b7", "updates": []},
+    "spiele/ki-flugschule.html": {"stand": "f1c1858267c98528", "updates": []},
+    "spiele/kisten-logik/index.html": {"stand": "64502f097f47763e", "updates": []},
+    "spiele/kristall-tiefen.html": {"stand": "f4d53088386037cf", "updates": []},
+    "spiele/labyrinth-3d.html": {"stand": "de0215510a23697d", "updates": []},
+    "spiele/makro-rollt.html": {"stand": "3bd6162d6c100172", "updates": []},
+    "spiele/merge-village.html": {"stand": "97cdca77230da64f", "updates": []},
+    "spiele/neon-sammler.html": {"stand": "34d6aba5141fb220", "updates": []},
+    "spiele/nur-hoch.html": {"stand": "ed8696eb57fce31b", "updates": []},
+    "spiele/sprungheld.html": {"stand": "a878f15f05fe20a1", "updates": []},
+    "spiele/sternenfaenger.html": {"stand": "7c816973138a624b", "updates": []},
+    "spiele/ursuppe.html": {"stand": "87e8bc1143cbbb9e", "updates": []},
+    "spiele/vulkan-flitzer/items.html": {"stand": "ed2b374065850c07", "updates": [
+      {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
+      {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
+    ]},
+    "spiele/vulkan-flitzer/normal.html": {"stand": "a20a9c187b2952ee", "updates": [
+      {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
+      {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
+    ]},
+    "spiele/vulkan-flitzer/online.html": {"stand": "80adc0ac11bb7917", "updates": [
+      {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
+      {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
+    ]},
+    "spiele/vulkan-flitzer/touch.html": {"stand": "cf57d38a4848ec2b", "updates": []},
+    "spiele/zahlenband.html": {"stand": "6bb9afba64646027", "updates": []}
+  }
+}

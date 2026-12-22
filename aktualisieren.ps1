@@ -1,5 +1,6 @@
 # Kopiert alle Spiele aus den Projektordnern in diese Homepage und laedt sie zu GitHub hoch.
 # Aufruf:  powershell -ExecutionPolicy Bypass -File aktualisieren.ps1 ["Commit-Nachricht"]
+# Die Nachricht sehen die Spieler im Update-Dialog, z. B. "Vulkan-Flitzer: Neue Strecke; Schnellere Autos"
 # Ohne Push (nur kopieren):  ... -File aktualisieren.ps1 -NurKopieren
 param(
   [string]$Nachricht = "Spiele aktualisiert",
@@ -9,6 +10,19 @@ $ErrorActionPreference = 'Stop'
 $site   = $PSScriptRoot
 $privat = Split-Path $site -Parent
 $utf8   = New-Object System.Text.UTF8Encoding($false)
+
+# Zuerst den neuesten Stand von GitHub holen, sonst wird das Hochladen spaeter abgelehnt
+if (-not $NurKopieren) {
+  Set-Location $site
+  $skripte = @('aktualisieren.ps1', 'erweiterung/einbauen.ps1')
+  $vorher = git rev-parse HEAD
+  git pull --rebase --autostash origin main
+  if ($LASTEXITCODE -ne 0) { throw "Neuester Stand konnte nicht geholt werden - Abbruch, nichts hochgeladen." }
+  if (git ls-files -u) { throw "Lokale Aenderungen passen nicht zum Stand auf GitHub (siehe git status) - Abbruch, nichts hochgeladen." }
+  # Hat sich dieses Skript selbst geaendert, mit der neuen Version weitermachen
+  git diff --quiet $vorher HEAD -- $skripte
+  if ($LASTEXITCODE -ne 0) { & $PSCommandPath -Nachricht $Nachricht; return }
+}
 
 # Quelle (relativ zu "Privat")  ->  Ziel (relativ zur Homepage)
 $spiele = [ordered]@{
@@ -55,18 +69,19 @@ Copy-Item -Path (Join-Path $privat 'Kisten-Logik\assets\*') -Destination $assets
 # Neue Spielnamen: sichtbare Titel in den kopierten Dateien ersetzen
 # (Speicherstaende bleiben erhalten, interne Schluessel werden nicht angefasst)
 $d = [char]0x2013; $ue = [char]0x00FC; $oq = [char]0x201E; $cq = [char]0x201C
+# Achtung: bei nur einem Paar muss ein Komma vor @( stehen, sonst ersetzt PowerShell einzelne Buchstaben
 $umbenennen = [ordered]@{
   'spiele\blockwelt-2d.html' = @(
     @('<title>2D Minecraft</title>', '<title>Blockwelt 2D</title>'),
     @("2D Minecraft $d Hilfe", "Blockwelt 2D $d Hilfe"),
     @('<h1>2D Minecraft</h1>', '<h1>Blockwelt 2D</h1>'))
   'spiele\zahlenband.html' = @(
-    @('<title>Beltmatic</title>', '<title>Zahlenband</title>'))
+    ,@('<title>Beltmatic</title>', '<title>Zahlenband</title>'))
   'spiele\sprungheld.html' = @(
     @('<title>Super Klempner Bros - 2D Parcours</title>', "<title>Sprungheld $d 2D Parcours</title>"),
     @('<h1>SUPER KLEMPNER BROS</h1>', '<h1>SPRUNGHELD</h1>'))
   'spiele\nur-hoch.html' = @(
-    @("ein 3D-Parcour-Kletterspiel im Stil von ${oq}Only Up${cq}", 'ein 3D-Parcour-Kletterspiel'))
+    ,@("ein 3D-Parcour-Kletterspiel im Stil von ${oq}Only Up${cq}", 'ein 3D-Parcour-Kletterspiel'))
 }
 foreach ($datei in $umbenennen.Keys) {
   $pfad = Join-Path $site $datei
@@ -96,12 +111,26 @@ if ($m.Success) {
 }
 
 Write-Host "Spiele kopiert." -ForegroundColor Green
-if ($NurKopieren) { return }
+
+# Update-Dialog in alle Spiele einbauen; beim Hochladen auch die Aenderungsliste fuehren
+$einbauen = Join-Path $site 'erweiterung\einbauen.ps1'
+if ($NurKopieren) { & $einbauen -NurEinbauen; return }
+& $einbauen -Nachricht $Nachricht
 
 Set-Location $site
 git add -A
 git diff --cached --quiet
-if ($LASTEXITCODE -eq 0) { Write-Host "Keine Aenderungen - nichts hochzuladen."; return }
-git commit -m $Nachricht
+if ($LASTEXITCODE -ne 0) {
+  # Nachricht ueber eine Datei uebergeben, damit Anfuehrungszeichen und Umlaute heil bleiben
+  $nachrichtDatei = [IO.Path]::GetTempFileName()
+  [IO.File]::WriteAllText($nachrichtDatei, $Nachricht, $utf8)
+  git commit -F $nachrichtDatei
+  $commitCode = $LASTEXITCODE
+  Remove-Item -LiteralPath $nachrichtDatei
+  if ($commitCode -ne 0) { throw "Commit fehlgeschlagen - nichts hochgeladen." }
+} elseif ((git rev-list --count origin/main..HEAD) -eq '0') {
+  Write-Host "Keine Aenderungen - nichts hochzuladen."; return
+}
 git push origin main
+if ($LASTEXITCODE -ne 0) { throw "Hochladen fehlgeschlagen - bitte das Skript noch einmal starten." }
 Write-Host "Hochgeladen: https://brawlynic.github.io/" -ForegroundColor Green

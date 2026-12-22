@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><script src="../erweiterung/update-dialog.js" data-spiel="spiele/signum-clicker.html"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signum Clicker – Prestige</title>
+<style>
+  /* Zwei Materialien: links die Blaupause (gezeichnet wird hier),
+     rechts die Stückliste auf Papier (gekauft wird hier). */
+  :root{
+    --blue:#164a80;
+    --blue-deep:#0f3763;
+    --line:#dcebfa;
+    --line-soft:rgba(220,235,250,.34);
+    --on-blue:#f3f8fd;
+    --on-blue-2:#b4d0eb;
+    --pencil:#ffc93c;
+    --pencil-press:#e8ac12;
+    --paper:#f4f6f4;
+    --paper-2:#e6ebeb;
+    --rule:#c3ced4;
+    --ink:#15273a;
+    --ink-2:#4e6276;
+    --red:#c93a26;
+    --green:#23784a;
+    --din:Bahnschrift,"DIN Alternate","DIN 2014","Roboto Condensed","Segoe UI",system-ui,sans-serif;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box;min-width:0}
+  [hidden]{display:none !important}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font:16px/1.4 var(--din);
+    color:var(--on-blue);
+    background:
+      linear-gradient(rgba(220,235,250,.10) 1px,transparent 1px) 0 0/100px 100px,
+      linear-gradient(90deg,rgba(220,235,250,.10) 1px,transparent 1px) 0 0/100px 100px,
+      linear-gradient(rgba(220,235,250,.045) 1px,transparent 1px) 0 0/20px 20px,
+      linear-gradient(90deg,rgba(220,235,250,.045) 1px,transparent 1px) 0 0/20px 20px,
+      var(--blue);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:clip;
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
+  ul{list-style:none}
+  :focus-visible{outline:3px solid var(--pencil);outline-offset:3px}
+  .paper :focus-visible,.modal :focus-visible{outline-color:#1c66b4}
+  .ic{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+
+  .app{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(400px,460px);
+    grid-template-rows:minmax(0,1fr);
+    height:100vh;
+    height:100dvh;
+  }
+
+  /* ---------- Blaupause ---------- */
+  .board{
+    margin:16px;
+    min-height:0;
+    padding:14px 18px 0;
+    border:2px solid var(--line);
+    outline:1px solid var(--line-soft);
+    outline-offset:6px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden auto;
+  }
+  .top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+  h1{font-size:19px;font-weight:600;line-height:1.2}
+  .count{font-size:clamp(38px,5.4vw,68px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .count-label{color:var(--on-blue-2);font-size:16px}
+  .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+  .buff{
+    width:210px;
+    padding:6px 10px 8px;
+    background:var(--pencil);
+    color:var(--ink);
+    display:grid;
+    grid-template-columns:1fr auto;
+    gap:2px 8px;
+    font-size:14px;
+    font-weight:600;
+    text-align:left;
+    margin-bottom:6px;
+  }
+  .buff em{font-style:normal;font-variant-numeric:tabular-nums}
+  .buff i{grid-column:1/-1;height:4px;background:rgba(21,39,58,.2)}
+  .buff b{display:block;height:100%;background:var(--ink)}
+
+  .sheet-area{flex:1 1 auto;min-height:250px;display:grid;place-items:center;container-type:size}
+  .sheet{position:relative;width:min(100cqw,100cqh);aspect-ratio:1}
+  .sheet svg.draw{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .draw path{fill:none;stroke:var(--line);stroke-width:2.4}
+  .draw .t{stroke-width:1.2}
+  .draw .c{stroke-width:1.1;stroke-dasharray:18 5 3 5;opacity:0}
+  .draw .g{opacity:.17;stroke-width:1.2}
+  .draw .s.k,.draw .s.t{stroke-dasharray:1 1;stroke-dashoffset:1;transition:stroke-dashoffset .3s ease-out}
+  .draw .s.on{stroke-dashoffset:0}
+  .draw .s.c{transition:opacity .3s}
+  .draw .s.c.on{opacity:.75}
+  .draw text{fill:var(--line);font:600 17px var(--din);text-anchor:middle;opacity:0;transition:opacity .3s}
+  .draw text.on{opacity:1}
+  .instant *{transition:none !important}
+  .spin{transform-origin:0 0}
+  .done .spin{transform:rotate(60deg);transition:transform 1.2s cubic-bezier(.3,0,.2,1)}
+  .done path.s{stroke:var(--pencil)}
+  .done text.s{fill:var(--pencil)}
+  .tempo-ring{fill:none;stroke:var(--pencil);stroke-width:9;stroke-dasharray:1 1;stroke-dashoffset:1}
+  .tempo-track{fill:none;stroke:var(--line);stroke-width:1.5}
+
+  .cookie{
+    position:absolute;
+    left:50%;top:46.77%;
+    width:41%;
+    aspect-ratio:1;
+    transform:translate(-50%,-50%);
+    padding:0;
+    border:0;
+    border-radius:50%;
+    background:#d9dde0;
+    transition:transform .08s;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+  .cookie:hover{transform:translate(-50%,-50%) scale(1.015)}
+  .cookie:active{transform:translate(-50%,-50%) scale(.965)}
+  .portrait{
+    width:100%;height:100%;
+    display:block;
+    border-radius:50%;
+    object-fit:cover;
+    object-position:center 32%;
+    pointer-events:none;
+    -webkit-user-drag:none;
+  }
+  .tempo{
+    position:absolute;
+    left:50%;top:69%;
+    transform:translateX(-50%);
+    font-weight:700;
+    font-size:15px;
+    white-space:nowrap;
+    color:var(--ink);
+    background:var(--pencil);
+    padding:2px 10px;
+    pointer-events:none;
+  }
+  .tempo:empty{display:none}
+  .stamp{
+    position:absolute;
+    left:50%;top:17%;
+    transform:translate(-50%,-50%) rotate(-9deg);
+    padding:5px 16px 7px;
+    border:3px solid var(--pencil);
+    background:var(--blue-deep);
+    color:var(--pencil);
+    font-weight:700;
+    font-size:clamp(17px,2.2vw,24px);
+    line-height:1.15;
+    text-align:center;
+    white-space:nowrap;
+    opacity:0;
+    pointer-events:none;
+  }
+  .stamp span{display:block;font-size:.7em;font-weight:600}
+  .done .stamp{animation:stamp 1.25s ease-out}
+  @keyframes stamp{
+    0%{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(1.7)}
+    14%,82%{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(1)}
+  }
+
+  @media (min-width:901px){
+    .board{position:relative}
+    .top{position:absolute;left:18px;right:18px;top:14px;z-index:2;pointer-events:none}
+  }
+
+  /* Schriftfeld wie auf einer technischen Zeichnung */
+  .title-block{
+    display:grid;
+    grid-template-columns:repeat(12,1fr);
+    margin:8px -18px 0;
+    border-top:2px solid var(--line);
+    background:var(--blue-deep);
+  }
+  .title-block div{grid-column:span 4;padding:6px 12px 8px;border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);position:relative}
+  .title-block div:nth-child(3n){border-right:0}
+  .title-block dt{font-size:13px;color:var(--on-blue-2);line-height:1.3}
+  .title-block dd{font-size:18px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .rank-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--pencil)}
+  .foot{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:0 18px;
+    margin:0 -18px;
+    padding:2px 12px;
+    background:var(--blue-deep);
+    font-size:14px;
+    color:var(--on-blue-2);
+  }
+  .foot span{margin-right:auto}
+  .foot button{background:none;border:0;padding:0 2px;min-height:40px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-soft)}
+  .foot button:hover{color:var(--on-blue);text-decoration-color:currentColor}
+
+  /* ---------- Stückliste auf Papier ---------- */
+  .paper{
+    background:var(--paper);
+    color:var(--ink);
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    box-shadow:-10px 0 30px rgba(6,24,46,.35);
+  }
+  .paper-head{background:var(--paper);border-bottom:2px solid var(--ink);flex:none}
+  .mini{display:none}
+  .tabs{display:flex;padding:10px 12px 0}
+  .tabs button{
+    flex:1 1 auto;
+    position:relative;
+    min-height:46px;
+    padding:0 8px;
+    background:none;
+    border:0;
+    border-bottom:5px solid transparent;
+    font-size:16px;
+    font-weight:600;
+    color:var(--ink-2);
+  }
+  .tabs button:hover{color:var(--ink)}
+  .tabs [aria-selected=true]{color:var(--ink);border-bottom-color:var(--pencil)}
+  .tabs .news::after{content:"";position:absolute;top:8px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+  .amount{display:flex;align-items:center;gap:4px;padding:8px 16px;border-top:1px solid var(--rule);font-size:14px;color:var(--ink-2)}
+  .amount span{margin-right:auto}
+  .amount button{min-width:46px;min-height:34px;padding:0 8px;background:none;border:1px solid var(--rule);font-weight:600;color:var(--ink)}
+  .amount button:hover{border-color:var(--ink)}
+  .amount [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .scroll{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#93a4b1 transparent}
+
+  .row{
+    display:grid;
+    grid-template-columns:42px minmax(0,1fr) 116px;
+    gap:12px;
+    align-items:center;
+    padding:11px 16px;
+    border-bottom:1px solid var(--rule);
+  }
+  .pic{width:42px;height:42px;padding:3px;color:var(--ink-2)}
+  .can .pic,.owned .pic{color:var(--ink)}
+  .unknown,.locked .known{display:none}
+  .locked .unknown{display:block;padding:6px;width:100%;height:100%}
+  .known{display:block;width:100%;height:100%}
+  .name{display:flex;gap:8px;align-items:baseline;font-size:17px;font-weight:600;line-height:1.25}
+  .qty{font-weight:700;font-size:20px;margin-left:auto;font-variant-numeric:tabular-nums}
+  .sub{font-size:14px;line-height:1.35;color:var(--ink-2)}
+  .ms{display:none;align-items:center;gap:8px;margin-top:5px;font-size:13px;color:var(--ink-2);white-space:nowrap}
+  .has-ms .ms{display:flex}
+  .ms i{flex:1;height:5px;background:var(--rule)}
+  .ms b{display:block;height:100%;background:#1c66b4;transition:width .2s}
+  .buy{
+    width:100%;
+    min-height:50px;
+    padding:4px 6px;
+    background:none;
+    border:1px solid var(--rule);
+    color:var(--ink-2);
+    line-height:1.2;
+    font-variant-numeric:tabular-nums;
+  }
+  .buy b{display:block;font-size:16px;font-weight:700}
+  .buy small{display:block;font-size:13px}
+  .buy[aria-disabled=true]{cursor:default}
+  .buy[aria-disabled=false]{background:var(--pencil);border-color:var(--pencil);color:var(--ink);box-shadow:0 3px 0 var(--pencil-press)}
+  .buy[aria-disabled=false]:hover{background:#ffd566}
+  .buy[aria-disabled=false]:active{transform:translateY(3px);box-shadow:none}
+  .bought{animation:bought .45s ease-out}
+  @keyframes bought{from{background:#ffe9a8}}
+
+  .prestige-box{padding:16px;background:var(--ink);color:var(--on-blue)}
+  .prestige-box dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .prestige-box dt{font-size:14px;color:var(--on-blue-2)}
+  .prestige-box dd{font-size:32px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .bar{height:6px;background:rgba(220,235,250,.22)}
+  .bar b{display:block;height:100%;background:var(--pencil)}
+  .prestige-box p{font-size:14px;margin:6px 0 12px;color:var(--on-blue-2)}
+  .big{
+    width:100%;
+    min-height:48px;
+    padding:8px 14px;
+    border:0;
+    background:var(--pencil);
+    color:var(--ink);
+    font-weight:700;
+    font-size:17px;
+  }
+  .big:hover{background:#ffd566}
+  .big[aria-disabled=true]{background:rgba(220,235,250,.13);color:var(--on-blue-2);cursor:default}
+  .star{background:#fff5d2}
+  .ultra{background:#e3edf8}
+  .owned{grid-template-columns:42px minmax(0,1fr) auto;background:var(--paper-2)}
+  .ok{display:flex;align-items:center;gap:5px;color:var(--green);font-weight:600;font-size:14px}
+  .ok .ic{width:18px;height:18px;stroke-width:2.4}
+
+  .extra{padding:16px}
+  .extra h2{font-size:20px;line-height:1.2;margin-bottom:2px}
+  .extra>p{font-size:14px;color:var(--ink-2);margin-bottom:12px}
+  .ach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ach li{border:1px solid var(--rule);padding:8px 10px 10px;display:flex;flex-direction:column;color:var(--ink-2)}
+  .ach strong{font-size:15px;line-height:1.25}
+  .ach span{font-size:13px;line-height:1.3;margin-bottom:8px}
+  .ach i{display:block;height:4px;background:var(--rule);margin-top:auto}
+  .ach i b{display:block;height:100%;background:var(--ink-2)}
+  .ach .got{background:var(--pencil);border-color:var(--pencil);color:var(--ink)}
+  .ach .got i{display:none}
+  .stats{border-top:1px solid var(--rule);margin:8px 0 24px}
+  .stats div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:15px}
+  .stats dd{font-weight:700;font-variant-numeric:tabular-nums}
+  .extra .stats-h{margin-top:24px}
+  .code-form{display:flex;gap:8px}
+  .code-form input{flex:1;min-height:46px;padding:0 12px;background:#fff;border:1px solid var(--ink-2);border-radius:0;font-size:16px}
+  .code-form input:disabled{background:var(--paper-2);color:var(--green);-webkit-text-fill-color:var(--green);opacity:1}
+  .code-form button{min-height:46px;padding:0 18px;border:0;background:var(--ink);color:var(--paper);font-weight:600}
+  .code-form button:disabled{background:var(--green);cursor:default}
+  .code-msg{min-height:1.5em;margin-top:8px;font-size:14px;color:var(--ink-2)}
+  .code-msg.ok{color:var(--green)}
+  .code-msg.err{color:var(--red)}
+
+  /* ---------- Goldene Popups ---------- */
+  .golden,.cucumber{position:fixed;z-index:60;padding:0;border:0;background:none;animation:popin .35s cubic-bezier(.2,1.5,.5,1)}
+  .golden svg{display:block;width:104px;height:66px;animation:sway 1.6s ease-in-out infinite;filter:drop-shadow(0 6px 6px rgba(6,24,46,.45))}
+  .cucumber{display:flex;flex-direction:column;align-items:center;max-width:calc(100vw - 24px);color:var(--ink)}
+  .cucumber svg{display:block;width:124px;height:78px;animation:sway 1.3s ease-in-out infinite;filter:drop-shadow(0 6px 6px rgba(6,24,46,.45))}
+  .cucumber .label{background:var(--paper);border:2px solid var(--ink);padding:5px 12px 6px;font-size:14px;line-height:1.3;text-align:center}
+  .cucumber .label b{display:block;font-size:15px}
+  .cucumber[data-tier=monat] .label{background:#ffe9a8}
+  .cucumber[data-tier=jahr] .label{background:var(--pencil)}
+  .golden:hover svg,.cucumber:hover svg{animation-play-state:paused}
+  @keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+  @keyframes popin{from{opacity:0;transform:scale(.3)}}
+
+  /* ---------- Flieger, Meldungen, Dialog ---------- */
+  .floaters{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+  .floater{
+    position:absolute;
+    font-weight:700;
+    font-size:22px;
+    white-space:nowrap;
+    color:#fff;
+    text-shadow:0 0 4px var(--blue-deep),0 0 4px var(--blue-deep),0 2px 8px var(--blue-deep);
+    animation:rise 1.1s ease-out forwards;
+  }
+  .floater.crit{font-size:30px;color:var(--pencil)}
+  .floater.bad{font-size:26px;color:#ffb3a6}
+  @keyframes rise{from{opacity:1;transform:translate(-50%,-50%)}60%{opacity:1}to{opacity:0;transform:translate(-50%,-110px)}}
+  .toasts{position:fixed;left:32px;bottom:200px;z-index:50;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+  .toast{
+    display:flex;gap:10px;align-items:center;
+    width:min(300px,calc(100vw - 32px));
+    padding:10px 14px;
+    background:var(--paper);
+    color:var(--ink);
+    box-shadow:0 8px 24px rgba(6,24,46,.45);
+    font-size:14px;line-height:1.3;
+    animation:slide .3s ease-out,fade .4s 4.1s forwards;
+  }
+  .toast .ic{flex:none;width:34px;height:34px}
+  .toast strong{display:block;font-size:16px}
+  @keyframes slide{from{opacity:0;transform:translateX(-30px)}}
+  @keyframes fade{to{opacity:0}}
+  .modal-backdrop{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(8,28,52,.72)}
+  .modal{width:min(100%,440px);background:var(--paper);color:var(--ink);padding:22px 22px 18px;border:2px solid var(--ink);outline:1px solid var(--line);outline-offset:5px}
+  .modal h2{font-size:24px;line-height:1.2;margin-bottom:8px}
+  .modal p{margin-bottom:18px;line-height:1.45}
+  .modal-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+  .modal button{min-height:46px;padding:0 18px;border:1px solid var(--ink-2);background:none;font-weight:600}
+  .modal button:hover{border-color:var(--ink);background:var(--paper-2)}
+  .modal #confirmOk{background:var(--pencil);border-color:var(--pencil)}
+  .modal #confirmOk:hover{background:#ffd566}
+  .modal #confirmOk.danger{background:var(--red);border-color:var(--red);color:#fff}
+
+  /* ---------- Schmale Bildschirme ---------- */
+  @media (max-width:900px){
+    html,body{height:auto}
+    .app{display:block;height:auto}
+    .board{margin:10px;padding:12px 12px 0;outline-offset:4px;overflow:visible}
+    .title-block,.foot{margin-inline:-12px}
+    .sheet-area{container-type:inline-size;min-height:0}
+    .sheet{width:min(100cqw,70vh)}
+    .paper{height:auto;box-shadow:none;min-height:100vh}
+    .paper-head{position:sticky;top:0;z-index:20}
+    .mini{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 16px 0;font-size:14px;color:var(--ink-2)}
+    .mini b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+    .tabs{padding-top:0}
+    .scroll{overflow:visible}
+    .toasts{left:16px;bottom:16px}
+  }
+  @media (max-width:520px){
+    h1{font-size:16px}
+    .buff{width:168px;font-size:13px}
+    .foot span{flex:1 0 100%;padding-top:8px}
+    .foot button:last-child{margin-left:auto}
+    .title-block div{padding-inline:8px}
+    .title-block dd{font-size:16px}
+    .row{grid-template-columns:36px minmax(0,1fr) 104px;gap:10px;padding-inline:12px}
+    .owned{grid-template-columns:36px minmax(0,1fr) auto}
+    .pic{width:36px;height:36px}
+    .tabs button{font-size:15px;padding:0 4px}
+    .draw text{font-size:22px}
+  }
+  @media (min-width:901px) and (max-height:760px){
+    .board{margin:10px 12px;padding-top:10px}
+    .count{font-size:44px}
+    .title-block dd{font-size:16px}
+    .title-block div{padding-block:3px 5px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01s !important;transition-duration:.01s !important}
+    .golden svg,.cucumber svg{animation:none}
+    .floater{animation:none}
+    .toast{animation:none}
+    .done .stamp{animation:none;opacity:1}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="board">
+    <div class="top">
+      <div>
+        <h1>Signum Clicker</h1>
+        <div id="drawings" class="count">0</div>
+        <div class="count-label">Zeichnungen</div>
+      </div>
+      <div class="side"><div id="buffs"></div></div>
+    </div>
+
+    <div class="sheet-area">
+      <div id="sheet" class="sheet">
+        <svg class="draw" viewBox="-310 -290 620 620" aria-hidden="true">
+          <g id="ghost"></g>
+          <g id="ink"></g>
+          <circle class="tempo-track" r="139"/>
+          <circle id="tempoRing" class="tempo-ring" r="134" pathLength="1" transform="rotate(-90)"/>
+        </svg>
+        <button id="signumButton" class="cookie" type="button" aria-label="Signum zeichnen">
+          <img class="portrait" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23f4efe1'/><g fill='none' stroke='%231d4f8c' stroke-width='3' stroke-linejoin='round'><path d='M14 68h72L50 32z'/><path d='M36 68a14 14 0 0 1 28 0M50 68v-8'/></g></svg>" alt="Geodreieck" draggable="false">
+        </button>
+        <div id="tempo" class="tempo"></div>
+        <div class="stamp"><span>Blatt fertig</span><b id="stampText"></b></div>
+      </div>
+    </div>
+
+    <dl class="title-block">
+      <div><dt>pro Sekunde</dt><dd id="cps">0</dd></div>
+      <div><dt>pro Klick</dt><dd id="clickPower">1</dd></div>
+      <div><dt>insgesamt</dt><dd id="total">0</dd></div>
+      <div><dt>Bauteil</dt><dd id="partName"></dd></div>
+      <div><dt>Blatt <span id="sheetNo">1</span></dt><dd><span id="strokeCount"></span></dd></div>
+      <div><dt>Rang</dt><dd id="rank"></dd><b id="rankBar" class="rank-bar"></b></div>
+    </dl>
+    <div class="foot">
+      <span id="saveState">Speichert automatisch</span>
+      <button id="codeLink" type="button">Geheimcode</button>
+      <button id="resetBtn" type="button">Alles löschen</button>
+    </div>
+  </main>
+
+  <aside id="paper" class="paper" aria-label="Einkauf">
+    <div class="paper-head">
+      <div class="mini"><span>Zeichnungen</span><b id="miniCount">0</b></div>
+      <div id="tabs" class="tabs" role="tablist" aria-label="Bereiche">
+        <button type="button" role="tab" id="tab-buero" data-tab="buero" aria-controls="panel-buero">Büro</button>
+        <button type="button" role="tab" id="tab-werkzeug" data-tab="werkzeug" aria-controls="panel-werkzeug">Werkzeug</button>
+        <button type="button" role="tab" id="tab-prestige" data-tab="prestige" aria-controls="panel-prestige">Prestige</button>
+        <button type="button" role="tab" id="tab-erfolge" data-tab="erfolge" aria-controls="panel-erfolge">Erfolge</button>
+      </div>
+      <div id="amount" class="amount" role="group" aria-label="Menge pro Kauf">
+        <span>Menge pro Kauf</span>
+        <button type="button" data-n="1">1</button>
+        <button type="button" data-n="10">10</button>
+        <button type="button" data-n="100">100</button>
+        <button type="button" data-n="max">Max</button>
+      </div>
+    </div>
+    <div class="scroll">
+      <div id="panel-buero" role="tabpanel" aria-labelledby="tab-buero"><ul id="shop"></ul></div>
+      <div id="panel-werkzeug" role="tabpanel" aria-labelledby="tab-werkzeug" hidden><ul id="upgrades"></ul></div>
+      <div id="panel-prestige" role="tabpanel" aria-labelledby="tab-prestige" hidden>
+        <div class="prestige-box">
+          <dl>
+            <div><dt>Deine Punkte</dt><dd id="prestigePoints">0</dd></div>
+            <div><dt>Bei Neustart</dt><dd id="prestigeGain">+0</dd></div>
+          </dl>
+          <div class="bar"><b id="prestigeBar"></b></div>
+          <p id="prestigeNext"></p>
+          <button id="prestigeBtn" class="big" type="button" aria-disabled="true"></button>
+        </div>
+        <ul id="mastery"></ul>
+        <ul id="prestigeUpgrades"></ul>
+      </div>
+      <div id="panel-erfolge" class="extra" role="tabpanel" aria-labelledby="tab-erfolge" hidden>
+        <h2>Erfolge</h2>
+        <p id="achSummary"></p>
+        <ul id="achievements" class="ach"></ul>
+        <h2 class="stats-h">Statistik</h2>
+        <dl id="stats" class="stats"></dl>
+        <h2>Geheimcode</h2>
+        <p>Schaltet etwas Verborgenes frei.</p>
+        <form id="codeForm" class="code-form" autocomplete="off">
+          <input id="codeInput" type="text" placeholder="Code" aria-label="Geheimcode" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="40">
+          <button id="codeBtn" type="submit">Einlösen</button>
+        </form>
+        <div id="codeMsg" class="code-msg" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<button id="golden" class="golden" type="button" hidden aria-label="Goldenes Zeichendreieck fangen">
+  <svg viewBox="0 0 104 66" aria-hidden="true">
+    <path d="M4 60L52 6l48 54z" fill="#ffc93c"/>
+    <path d="M52 6l48 54H52z" fill="#eda915"/>
+    <path d="M4 60L52 6l48 54z" fill="none" stroke="#8a5a00" stroke-width="2.500" stroke-linejoin="round"/>
+    <path d="M34 50a18 18 0 0 1 36 0z" fill="#164a80" stroke="#8a5a00" stroke-width="2"/>
+    <path d="M14 59v-5M22 59v-7M30 59v-5M74 59v-5M82 59v-7M90 59v-5M52 59v-6" stroke="#8a5a00" stroke-width="2"/>
+    <path d="M17 50L49 14" stroke="#fff3c4" stroke-width="3" stroke-linecap="round"/>
+  </svg>
+</button>
+<button id="cucumber" class="cucumber" type="button" hidden data-tier="woche">
+  <svg viewBox="0 0 124 78" aria-hidden="true">
+    <path d="M14 52C8 38 20 27 36 30c18 4 34 0 48-10 14-9 30-4 32 9 2 14-10 24-26 32-22 11-68 12-76-9z" fill="#f2c02f"/>
+    <path d="M14 52c8 21 54 20 76 9 16-8 28-18 26-32-6 12-20 20-36 26-24 8-56 8-66-3z" fill="#c98f10"/>
+    <path d="M14 52C8 38 20 27 36 30c18 4 34 0 48-10 14-9 30-4 32 9 2 14-10 24-26 32-22 11-68 12-76-9z" fill="none" stroke="#6e4a00" stroke-width="2.500"/>
+    <path d="M114 20c2-7 6-9 8-14" stroke="#3f7d3a" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M26 37c14 2 34 3 52-7" stroke="#fff0b0" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <g fill="#8a5f05"><circle cx="30" cy="52" r="2.400"/><circle cx="46" cy="46" r="2.400"/><circle cx="58" cy="57" r="2.400"/><circle cx="74" cy="46" r="2.400"/><circle cx="90" cy="45" r="2.400"/><circle cx="98" cy="28" r="2.400"/></g>
+  </svg>
+  <span class="label"><b id="cucumberName"></b><span id="cucumberInfo"></span></span>
+</button>
+
+<div id="floaters" class="floaters" aria-hidden="true"></div>
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+<div id="confirmModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+  <div class="modal">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText"></p>
+    <div class="modal-actions">
+      <button id="confirmCancel" type="button">Abbrechen</button>
+      <button id="confirmOk" type="button">Bestätigen</button>
+    </div>
+  </div>
+</div>
+
+<noscript><p style="padding:20px">Für dieses Spiel muss JavaScript aktiviert sein.</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ====================================================================
+     1. Konstanten und Spieldaten
+     ==================================================================== */
+  const SAVE_KEY = 'signum-clicker-prestige-save-v1';
+  const AUTOSAVE_MS = 10000;
+  const PRESTIGE_BASE = 10000;       /* so viele Zeichnungen kostet der erste Punkt */
+  const PRESTIGE_ROOT = 3;           /* n Punkte kosten n^3 mal so viel */
+  const START_BONUS = 1000;
+  const BUILDING_SCALE = 1.15;
+
+  const CPS_PER_CLICK = 0.02;        /* jeder Klick bringt zusätzlich 2 % der Sekundenleistung */
+  const CRIT_CHANCE = 0.05;
+  const CRIT_MULT = 10;
+  const COMBO_STEP = 0.04;           /* 25 schnelle Klicks bis zum vollen Tempo */
+  const COMBO_BONUS = 2;             /* volles Tempo = ×3 */
+  const COMBO_HOLD_MS = 900;
+  const COMBO_DECAY = 0.55;          /* Anteil pro Sekunde */
+
+  const AUTO_CLICK_RATE = 5;
+  const AUTO_CLICK_INTERVAL = 1 / AUTO_CLICK_RATE;
+  const SECRET_CODE = 'freihandskizze';
+
+  const AWAY_CAP_S = 8 * 3600;
+  const OFFLINE_FACTOR = 0.5;
+  const OFFLINE_MIN_S = 60;
+
+  const GOLDEN_MIN_MS = 60000, GOLDEN_MAX_MS = 180000, GOLDEN_LIFETIME_MS = 13000;
+  const CUCUMBER_MIN_MS = 90000, CUCUMBER_MAX_MS = 240000, CUCUMBER_LIFETIME_MS = 12000;
+  const POPUP_MARGIN = 12;
+
+  const SHEET_CLICKS = 15;           /* Prämie je fertigem Blatt: 15 Klicks ... */
+  const SHEET_SECONDS = 3;           /* ... plus 3 Sekunden Büroleistung */
+  const OFFICE_STROKES = 0.5;        /* Striche pro Sekunde, die das Büro selbst zeichnet */
+
+  const ACHIEVEMENT_BONUS = 0.02;
+  const MASTERY_BONUS = 1.25;
+  const MASTERY_BASE_COST = 100;
+  const MASTERY_SCALE = 2;
+
+  const MILESTONES = [10, 25, 50, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000];
+
+  const CUCUMBER_TIERS = [
+    { id: 'woche', name: 'Goldene Gurke der Woche',  pct: 0.25, weight: 0.6, mult: 2, secs: 30 },
+    { id: 'monat', name: 'Goldene Gurke des Monats', pct: 0.50, weight: 0.3, mult: 3, secs: 45 },
+    { id: 'jahr',  name: 'Goldene Gurke des Jahres', pct: 0.75, weight: 0.1, mult: 5, secs: 60 }
+  ];
+
+  const BUILDINGS = [
+    { id: 'bleistift',     name: 'Bleistift',          baseCost: 15,     baseCps: 0.1,  desc: 'HB-Bleistift für die ersten Skizzen.' },
+    { id: 'geodreieck',    name: 'Geodreieck',         baseCost: 100,    baseCps: 1,    desc: 'Parallelen und rechte Winkel im Akkord.' },
+    { id: 'zirkel',        name: 'Zirkel',             baseCost: 1100,   baseCps: 8,    desc: 'Kreise und Radien mit ruhiger Hand.' },
+    { id: 'lineal',        name: 'Lineal',             baseCost: 12000,  baseCps: 47,   desc: 'Millimetergenaue Linien für jedes Maß.' },
+    { id: 'zeichenplatte', name: 'Zeichenplatte',      baseCost: 130000, baseCps: 260,  desc: 'Die klassische Platte für saubere Normschrift.' },
+    { id: 'cad',           name: 'CAD-Arbeitsplatz',   baseCost: 1.4e6,  baseCps: 1400, desc: 'Digitale Konstruktion direkt am System.' },
+    { id: 'plotter',       name: 'Plotter',            baseCost: 2e7,    baseCps: 7800, desc: 'Bringt jede Zeichnung formatfüllend zu Papier.' },
+    { id: 'norm',          name: 'Normprüfung',        baseCost: 3.3e8,  baseCps: 44000, desc: 'Prüft Zeichnungen auf DIN- und ISO-Normen.' },
+    { id: 'archiv',        name: 'Zeichnungsarchiv',   baseCost: 5e9,    baseCps: 2.6e5, desc: 'Bewahrt jede Zeichnung für die Nachwelt auf.' },
+    { id: 'patentamt',     name: 'Patentamt',          baseCost: 8e10,   baseCps: 1.6e6, desc: 'Meldet jede Skizze als Patent an.' },
+    { id: 'kizeichner',    name: 'KI-Zeichner',        baseCost: 1.5e12, baseCps: 1e7,   desc: 'Zeichnet rund um die Uhr ohne Pause.' },
+    { id: 'quantenbuero',  name: 'Quantenbüro',        baseCost: 3e13,   baseCps: 7.5e7, desc: 'Jedes Blatt ist zugleich leer und fertig.' },
+    { id: 'orbitalwerft',  name: 'Orbitalwerft',       baseCost: 6e14,   baseCps: 6e8,   desc: 'Konstruiert im All, wo kein Blatt verrutscht. Fast.' },
+    { id: 'parallel',      name: 'Parallelprojektion', baseCost: 1.2e16, baseCps: 5e9,   desc: 'Zeichnet in allen Paralleluniversen mit.' }
+  ];
+
+  const CLICK_UPGRADES = [
+    { id: 'hb',           name: 'HB-Bleistift', icon: 'bleistift', baseCost: 50,     add: 1,     scale: 1.5,  desc: 'Der Klassiker für jede Skizze.' },
+    { id: 'tusche',       name: 'Tuschefüller', baseCost: 8000,   add: 8,     scale: 1.55, desc: 'Saubere Linien in Tusche.' },
+    { id: 'cadmaus',      name: 'CAD-Maus',     baseCost: 500000, add: 60,    scale: 1.6,  desc: 'Präzise am CAD-System.' },
+    { id: 'pinsel',       name: 'Pinsel',       baseCost: 3e7,    add: 350,   scale: 1.65, desc: 'Breite, ausdrucksstarke Striche.' },
+    { id: 'federkiel',    name: 'Federkiel',    baseCost: 2e9,    add: 2500,  scale: 1.7,  desc: 'Meisterhafte Kalligrafie.' },
+    { id: 'quantenstift', name: 'Quantenstift', baseCost: 1.5e11, add: 20000, scale: 1.75, desc: 'Zeichnet in mehreren Dimensionen zugleich.' }
+  ];
+
+  const PRESTIGE_UPGRADES = [
+    { id: 'ruhigehand',      name: 'Ruhige Hand',        cost: 1,  click: 1.5, desc: '+50 % Klickkraft.' },
+    { id: 'startkapital',    name: 'Startkapital',       cost: 2,  desc: 'Sofort 1.000 Zeichnungen. Auch jeder Neustart beginnt damit.' },
+    { id: 'zeichenbuero',    name: 'Zeichenbüro-Ausbau', cost: 2,  cps: 1.5,   desc: '+50 % Zeichnungen pro Sekunde.' },
+    { id: 'meisterwerk',     name: 'Meisterwerk',        cost: 3,  click: 2,   desc: '+100 % Klickkraft.' },
+    { id: 'gurkenschutz',    name: 'Gurkenschutz',       cost: 3,  desc: 'Die Goldene Gurke zieht ein Viertel weniger ab.' },
+    { id: 'goldenerzirkel',  name: 'Goldener Zirkel',    icon: 'zirkel', cost: 4, click: 1.25, cps: 1.25, desc: '+25 % auf Klickkraft und Zeichnungen pro Sekunde.' },
+    { id: 'mengenrabatt',    name: 'Mengenrabatt',       cost: 4,  desc: 'Alles im Büro kostet 10 % weniger.' },
+    { id: 'startvorteil',    name: 'Startvorteil',       cost: 4,  desc: 'Jeder Neustart beginnt mit 5 Bleistiften.' },
+    { id: 'industrienorm',   name: 'Industrienorm',      cost: 5,  cps: 2,     desc: '+100 % Zeichnungen pro Sekunde.' },
+    { id: 'goldenefeder',    name: 'Goldene Feder',      icon: 'federkiel', cost: 5, desc: 'Das Goldene Zeichendreieck bringt den doppelten Bonus.' },
+    { id: 'festergriff',     name: 'Fester Griff',       cost: 6,  click: 2.5, desc: '+150 % Klickkraft.' },
+    { id: 'fabrikplanung',   name: 'Fabrikplanung',      cost: 6,  cps: 2.5,   desc: '+150 % Zeichnungen pro Sekunde.' },
+    { id: 'prestigemeister', name: 'Prestigemeister',    cost: 8,  desc: '+25 % Prestige-Punkte bei jedem Neustart.' },
+    { id: 'unendlichehand',  name: 'Unendliche Hand',    cost: 120, ultra: true, click: 10, desc: 'Klickkraft ×10. Ein Klick wie ein ganzes Büro.' },
+    { id: 'goldenerregen',   name: 'Goldener Regen',     cost: 200, ultra: true, desc: 'Das Goldene Zeichendreieck bringt den 10-fachen Bonus.' },
+    { id: 'zeichenimperium', name: 'Zeichenimperium',    cost: 400, ultra: true, cps: 10,   desc: 'Zeichnungen pro Sekunde ×10.' },
+    { id: 'grosshandel',     name: 'Großhandel',         cost: 700, ultra: true, desc: 'Alles im Büro kostet 30 % weniger.' },
+    { id: 'prestigetitan',   name: 'Prestige-Titan',     cost: 1500, ultra: true, desc: 'Doppelte Prestige-Punkte bei jedem Neustart.' },
+    { id: 'zeichnungssturm', name: 'Zeichnungssturm',    cost: 5000, ultra: true, cps: 25,  desc: 'Zeichnungen pro Sekunde ×25. Das Büro läuft heiß.' }
+  ];
+
+  const RANKS = [
+    [0, 'Kritzelei'], [500, 'Skizze'], [2e4, 'Entwurf'], [1e6, 'Reinzeichnung'], [1e8, 'Konstruktion'],
+    [1e10, 'Baugruppe'], [1e12, 'Normteil'], [1e14, 'Patent'], [1e17, 'Meisterwerk'], [1e21, 'Weltnorm'], [1e27, 'Legende']
+  ];
+
+  const totalBuildings = () => BUILDINGS.reduce((n, b) => n + countOf(b.id), 0);
+  const maxBuilding = () => BUILDINGS.reduce((n, b) => Math.max(n, countOf(b.id)), 0);
+  const ACHIEVEMENTS = [
+    { id: 'click100',  name: 'Handgelenk warm',    desc: '100-mal selbst geklickt',            goal: 100,  val: () => state.handClicks },
+    { id: 'click1k',   name: 'Schwielen',          desc: '1.000-mal selbst geklickt',          goal: 1000, val: () => state.handClicks },
+    { id: 'click10k',  name: 'Sehnenscheide',      desc: '10.000-mal selbst geklickt',         goal: 10000, val: () => state.handClicks },
+    { id: 'tempo',     name: 'Volles Tempo',       desc: 'Tempo ×3 erreicht',                  goal: 1,    val: () => state.flags.tempo ? 1 : 0 },
+    { id: 'crit',      name: 'Meisterstrich',      desc: 'Einen Meisterstrich gezogen',        goal: 1,    val: () => state.flags.crit ? 1 : 0 },
+    { id: 'sheet1',    name: 'Erstes Blatt',       desc: '1 Blatt fertig gezeichnet',          goal: 1,    val: () => state.sheets },
+    { id: 'sheet25',   name: 'Mappe voll',         desc: '25 Blätter fertig gezeichnet',       goal: 25,   val: () => state.sheets },
+    { id: 'sheet200',  name: 'Planschrank',        desc: '200 Blätter fertig gezeichnet',      goal: 200,  val: () => state.sheets },
+    { id: 'drawn1k',   name: 'Papierstau',         desc: '1.000 Zeichnungen insgesamt',        goal: 1e3,  val: () => state.drawn },
+    { id: 'drawn1m',   name: 'Millimeterpapier',   desc: '1 Million Zeichnungen insgesamt',    goal: 1e6,  val: () => state.drawn },
+    { id: 'drawn1g',   name: 'Aktenberg',          desc: '1 Milliarde Zeichnungen insgesamt',  goal: 1e9,  val: () => state.drawn },
+    { id: 'drawn1t',   name: 'Waldsterben',        desc: '1 Billion Zeichnungen insgesamt',    goal: 1e12, val: () => state.drawn },
+    { id: 'drawn1q',   name: 'Papierplanet',       desc: '1 Trillion Zeichnungen insgesamt',   goal: 1e18, val: () => state.drawn },
+    { id: 'build10',   name: 'Kleines Büro',       desc: '10 Anschaffungen gleichzeitig',      goal: 10,   val: totalBuildings },
+    { id: 'build100',  name: 'Großraumbüro',       desc: '100 Anschaffungen gleichzeitig',     goal: 100,  val: totalBuildings },
+    { id: 'build500',  name: 'Konzern',            desc: '500 Anschaffungen gleichzeitig',     goal: 500,  val: totalBuildings },
+    { id: 'one100',    name: 'Sammelleidenschaft', desc: '100 Stück von einer Anschaffung',    goal: 100,  val: maxBuilding },
+    { id: 'allkinds',  name: 'Voll ausgestattet',  desc: 'Jede Anschaffung mindestens einmal', goal: BUILDINGS.length, val: () => BUILDINGS.filter(b => countOf(b.id) > 0).length },
+    { id: 'gold1',     name: 'Goldener Winkel',    desc: '1 Goldenes Zeichendreieck gefangen', goal: 1,    val: () => state.goldens },
+    { id: 'gold25',    name: 'Goldgräber',         desc: '25 Goldene Zeichendreiecke gefangen', goal: 25,  val: () => state.goldens },
+    { id: 'gurke1',    name: 'Sauer macht lustig', desc: '1 Goldene Gurke genommen',           goal: 1,    val: () => state.cucumbers },
+    { id: 'gurkeklug', name: 'Gurkentrick',        desc: 'Goldene Gurke fast ohne Verlust genommen', goal: 1, val: () => state.flags.trick ? 1 : 0 },
+    { id: 'pres1',     name: 'Neues Blatt',        desc: '1-mal neu gestartet mit Prestige',   goal: 1,    val: () => state.prestigeCount },
+    { id: 'pres10',    name: 'Radiergummi',        desc: '10-mal neu gestartet mit Prestige',  goal: 10,   val: () => state.prestigeCount }
+  ];
+
+  /* Strichzeichnungen im 24er-Raster, passend zum Zeichenblatt. */
+  const ICONS = {
+    bleistift: '<path d="M4 20l1.2-4.6L16.6 4a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8zM14.5 6.1l3.4 3.4M5.2 15.4l3.4 3.4"/>',
+    geodreieck: '<path d="M1.5 18h21L12 7zM7.5 18a4.5 4.5 0 0 1 9 0M12 18v-2.5"/>',
+    zirkel: '<circle cx="12" cy="5" r="2"/><path d="M11.2 6.9L6 21M12.8 6.9L18 21M12 3V1.5M8.3 15c2.4 1.2 5 1.2 7.4 0"/>',
+    lineal: '<path d="M2 8h20v8H2zM6 8v3M10 8v4.5M14 8v3M18 8v4.5"/>',
+    zeichenplatte: '<path d="M3 4h18v14H3zM3 8.5h18M7 4v14M12 12h5.5M12 15h3M6 21l1-3M18 21l-1-3"/>',
+    cad: '<path d="M3 4h18v12H3zM9 20h6M12 16v4M8 13l4-6 4 6z"/>',
+    plotter: '<path d="M6 14H3V9h18v5h-3M6 12.5V21h12v-8.5zM6 9V3.5h12V9M9 16h6M9 18.5h4"/>',
+    norm: '<path d="M5 3h11l3 3v15H5zM16 3v3h3M8.5 13l2.5 2.5L15.5 10"/>',
+    archiv: '<path d="M5 3h14v18H5zM5 9h14M5 15h14M10.5 6h3M10.5 12h3M10.5 18h3"/>',
+    patentamt: '<path d="M11 15H4V3h16v12h-1M7.5 7h9M7.5 10.5h5"/><circle cx="15" cy="15" r="3.2"/><path d="M13 17.6V22l2-1.4L17 22v-4.4"/>',
+    kizeichner: '<path d="M5 8h14v11H5zM12 8V4.5M9 15.5h6M2.5 12v3M21.5 12v3"/><circle cx="12" cy="3.4" r="1.1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>',
+    quantenbuero: '<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
+    orbitalwerft: '<circle cx="12" cy="12" r="5"/><path d="M7.4 14.2C3.6 16.7 1.4 18.8 2 19.7c.9 1.4 7-1.500 13-5.300S24 5.900 23 4.500c-.6-.9-3.400 0-7.200 1.900"/>',
+    parallel: '<path d="M3 9h10v11H3zM3 9l7-5h10v11l-7 5M13 9l7-5"/>',
+    tusche: '<path d="M9 2h6v10l-2 5h-2l-2-5zM9 7h6M12 17v4M4 21h16"/>',
+    cadmaus: '<path d="M7 9a5 5 0 0 1 10 0v6a5 5 0 0 1-10 0zM12 4v6.500M7 10.500h10"/>',
+    pinsel: '<path d="M10 2h4v9h-4zM8 11h8v4H8zM8 15c0 3 2.500 4 4 7 1.500-3 4-4 4-7"/>',
+    federkiel: '<path d="M20 3C12 3 7 8 6 16l-2 5M6 16c7 0 12-4 14-13M7 14l7-6"/>',
+    quantenstift: '<path d="M10 3h4v10l-2 5-2-5zM12 18v3"/><ellipse cx="12" cy="9" rx="10" ry="3.500" transform="rotate(-24 12 9)"/>',
+    ruhigehand: '<path d="M2 8c2-4 3 4 5 0s3 4 5 0 3 4 5 0 3 4 5 0M2 17h20"/>',
+    startkapital: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v5c0 1.700 3.600 3 8 3s8-1.300 8-3V6M4 11v5c0 1.700 3.600 3 8 3s8-1.300 8-3v-5"/>',
+    zeichenbuero: '<path d="M4 21V5l9-3v19M13 8h7v13M2 21h20M7 8h3M7 12h3M7 16h3M16 12h1M16 16h1"/>',
+    meisterwerk: '<path d="M3 4h18v16H3zM12 7.500l1.500 3 3.300.4-2.400 2.300.6 3.300-3-1.600-3 1.600.6-3.300-2.400-2.300 3.300-.4z"/>',
+    gurkenschutz: '<path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z"/><path d="M9 15.500a2 2 0 0 1-.5-2.800l3.200-4.600a2 2 0 0 1 3.300 2.300l-3.200 4.600a2 2 0 0 1-2.800.5z"/>',
+    mengenrabatt: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8" r="1.300"/><path d="M12 11.500v5.500"/>',
+    startvorteil: '<path d="M5 22V3h14l-3.500 4.500L19 12H5"/>',
+    industrienorm: '<path d="M12 2l8.700 5v10L12 22l-8.700-5V7z"/><circle cx="12" cy="12" r="4.200"/>',
+    festergriff: '<path d="M2 12h20M5 7v10M8 5v14M16 5v14M19 7v10"/>',
+    fabrikplanung: '<path d="M3 21V10l6 4v-4l6 4V4h5v17zM7 17.500h2M12 17.500h2"/>',
+    prestigemeister: '<path d="M3 18V7l5 4 4-6 4 6 5-4v11zM3 21h18"/>',
+    unendlichehand: '<path d="M12 12c-2-3-4-4-6-4a4 4 0 0 0 0 8c2 0 4-1 6-4s4-4 6-4a4 4 0 0 1 0 8c-2 0-4-1-6-4z"/>',
+    goldenerregen: '<path d="M3 9h7L6.500 3zM13 13h8l-4-7zM5 21h7l-3.500-6zM16 20h4"/>',
+    zeichenimperium: '<circle cx="12" cy="12" r="9.500"/><path d="M2.500 12h19M12 2.500c6 6 6 13 0 19M12 2.500c-6 6-6 13 0 19"/>',
+    grosshandel: '<path d="M3 13h8v8H3zM13 13h8v8h-8zM8 3h8v8H8zM7 13v3M17 13v3M12 3v3"/>',
+    prestigetitan: '<path d="M13 2L4 14h7l-1 8 10-13h-8z"/>',
+    zeichnungssturm: '<path d="M2 7h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500"/>',
+    meistergrad: '<circle cx="12" cy="9" r="6.500"/><circle cx="12" cy="9" r="3"/><path d="M8 14.500L6 22l6-3 6 3-2-7.500"/>',
+    schloss: '<path d="M5 11h14v10H5zM8 11V7.500a4 4 0 0 1 8 0V11M12 15v2.500"/>',
+    haken: '<path d="M4 13l5 5L20 6"/>'
+  };
+  const icon = id => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[id] || '') + '</svg>';
+
+  /* ====================================================================
+     2. Zustand und Zahlenformat
+     ==================================================================== */
+  const freshState = () => ({
+    drawings: 0, drawn: 0, runDrawn: 0, clicks: 0, handClicks: 0,
+    buildings: {}, clickUpgrades: {},
+    prestigePoints: 0, prestigeUpgrades: {}, prestigeCount: 0, mastery: 0,
+    sheets: 0, strokes: 0, goldens: 0, cucumbers: 0,
+    achievements: {}, flags: {},
+    autoClicker: false, buyAmount: '1'
+  });
+  const state = freshState();
+
+  const intFmt = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+  const decFmt = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const pctFmt = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+  const UNITS = ['Mio', 'Mrd', 'Bio', 'Brd', 'Trio', 'Trd', 'Quadrio', 'Quadrd', 'Quintio', 'Quintrd'];
+
+  const clean = n => { n = Number(n); return n > 0 ? Math.min(n, 1e300) : 0; };
+
+  function formatNumber(n) {
+    n = clean(n);
+    if (n < 1e6) return intFmt.format(Math.floor(n + 1e-9));
+    const u = Math.floor(Math.log10(n) / 3 + 1e-12) - 2;
+    if (u >= UNITS.length) return n.toExponential(2).replace('.', ',').replace('e+', ' × 10^');
+    const v = n / Math.pow(10, (u + 2) * 3);
+    const digits = v >= 100 ? 0 : v >= 10 ? 1 : 2;
+    const f = Math.pow(10, digits);
+    return (Math.floor(v * f * (1 + 1e-12)) / f).toFixed(digits).replace('.', ',') + ' ' + UNITS[u];
+  }
+  function formatRate(n) {
+    n = clean(n);
+    return n < 100 ? decFmt.format(n) : formatNumber(n);
+  }
+  const formatPercent = v => pctFmt.format(Number(v) || 0);
+  function formatTime(s) {
+    if (!isFinite(s)) return '';
+    s = Math.ceil(s);
+    if (s < 60) return s + ' s';
+    if (s < 3600) return Math.floor(s / 60) + ' min ' + (s % 60 ? s % 60 + ' s' : '');
+    if (s < 86400) return Math.floor(s / 3600) + ' h ' + (Math.floor(s % 3600 / 60) ? Math.floor(s % 3600 / 60) + ' min' : '');
+    const d = Math.floor(s / 86400);
+    return d > 999 ? 'ewig' : d + (d === 1 ? ' Tag' : ' Tage');
+  }
+
+  /* ====================================================================
+     3. Spielregeln
+     ==================================================================== */
+  const byId = (list, id) => list.find(x => x.id === id) || null;
+  const countOf = id => Math.floor(Number(state.buildings[id]) || 0);
+  const clickLevel = id => Math.floor(Number(state.clickUpgrades[id]) || 0);
+  const hasPrestigeUpgrade = id => state.prestigeUpgrades[id] === true;
+
+  const productOf = key => PRESTIGE_UPGRADES.reduce((m, u) => u[key] && hasPrestigeUpgrade(u.id) ? m * u[key] : m, 1);
+  const clickMultiplier = () => productOf('click');
+  const cpsMultiplier = () => productOf('cps');
+  const achievementCount = () => ACHIEVEMENTS.reduce((n, a) => state.achievements[a.id] ? n + 1 : n, 0);
+  const globalMultiplier = () => (1 + ACHIEVEMENT_BONUS * achievementCount()) * Math.pow(MASTERY_BONUS, state.mastery);
+
+  const milestoneCount = n => MILESTONES.filter(m => n >= m).length;
+  const milestoneMultiplier = n => Math.pow(2, milestoneCount(n));
+  const nextMilestone = n => MILESTONES.find(m => m > n) || null;
+
+  const prestigeBaseGainMultiplier = () =>
+    (hasPrestigeUpgrade('prestigemeister') ? 1.25 : 1) * (hasPrestigeUpgrade('prestigetitan') ? 2 : 1);
+  const buildingCostMultiplier = () =>
+    (hasPrestigeUpgrade('mengenrabatt') ? 0.9 : 1) * (hasPrestigeUpgrade('grosshandel') ? 0.7 : 1);
+  const goldenBonusMultiplier = () =>
+    (hasPrestigeUpgrade('goldenefeder') ? 2 : 1) * (hasPrestigeUpgrade('goldenerregen') ? 10 : 1);
+  const cucumberLossMultiplier = () => hasPrestigeUpgrade('gurkenschutz') ? 0.75 : 1;
+  const masteryCost = () => Math.ceil(MASTERY_BASE_COST * Math.pow(MASTERY_SCALE, state.mastery));
+
+  /* Zeitlich begrenzte Effekte. kind: 'all' | 'cps' | 'click' */
+  let buffs = [];
+  function addBuff(id, name, kind, mult, secs) {
+    const now = Date.now();
+    const old = buffs.find(b => b.id === id);
+    const end = now + secs * 1000;
+    if (old) Object.assign(old, { name, kind, mult, start: now, end });
+    else buffs.push({ id, name, kind, mult, start: now, end });
+  }
+  const buffMultiplier = kind => buffs.reduce((m, b) => b.kind === kind ? m * b.mult : m, 1);
+
+  /* Leistung einer Anschaffungsart ohne zeitlich begrenzte Effekte */
+  const buildingCps = b => {
+    const n = countOf(b.id);
+    return n ? b.baseCps * n * milestoneMultiplier(n) * cpsMultiplier() * globalMultiplier() : 0;
+  };
+  const baseCps = () => {
+    let sum = 0;
+    for (const b of BUILDINGS) { const n = countOf(b.id); if (n) sum += b.baseCps * n * milestoneMultiplier(n); }
+    return sum * cpsMultiplier() * globalMultiplier();
+  };
+  const cps = () => baseCps() * buffMultiplier('cps') * buffMultiplier('all');
+
+  const toolPower = () => CLICK_UPGRADES.reduce((p, u) => p + u.add * clickLevel(u.id), 1) * clickMultiplier() * globalMultiplier();
+  const baseClickPower = () => Math.max(1, Math.round(toolPower() + baseCps() * CPS_PER_CLICK));
+  const clickPower = () => Math.max(1, Math.round((toolPower() * buffMultiplier('all') + cps() * CPS_PER_CLICK) * buffMultiplier('click')));
+
+  /* Preis für n Stück auf einmal (geometrische Reihe) und größte bezahlbare Menge */
+  const seriesCost = (first, scale, n) => n === 1 ? Math.ceil(first) : Math.ceil(first * (Math.pow(scale, n) - 1) / (scale - 1));
+  function maxAffordable(first, scale) {
+    let n = Math.floor(Math.log(state.drawings * (scale - 1) / first + 1) / Math.log(scale));
+    if (!(n > 0)) return 0;
+    n = Math.min(n, 5000);
+    while (n > 0 && seriesCost(first, scale, n) > state.drawings) n--;
+    return n;
+  }
+  const kinds = {
+    building: {
+      list: BUILDINGS, level: countOf, scale: () => BUILDING_SCALE,
+      first: b => b.baseCost * Math.pow(BUILDING_SCALE, countOf(b.id)) * buildingCostMultiplier(),
+      add: (b, n) => { state.buildings[b.id] = countOf(b.id) + n; }
+    },
+    click: {
+      list: CLICK_UPGRADES, level: clickLevel, scale: u => u.scale,
+      first: u => u.baseCost * Math.pow(u.scale, clickLevel(u.id)),
+      add: (u, n) => { state.clickUpgrades[u.id] = clickLevel(u.id) + n; }
+    }
+  };
+  function offer(kind, item, amount) {
+    const k = kinds[kind], first = k.first(item), scale = k.scale(item);
+    const n = amount === 'max' ? Math.max(1, maxAffordable(first, scale)) : Number(amount);
+    return { n, cost: seriesCost(first, scale, n) };
+  }
+  const costOf = b => offer('building', b, 1).cost;
+  const clickCostOf = u => offer('click', u, 1).cost;
+
+  function buy(kind, id, amount) {
+    const item = byId(kinds[kind].list, id);
+    if (!item) return false;
+    const { n, cost } = offer(kind, item, amount || 1);
+    if (state.drawings < cost) return false;
+    const before = kinds[kind].level(id);
+    state.drawings -= cost;
+    kinds[kind].add(item, n);
+    if (kind === 'building' && milestoneCount(before + n) > milestoneCount(before)) {
+      toast(item.name + ' ×' + (before + n), 'Meilenstein: doppelte Leistung', item.icon || item.id);
+    }
+    return true;
+  }
+  const buyBuilding = (id, amount) => buy('building', id, amount);
+  const buyClickUpgrade = (id, amount) => buy('click', id, amount);
+
+  function earn(amount) {
+    state.drawings = Math.min(1e300, state.drawings + amount);
+    state.drawn = Math.min(1e300, state.drawn + amount);
+    state.runDrawn = Math.min(1e300, state.runDrawn + amount);
+  }
+
+  /* ---------- Klicken: Tempo, Meisterstrich, Blattfortschritt ---------- */
+  let combo = 0, lastHandClick = 0;
+  const comboMultiplier = () => 1 + COMBO_BONUS * combo;
+
+  function clickImage(x, y) {
+    const manual = typeof x === 'number' && typeof y === 'number';
+    let power = clickPower();
+    let crit = false;
+    if (manual) {
+      power *= comboMultiplier();
+      crit = Math.random() < CRIT_CHANCE;
+      if (crit) { power *= CRIT_MULT; state.flags.crit = true; }
+      combo = Math.min(1, combo + COMBO_STEP);
+      if (combo >= 1) state.flags.tempo = true;
+      lastHandClick = Date.now();
+      state.handClicks++;
+    }
+    power = Math.round(power);
+    earn(power);
+    state.clicks++;
+    if (manual) spawnFloater((crit ? 'Meisterstrich! +' : '+') + formatNumber(power), x, y, crit ? 'crit' : '');
+    addStrokes(crit ? 3 : 1);
+    return power;
+  }
+
+  /* ---------- Prestige ---------- */
+  function prestigeGainFor(run) {
+    return run > 0 ? Math.floor(Math.pow(run / PRESTIGE_BASE, 1 / PRESTIGE_ROOT) * prestigeBaseGainMultiplier() + 1e-9) : 0;
+  }
+  const prestigeGain = () => prestigeGainFor(state.runDrawn);
+  const prestigeThreshold = points => PRESTIGE_BASE * Math.pow(points / prestigeBaseGainMultiplier(), PRESTIGE_ROOT);
+  const prestigeRemaining = () => Math.max(0, Math.ceil(prestigeThreshold(prestigeGain() + 1) - state.runDrawn));
+
+  function buyPrestigeUpgrade(id) {
+    const u = byId(PRESTIGE_UPGRADES, id);
+    if (!u || hasPrestigeUpgrade(id) || state.prestigePoints < u.cost) return false;
+    state.prestigePoints -= u.cost;
+    state.prestigeUpgrades[id] = true;
+    if (id === 'startkapital') state.drawings += START_BONUS;
+    if (cucumberTier) updateCucumberLabel();
+    return true;
+  }
+  function buyMastery() {
+    const cost = masteryCost();
+    if (state.prestigePoints < cost) return false;
+    state.prestigePoints -= cost;
+    state.mastery++;
+    return true;
+  }
+  function prestigeReset() {
+    const gain = prestigeGain();
+    if (gain <= 0) return false;
+    state.prestigePoints += gain;
+    state.prestigeCount++;
+    state.drawings = hasPrestigeUpgrade('startkapital') ? START_BONUS : 0;
+    state.runDrawn = 0;
+    state.clicks = 0;
+    state.buildings = hasPrestigeUpgrade('startvorteil') ? { bleistift: 5 } : {};
+    state.clickUpgrades = {};
+    buffs = [];
+    combo = 0;
+    hideCucumber();
+    hideGolden();
+    save();
+    return true;
+  }
+
+  /* ---------- Zeit ---------- */
+  let lastTime = Date.now(), autoAcc = 0, officeAcc = 0;
+
+  function advance() {
+    const now = Date.now();
+    const dt = Math.min(AWAY_CAP_S, (now - lastTime) / 1000);
+    lastTime = now;
+    if (!(dt > 0)) return;
+    if (dt > 2) {
+      /* Tab lag im Hintergrund: volle Leistung nachtragen, ohne Effekte */
+      earn(baseCps() * dt + (state.autoClicker ? AUTO_CLICK_RATE * dt * baseClickPower() : 0));
+      buffs = buffs.filter(b => b.end > now);
+      combo = 0;
+      return;
+    }
+    const rate = cps();
+    if (rate > 0) earn(rate * dt);
+    autoClickTick(dt);
+    if (rate > 0) {
+      officeAcc += dt * OFFICE_STROKES;
+      if (officeAcc >= 1) { officeAcc -= 1; addStrokes(1); }
+    }
+    if (combo > 0 && now - lastHandClick > COMBO_HOLD_MS) combo = Math.max(0, combo - COMBO_DECAY * dt);
+    if (buffs.length) buffs = buffs.filter(b => b.end > now);
+  }
+
+  function autoClickTick(dt) {
+    if (!state.autoClicker || !(dt > 0)) { autoAcc = 0; return 0; }
+    autoAcc += dt;
+    let fired = 0;
+    while (autoAcc >= AUTO_CLICK_INTERVAL - 1e-9 && fired < 25) {
+      autoAcc -= AUTO_CLICK_INTERVAL;
+      clickImage(null, null);
+      fired++;
+    }
+    return fired;
+  }
+
+  /* ---------- Erfolge ---------- */
+  function checkAchievements(silent) {
+    const fresh = ACHIEVEMENTS.filter(a => !state.achievements[a.id] && a.val() >= a.goal);
+    if (!fresh.length) return 0;
+    fresh.forEach(a => { state.achievements[a.id] = true; });
+    if (!silent) {
+      if (fresh.length > 2) toast(fresh.length + ' Erfolge erreicht', 'Zusammen +' + fresh.length * 2 + ' % auf alles', 'meistergrad');
+      else fresh.forEach(a => toast(a.name, a.desc + '. +2 % auf alles', 'meistergrad'));
+    }
+    return fresh.length;
+  }
+
+  /* ====================================================================
+     4. Speichern und Laden
+     ==================================================================== */
+  function save() {
+    advance();
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign({ v: 5, savedAt: Date.now() }, state)));
+      setText(els.saveState, 'Gespeichert');
+      return true;
+    } catch (e) {
+      setText(els.saveState, 'Speichern nicht möglich (Browser blockiert)');
+      return false;
+    }
+  }
+
+  function load() {
+    let data;
+    try { data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return false; }
+    if (!data || typeof data !== 'object') return false;
+
+    const obj = o => o && typeof o === 'object' ? o : {};
+    const levels = (list, saved) => {
+      const out = {};
+      list.forEach(x => { const n = Math.floor(clean(obj(saved)[x.id])); if (n > 0) out[x.id] = n; });
+      return out;
+    };
+    const flags = (list, saved) => {
+      const out = {};
+      list.forEach(x => { if (obj(saved)[x.id] === true) out[x.id] = true; });
+      return out;
+    };
+    Object.assign(state, freshState());
+    ['drawings', 'drawn'].forEach(k => { state[k] = clean(data[k]); });
+    ['clicks', 'prestigePoints', 'prestigeCount', 'mastery', 'sheets', 'strokes', 'goldens', 'cucumbers']
+      .forEach(k => { state[k] = Math.floor(clean(data[k])); });
+    /* Ältere Spielstände kennen runDrawn und handClicks noch nicht. */
+    state.runDrawn = data.runDrawn == null ? state.drawn : clean(data.runDrawn);
+    state.handClicks = data.handClicks == null ? (data.autoClicker === true ? 0 : state.clicks) : Math.floor(clean(data.handClicks));
+    state.buildings = levels(BUILDINGS, data.buildings);
+    state.clickUpgrades = levels(CLICK_UPGRADES, data.clickUpgrades);
+    state.prestigeUpgrades = flags(PRESTIGE_UPGRADES, data.prestigeUpgrades);
+    state.achievements = flags(ACHIEVEMENTS, data.achievements);
+    state.flags = flags([{ id: 'tempo' }, { id: 'crit' }, { id: 'trick' }], data.flags);
+    state.autoClicker = data.autoClicker === true;
+    state.buyAmount = ['1', '10', '100', 'max'].includes(data.buyAmount) ? data.buyAmount : '1';
+    buffs = []; combo = 0; autoAcc = 0; lastTime = Date.now();
+
+    const away = (Date.now() - Number(data.savedAt)) / 1000;
+    if (away >= OFFLINE_MIN_S && baseCps() > 0) {
+      const secs = Math.min(away, AWAY_CAP_S);
+      const gain = Math.floor(baseCps() * secs * OFFLINE_FACTOR);
+      if (gain > 0) { earn(gain); return { away, secs, gain }; }
+    }
+    return true;
+  }
+
+  /* ====================================================================
+     5. Zeichenblatt: Bauteile, die Strich für Strich entstehen
+     ==================================================================== */
+  const PI = Math.PI, TAU = PI * 2, HUB = 138;
+  const pt = (r, a, cx, cy) => ((cx || 0) + r * Math.cos(a)).toFixed(1) + ' ' + ((cy || 0) + r * Math.sin(a)).toFixed(1);
+  const arcTo = (r, a0, a1) => 'A' + r + ' ' + r + ' 0 ' + (a1 - a0 > PI ? 1 : 0) + ' 1 ' + pt(r, a1);
+  const arc = (r, a0, a1) => 'M' + pt(r, a0) + arcTo(r, a0, a1);
+  const circle = (r, cx, cy) => 'M' + pt(r, 0, cx, cy) + 'A' + r + ' ' + r + ' 0 1 1 ' + pt(r, PI, cx, cy) + 'A' + r + ' ' + r + ' 0 1 1 ' + pt(r, 0, cx, cy);
+  const each = (n, fn) => Array.from({ length: n }, (_, i) => fn(i * TAU / n - PI / 2, i));
+  /* Strich: [Art, Pfad]. k = sichtbare Kante, t = schmale Volllinie, c = Mittellinie */
+  const ring = (r, n, kind) => each(n, a => [kind || 'k', arc(r, a, a + TAU / n)]);
+  const hole = (R, a, q) => ['k', circle(q, R * Math.cos(a), R * Math.sin(a))];
+  const slot = (r, w, a0, a1) => ['k', 'M' + pt(r + w, a0) + arcTo(r + w, a0, a1) +
+    'A' + w + ' ' + w + ' 0 0 1 ' + pt(r - w, a1) + 'A' + (r - w) + ' ' + (r - w) + ' 0 0 0 ' + pt(r - w, a0) +
+    'A' + w + ' ' + w + ' 0 0 1 ' + pt(r + w, a0)];
+
+  const PARTS = [
+    { name: 'Stirnrad', note: n => 'z = ' + n, sizes: [18, 20, 24], make(z) {
+      const p = TAU / z;
+      return [['c', circle(255)], ...ring(206, 4), ...ring(158, 4), ...each(6, a => hole(182, a, 14)),
+        ...each(z, a => ['k', arc(238, a, a + .22 * p) + 'L' + pt(272, a + .34 * p) + arcTo(272, a + .34 * p, a + .66 * p) +
+          'L' + pt(238, a + .78 * p) + arcTo(238, a + .78 * p, a + p)])];
+    } },
+    { name: 'Flansch', note: n => n + ' × Ø 20', sizes: [6, 8, 10], make: n => [
+      ...ring(272, 8), ['c', circle(226)], ...ring(180, 6), ...ring(160, 4, 't'),
+      ...each(n, a => hole(226, a, 20)), ...each(n, a => ['t', 'M' + pt(198, a) + 'L' + pt(254, a)])] },
+    { name: 'Kugellager', note: n => n + ' Kugeln', sizes: [9, 11, 13], make: n => [
+      ...ring(272, 6), ...ring(243, 6), ...ring(184, 6), ...ring(156, 4), ['c', circle(213.500)],
+      ...each(n, a => hole(213.500, a, 24)),
+      ...each(n, a => ['t', arc(213.500, a + .135, a + TAU / n - .135)])] },
+    { name: 'Schwungrad', note: n => n + ' Speichen', sizes: [5, 6, 7], make: n => [
+      ...ring(272, 8), ...ring(230, 6), ...ring(162, 4), ['c', circle(251)], ...each(12, a => hole(251, a + PI / 12, 7)),
+      ...each(n, a => ['k', 'M' + pt(162, a - .12) + 'Q' + pt(200, a - .02) + ' ' + pt(230, a + .22)]),
+      ...each(n, a => ['k', 'M' + pt(162, a + .14) + 'Q' + pt(196, a + .2) + ' ' + pt(230, a + .42)])] },
+    { name: 'Sperrrad', note: n => 'z = ' + n, sizes: [16, 20, 24], make(z) {
+      const p = TAU / z;
+      return [...ring(224, 4, 't'), ...ring(160, 4), ...each(5, a => slot(192, 11, a, a + .7)),
+        ...each(z, a => ['k', 'M' + pt(238, a) + 'L' + pt(272, a) + 'L' + pt(238, a + p)])];
+    } },
+    { name: 'Laufrad', note: n => n + ' Schaufeln', sizes: [11, 14, 17], make: n => [
+      ...ring(272, 8), ...ring(262, 4, 't'), ...ring(162, 4),
+      ...each(n, a => ['k', 'M' + pt(166, a) + 'Q' + pt(226, a + .02) + ' ' + pt(261, a + .46) + 'Q' + pt(206, a + .2) + ' ' + pt(166, a)])] }
+  ];
+
+  const partFor = sheet => {
+    const part = PARTS[sheet % PARTS.length];
+    const n = part.sizes[Math.floor(sheet / PARTS.length) % part.sizes.length];
+    return { name: part.name + ' ' + part.note(n), note: part.note(n), strokes: part.make(n) };
+  };
+
+  let part = null, strokeEls = [], sheetBusy = false;
+
+  function buildSheet() {
+    part = partFor(state.sheets);
+    const body = [['c', 'M-298 0H298'], ['c', 'M0 -284V284'], ...part.strokes];
+    const dims = [
+      ['t', 'M-272 8V314M272 8V314'],
+      ['t', 'M-272 306H272M-272 306l16 -4v8zM272 306l-16 -4v8z'],
+      ['x', 'Ø 272', 0, 299],
+      ['t', 'M' + pt(262, -.78) + 'L214 -258H300'],
+      ['x', part.note, 257, -266]
+    ];
+    const draw = (list, cls) => list.map(s => s[0] === 'x'
+      ? '<text class="' + cls + ' x" x="' + s[2] + '" y="' + s[3] + '">' + s[1] + '</text>'
+      : '<path class="' + cls + ' ' + s[0] + '" d="' + s[1] + '"' + (s[0] === 'c' ? '' : ' pathLength="1"') + '/>').join('');
+    els.ghost.innerHTML = draw(body, 'g');
+    els.ink.innerHTML = '<g class="spin">' + draw(body, 's') + '</g>' + draw(dims, 's');
+    strokeEls = Array.from(els.ink.querySelectorAll('.s'));
+    state.strokes = Math.min(state.strokes, strokeEls.length - 1);
+    els.ink.classList.add('instant');
+    for (let i = 0; i < state.strokes; i++) strokeEls[i].classList.add('on');
+    void els.ink.getBoundingClientRect();
+    els.ink.classList.remove('instant');
+    els.sheet.classList.remove('done');
+    sheetBusy = false;
+  }
+
+  const sheetBonus = () => clickPower() * SHEET_CLICKS + cps() * SHEET_SECONDS;
+
+  function addStrokes(n) {
+    if (sheetBusy) return;
+    for (; n > 0 && state.strokes < strokeEls.length; n--) strokeEls[state.strokes++].classList.add('on');
+    if (state.strokes < strokeEls.length) return;
+    sheetBusy = true;
+    const bonus = Math.round(sheetBonus());
+    earn(bonus);
+    state.sheets++;
+    state.strokes = 0;
+    setText(els.stampText, '+' + formatNumber(bonus));
+    els.sheet.classList.add('done');
+    setTimeout(buildSheet, 1300);
+  }
+
+  /* ====================================================================
+     6. Oberfläche
+     ==================================================================== */
+  const $ = id => document.getElementById(id);
+  const els = {};
+  ['drawings', 'cps', 'clickPower', 'total', 'rank', 'rankBar', 'partName', 'sheetNo', 'strokeCount', 'buffs', 'tempo', 'tempoRing',
+    'sheet', 'ghost', 'ink', 'stampText', 'signumButton', 'miniCount', 'saveState', 'resetBtn', 'codeLink', 'floaters', 'toasts',
+    'golden', 'cucumber', 'cucumberName', 'cucumberInfo', 'tabs', 'amount', 'shop', 'upgrades',
+    'prestigePoints', 'prestigeGain', 'prestigeNext', 'prestigeBar', 'prestigeBtn', 'prestigeUpgrades', 'mastery',
+    'achievements', 'achSummary', 'stats', 'codeForm', 'codeInput', 'codeBtn', 'codeMsg',
+    'confirmModal', 'confirmTitle', 'confirmText', 'confirmCancel', 'confirmOk'
+  ].forEach(id => { els[id] = $(id); });
+
+  /* Schreibt nur bei Änderung ins DOM */
+  function setText(el, t) { if (el && el._t !== t) { el._t = t; el.textContent = t; } }
+  function setWidth(el, f) {
+    const v = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
+    if (el._w !== v) { el._w = v; el.style.width = v; }
+  }
+  function setAttr(el, name, v) { if (el.getAttribute(name) !== v) el.setAttribute(name, v); }
+  const setUsable = (btn, ok) => setAttr(btn, 'aria-disabled', ok ? 'false' : 'true');
+
+  const rows = { building: [], click: [] };
+  function buildRows(kind, container) {
+    container.innerHTML = kinds[kind].list.map(x =>
+      '<li class="row" data-id="' + x.id + '">' +
+        '<span class="pic"><span class="known">' + icon(x.icon || x.id) + '</span><span class="unknown">' + icon('schloss') + '</span></span>' +
+        '<div class="info"><div class="name"><span class="n"></span><span class="qty"></span></div>' +
+          '<div class="sub"></div>' +
+          (kind === 'building' ? '<div class="ms"><i><b></b></i><span></span></div>' : '') +
+        '</div>' +
+        '<button class="buy" type="button" data-buy="' + x.id + '"><b></b><small></small></button>' +
+      '</li>').join('');
+    rows[kind] = Array.from(container.children).map((el, i) => ({
+      item: kinds[kind].list[i], el, name: el.querySelector('.n'), qty: el.querySelector('.qty'), sub: el.querySelector('.sub'),
+      msBar: el.querySelector('.ms b'), msText: el.querySelector('.ms span'),
+      btn: el.querySelector('.buy'), price: el.querySelector('.buy b'), when: el.querySelector('.buy small')
+    }));
+    container.addEventListener('click', ev => {
+      const btn = ev.target.closest('[data-buy]');
+      if (!btn || btn.getAttribute('aria-disabled') === 'true') return;
+      if (buy(kind, btn.dataset.buy, state.buyAmount)) {
+        const row = btn.closest('.row');
+        row.classList.remove('bought');
+        void row.offsetWidth;
+        row.classList.add('bought');
+        refresh();
+      }
+    });
+  }
+
+  function updateRows(kind) {
+    const rate = cps(), total = baseCps();
+    let locked = false, any = false;
+    for (const r of rows[kind]) {
+      const x = r.item, level = kinds[kind].level(x.id);
+      const known = level > 0 || x === kinds[kind].list[0] || state.drawn >= x.baseCost * 0.25;
+      /* Unbekanntes: nur das jeweils nächste wird angedeutet */
+      r.el.hidden = !known && locked;
+      if (!known) {
+        if (!locked) {
+          locked = true;
+          r.el.classList.add('locked');
+          setText(r.name, 'Noch unbekannt');
+          setText(r.qty, '');
+          setText(r.sub, 'Ab ' + formatNumber(x.baseCost * 0.25) + ' Zeichnungen insgesamt');
+          setText(r.price, '?'); setText(r.when, '');
+          setUsable(r.btn, false);
+          setAttr(r.btn, 'aria-label', 'Noch nicht freigeschaltet');
+          r.el.classList.remove('can');
+        }
+        continue;
+      }
+      r.el.classList.remove('locked');
+      const o = offer(kind, x, state.buyAmount), can = state.drawings >= o.cost;
+      if (state.drawings >= offer(kind, x, 1).cost) any = true;
+      setText(r.name, x.name);
+      setText(r.qty, level ? String(level) : '');
+      if (kind === 'building') {
+        const mine = buildingCps(x), per = x.baseCps * milestoneMultiplier(level) * cpsMultiplier() * globalMultiplier();
+        setText(r.sub, level
+          ? formatRate(mine) + ' pro Sekunde (' + formatPercent(Math.round(mine / total * 1000) / 10) + ' %)'
+          : x.desc + ' ' + formatRate(per) + ' pro Sekunde.');
+        const next = nextMilestone(level);
+        r.el.classList.toggle('has-ms', level > 0);
+        if (next) {
+          const prev = MILESTONES[MILESTONES.indexOf(next) - 1] || 0;
+          setWidth(r.msBar, (level - prev) / (next - prev));
+          setText(r.msText, 'noch ' + (next - level) + ' bis ×2');
+        } else { setWidth(r.msBar, 1); setText(r.msText, 'voll ausgebaut'); }
+      } else {
+        setText(r.sub, x.desc + ' +' + formatNumber(x.add * clickMultiplier() * globalMultiplier()) + ' pro Klick.');
+      }
+      setText(r.price, formatNumber(o.cost));
+      setText(r.when, can ? (o.n > 1 ? '+' + o.n + ' Stück' : 'Kaufen')
+        : rate > 0 ? 'in ' + formatTime((o.cost - state.drawings) / rate) : (o.n > 1 ? '+' + o.n + ' Stück' : 'zu teuer'));
+      setUsable(r.btn, can);
+      setAttr(r.btn, 'aria-label', x.name + ', ' + o.n + ' Stück für ' + formatNumber(o.cost) + ' Zeichnungen kaufen');
+      r.el.classList.toggle('can', can);
+    }
+    return any;
+  }
+
+  let prestigeKey = '';
+  function updatePrestige() {
+    const gain = prestigeGain();
+    setText(els.prestigePoints, formatNumber(state.prestigePoints));
+    setText(els.prestigeGain, '+' + formatNumber(gain));
+    const low = prestigeThreshold(gain), high = prestigeThreshold(gain + 1);
+    setWidth(els.prestigeBar, (state.runDrawn - low) / (high - low));
+    setText(els.prestigeNext, 'Nächster Punkt in ' + formatNumber(prestigeRemaining()) + ' Zeichnungen');
+    setText(els.prestigeBtn, gain > 0 ? 'Neu starten für +' + formatNumber(gain) + (gain === 1 ? ' Punkt' : ' Punkte') : 'Noch kein Punkt gesammelt');
+    setUsable(els.prestigeBtn, gain > 0);
+
+    const key = [state.prestigePoints, state.mastery, Object.keys(state.prestigeUpgrades).length].join();
+    if (key === prestigeKey) return;
+    prestigeKey = key;
+    const active = document.activeElement && document.activeElement.getAttribute('data-pbuy');
+    const cost = masteryCost(), canM = state.prestigePoints >= cost;
+    els.mastery.innerHTML = prow('mastery', 'meistergrad', 'Meistergrad', state.mastery || '',
+      '+25 % auf alles je Stufe, unbegrenzt oft. Jetzt ×' + pctFmt.format(Math.pow(MASTERY_BONUS, state.mastery)) + '.', cost, canM, 'star');
+    const open = PRESTIGE_UPGRADES.filter(u => !hasPrestigeUpgrade(u.id)), done = PRESTIGE_UPGRADES.filter(u => hasPrestigeUpgrade(u.id));
+    els.prestigeUpgrades.innerHTML = open.map(u =>
+      prow(u.id, u.icon || u.id, u.name, '', u.desc, u.cost, state.prestigePoints >= u.cost, u.ultra ? 'ultra' : '')).join('') +
+      done.map(u => '<li class="row owned"><span class="pic">' + icon(u.icon || u.id) + '</span><div class="info"><div class="name">' + u.name +
+        '</div><div class="sub">' + u.desc + '</div></div><span class="ok">' + icon('haken') + '<span>Aktiv</span></span></li>').join('');
+    if (active) { const b = document.querySelector('[data-pbuy="' + active + '"]'); if (b) b.focus(); }
+  }
+  const prow = (id, ic, name, qty, desc, cost, can, cls) =>
+    '<li class="row ' + cls + (can ? ' can' : '') + '"><span class="pic">' + icon(ic) + '</span><div class="info"><div class="name"><span>' + name +
+    '</span><span class="qty">' + qty + '</span></div><div class="sub">' + desc + '</div></div>' +
+    '<button class="buy" type="button" data-pbuy="' + id + '" aria-disabled="' + !can + '" aria-label="' + name + ' für ' + cost +
+    ' Prestige-Punkte kaufen"><b>' + formatNumber(cost) + '</b><small>' + (cost === 1 ? 'Punkt' : 'Punkte') + '</small></button></li>';
+
+  function buildAchievements() {
+    els.achievements.innerHTML = ACHIEVEMENTS.map(a =>
+      '<li><strong>' + a.name + '</strong><span>' + a.desc + '</span><i><b></b></i></li>').join('');
+  }
+  function updateAchievements() {
+    Array.from(els.achievements.children).forEach((li, i) => {
+      const a = ACHIEVEMENTS[i], done = !!state.achievements[a.id];
+      li.classList.toggle('got', done);
+      setWidth(li.querySelector('b'), done ? 1 : a.goal >= 1e6 ? Math.log10(1 + a.val()) / Math.log10(a.goal) : a.val() / a.goal);
+    });
+    const n = achievementCount();
+    setText(els.achSummary, n + ' von ' + ACHIEVEMENTS.length + ', zusammen +' + n * 2 + ' % auf alles');
+    const list = [['Selbst geklickt', state.handClicks], ['Blätter fertig', state.sheets], ['Zeichendreiecke gefangen', state.goldens],
+      ['Gurken genommen', state.cucumbers], ['Prestige-Neustarts', state.prestigeCount], ['In diesem Durchgang', state.runDrawn]];
+    if (!els.stats.children.length) els.stats.innerHTML = list.map(() => '<div><dt></dt><dd></dd></div>').join('');
+    list.forEach((s, i) => { const d = els.stats.children[i]; setText(d.children[0], s[0]); setText(d.children[1], formatNumber(s[1])); });
+  }
+
+  function updateBuffs() {
+    const now = Date.now();
+    const key = buffs.map(b => b.id + b.start).join();
+    if (els.buffs._k !== key) {
+      els.buffs._k = key;
+      els.buffs.innerHTML = buffs.map(b => '<div class="buff"><span>' + b.name + ' ×' + b.mult + '</span><em></em><i><b></b></i></div>').join('');
+    }
+    buffs.forEach((b, i) => {
+      const el = els.buffs.children[i];
+      setText(el.querySelector('em'), Math.ceil((b.end - now) / 1000) + ' s');
+      setWidth(el.querySelector('i b'), (b.end - now) / (b.end - b.start));
+    });
+  }
+
+  let tab = 'buero';
+  function selectTab(id, focus) {
+    tab = id;
+    els.tabs.querySelectorAll('[role=tab]').forEach(t => {
+      const on = t.dataset.tab === id;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      $('panel-' + t.dataset.tab).hidden = !on;
+      if (on && focus) t.focus();
+    });
+    els.amount.hidden = id !== 'buero' && id !== 'werkzeug';
+    refresh();
+  }
+  const setBadge = (id, on) => els.tabs.querySelector('[data-tab=' + id + ']').classList.toggle('news', on);
+
+  /* Alles außer dem Zähler: 8-mal pro Sekunde und nach jedem Kauf */
+  function refresh() {
+    setText(els.cps, formatRate(cps()));
+    setText(els.clickPower, formatNumber(clickPower()));
+    setText(els.total, formatNumber(state.drawn));
+    let r = 0;
+    while (r + 1 < RANKS.length && state.drawn >= RANKS[r + 1][0]) r++;
+    setText(els.rank, RANKS[r][1]);
+    const next = RANKS[r + 1];
+    setWidth(els.rankBar, next ? Math.log10(1 + state.drawn - RANKS[r][0]) / Math.log10(1 + next[0] - RANKS[r][0]) : 1);
+    if (part) setText(els.partName, part.name);
+    setText(els.sheetNo, formatNumber(state.sheets + (sheetBusy ? 0 : 1)));
+    setText(els.strokeCount, sheetBusy ? 'fertig' : state.strokes + '/' + strokeEls.length);
+    updateBuffs();
+    setBadge('buero', updateRows('building'));
+    setBadge('werkzeug', updateRows('click'));
+    setBadge('prestige', state.prestigePoints >= masteryCost() ||
+      PRESTIGE_UPGRADES.some(u => !hasPrestigeUpgrade(u.id) && state.prestigePoints >= u.cost));
+    if (tab === 'prestige') updatePrestige();
+    if (tab === 'erfolge') updateAchievements();
+  }
+
+  function render() {
+    const n = formatNumber(state.drawings);
+    setText(els.drawings, n);
+    setText(els.miniCount, n);
+    els.tempoRing.style.strokeDashoffset = (1 - combo).toFixed(3);
+    setText(els.tempo, combo > 0.02 ? 'Tempo ×' + decFmt.format(comboMultiplier()) : '');
+  }
+
+  function spawnFloater(text, x, y, cls) {
+    while (els.floaters.children.length > 24) els.floaters.firstChild.remove();
+    const el = document.createElement('div');
+    el.className = 'floater ' + (cls || '');
+    el.textContent = text;
+    const half = Math.min(150, text.length * 7);
+    el.style.left = Math.round(Math.max(half, Math.min(innerWidth - half, x + Math.random() * 24 - 12))) + 'px';
+    el.style.top = Math.round(y) + 'px';
+    els.floaters.appendChild(el);
+    setTimeout(() => el.remove(), 1200);
+  }
+
+  function toast(title, text, ic) {
+    while (els.toasts.children.length > 2) els.toasts.firstChild.remove();
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = icon(ic) + '<div><strong></strong><span></span></div>';
+    el.querySelector('strong').textContent = title;
+    el.querySelector('span').textContent = text;
+    els.toasts.appendChild(el);
+    setTimeout(() => el.remove(), 4500);
+  }
+
+  /* ====================================================================
+     7. Goldenes Zeichendreieck und Goldene Gurke
+     ==================================================================== */
+  let goldenTimer = null, cucumberTimer = null, cucumberTier = null, cucumberSince = 0;
+  const wait = (min, max) => min + Math.random() * (max - min);
+
+  /* Zufällige Stelle im sichtbaren Bereich, die weder das Porträt noch das andere Popup verdeckt */
+  function placePopup(el, others) {
+    /* Nebeneinander angeordnet: Popups bleiben auf der Blaupause, nie über den Kaufknöpfen */
+    const full = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
+    const w = full > 900 ? $('paper').getBoundingClientRect().left : full;
+    /* offsetWidth statt getBoundingClientRect: die Einblend-Animation skaliert noch */
+    const box = { width: el.offsetWidth, height: el.offsetHeight };
+    const avoid = [els.signumButton, ...others].filter(o => !o.hidden).map(o => o.getBoundingClientRect());
+    let best = null;
+    for (let i = 0; i < 40; i++) {
+      const x = POPUP_MARGIN + Math.random() * Math.max(0, w - box.width - 2 * POPUP_MARGIN);
+      const y = POPUP_MARGIN + Math.random() * Math.max(0, h - box.height - 2 * POPUP_MARGIN);
+      const hit = avoid.some(a => x < a.right + 10 && x + box.width > a.left - 10 && y < a.bottom + 10 && y + box.height > a.top - 10);
+      if (!best || !hit) best = [x, y];
+      if (!hit) break;
+    }
+    el.style.left = Math.round(best[0]) + 'px';
+    el.style.top = Math.round(best[1]) + 'px';
+  }
+
+  function scheduleGolden(delay) {
+    clearTimeout(goldenTimer);
+    goldenTimer = setTimeout(() => document.hidden ? scheduleGolden(3000) : spawnGolden(),
+      typeof delay === 'number' ? delay : wait(GOLDEN_MIN_MS, GOLDEN_MAX_MS));
+  }
+  function spawnGolden() {
+    els.golden.hidden = false;
+    placePopup(els.golden, [els.cucumber]);
+    clearTimeout(goldenTimer);
+    goldenTimer = setTimeout(hideGolden, GOLDEN_LIFETIME_MS);
+  }
+  function hideGolden() { els.golden.hidden = true; scheduleGolden(); }
+
+  function collectGolden() {
+    if (els.golden.hidden) return 0;
+    const box = els.golden.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + 20;
+    const bonus = Math.round(Math.max(13, clickPower() * 10, cps() * 90) * goldenBonusMultiplier());
+    earn(bonus);
+    state.goldens++;
+    spawnFloater('+' + formatNumber(bonus) + ' Bonus', x, y, 'crit');
+    const roll = Math.random();
+    if (roll < 0.35) addBuff('rausch', 'Schaffensrausch', 'cps', 5, 30);
+    else if (roll < 0.6) addBuff('finger', 'Flinke Finger', 'click', 7, 15);
+    hideGolden();
+    refresh();
+    return bonus;
+  }
+
+  const cucumberLossPercent = tier => tier.pct * cucumberLossMultiplier() * 100;
+  const cucumberDeduction = tier => tier ? Math.min(state.drawings, Math.round(state.drawings * cucumberLossPercent(tier) / 100)) : 0;
+  function updateCucumberLabel() {
+    const t = cucumberTier, pct = formatPercent(cucumberLossPercent(t));
+    setText(els.cucumberName, t.name);
+    setText(els.cucumberInfo, '−' + pct + ' % Vorrat, dann alles ×' + t.mult + ' für ' + t.secs + ' s');
+    els.cucumber.setAttribute('aria-label', t.name + ' nehmen: kostet ' + pct + ' Prozent der Zeichnungen, danach bringt alles ' +
+      t.mult + '-mal so viel für ' + t.secs + ' Sekunden');
+  }
+  function scheduleCucumber(delay) {
+    clearTimeout(cucumberTimer);
+    cucumberTimer = setTimeout(() => document.hidden ? scheduleCucumber(3000) : spawnCucumber(),
+      typeof delay === 'number' ? delay : wait(CUCUMBER_MIN_MS, CUCUMBER_MAX_MS));
+  }
+  function spawnCucumber(id) {
+    let r = Math.random();
+    cucumberTier = byId(CUCUMBER_TIERS, id) || CUCUMBER_TIERS.find(t => (r -= t.weight) < 0) || CUCUMBER_TIERS[0];
+    els.cucumber.dataset.tier = cucumberTier.id;
+    updateCucumberLabel();
+    els.cucumber.hidden = false;
+    cucumberSince = Date.now();
+    placePopup(els.cucumber, [els.golden]);
+    clearTimeout(cucumberTimer);
+    cucumberTimer = setTimeout(hideCucumber, CUCUMBER_LIFETIME_MS);
+    return cucumberTier;
+  }
+  function hideCucumber() { els.cucumber.hidden = true; cucumberTier = null; scheduleCucumber(); }
+
+  function collectCucumber() {
+    if (els.cucumber.hidden || !cucumberTier) return 0;
+    const t = cucumberTier, loss = cucumberDeduction(t);
+    const box = els.cucumber.getBoundingClientRect();
+    /* Gurkentrick: vorher einkaufen, dann kostet die Gurke fast nichts */
+    if (cps() > 0 && loss < cps() * 10) state.flags.trick = true;
+    state.drawings = Math.max(0, state.drawings - loss);
+    state.cucumbers++;
+    addBuff('gurke', 'Gurken-Ansporn', 'all', t.mult, t.secs);
+    spawnFloater('−' + formatNumber(loss), box.left + box.width / 2, box.top + 30, 'bad');
+    hideCucumber();
+    refresh();
+    return loss;
+  }
+
+  /* ====================================================================
+     8. Geheimcode und Dialog
+     ==================================================================== */
+  function redeemCode(code) {
+    if (state.autoClicker) return true;
+    if (String(code == null ? '' : code).replace(/\s+/g, '').toLowerCase() !== SECRET_CODE) return false;
+    state.autoClicker = true;
+    save();
+    return true;
+  }
+  function setCodeMessage(text, cls) { setText(els.codeMsg, text); els.codeMsg.className = 'code-msg ' + (cls || ''); }
+  function updateCodeUi() {
+    const on = state.autoClicker;
+    els.codeInput.disabled = on;
+    els.codeBtn.disabled = on;
+    setText(els.codeBtn, on ? 'Aktiv' : 'Einlösen');
+    els.codeInput.value = on ? 'Freihandskizze' : '';
+    setCodeMessage(on ? 'Der Autoclicker zeichnet 5-mal pro Sekunde mit.' : '', on ? 'ok' : '');
+  }
+
+  let pendingConfirm = null, returnFocus = null;
+  function openDialog(opts, onOk) {
+    pendingConfirm = onOk || null;
+    returnFocus = document.activeElement;
+    setText(els.confirmTitle, opts.title);
+    setText(els.confirmText, opts.text);
+    setText(els.confirmOk, opts.ok);
+    els.confirmOk.classList.toggle('danger', !!opts.danger);
+    els.confirmCancel.hidden = !!opts.info;
+    els.confirmModal.hidden = false;
+    (opts.info ? els.confirmOk : els.confirmCancel).focus();
+  }
+  function closeDialog() {
+    els.confirmModal.hidden = true;
+    pendingConfirm = null;
+    if (returnFocus && document.body.contains(returnFocus)) returnFocus.focus();
+  }
+
+  /* ====================================================================
+     9. Ereignisse und Start
+     ==================================================================== */
+  els.confirmCancel.addEventListener('click', closeDialog);
+  els.confirmOk.addEventListener('click', () => { const f = pendingConfirm; closeDialog(); if (f) f(); });
+  els.confirmModal.addEventListener('click', ev => { if (ev.target === els.confirmModal) closeDialog(); });
+  document.addEventListener('keydown', ev => {
+    if (els.confirmModal.hidden) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); closeDialog(); }
+    if (ev.key === 'Tab') {
+      ev.preventDefault();
+      (document.activeElement === els.confirmOk && !els.confirmCancel.hidden ? els.confirmCancel : els.confirmOk).focus();
+    }
+  });
+
+  els.signumButton.addEventListener('click', ev => {
+    let x = ev.clientX, y = ev.clientY;
+    if (ev.detail === 0) { /* per Tastatur ausgelöst: keine Mausposition */
+      const b = els.signumButton.getBoundingClientRect();
+      x = b.left + b.width / 2; y = b.top + b.height * 0.3;
+    }
+    clickImage(x, y);
+    render();
+  });
+  /* Gedrückt gehaltene Eingabetaste soll nicht dauerklicken */
+  els.signumButton.addEventListener('keydown', ev => { if (ev.repeat && ev.key === 'Enter') ev.preventDefault(); });
+
+  buildRows('building', els.shop);
+  buildRows('click', els.upgrades);
+  buildAchievements();
+
+  $('panel-prestige').addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-pbuy]');
+    if (!btn || btn.getAttribute('aria-disabled') === 'true') return;
+    if (btn.dataset.pbuy === 'mastery' ? buyMastery() : buyPrestigeUpgrade(btn.dataset.pbuy)) refresh();
+  });
+  els.prestigeBtn.addEventListener('click', () => {
+    const gain = prestigeGain();
+    if (gain <= 0) return;
+    openDialog({
+      title: 'Neu starten für Prestige?',
+      text: 'Du bekommst ' + formatNumber(gain) + (gain === 1 ? ' Prestige-Punkt' : ' Prestige-Punkte') +
+        '. Zeichnungen, Büro und Werkzeug beginnen wieder bei null. Prestige-Käufe, Erfolge und fertige Blätter bleiben.',
+      ok: 'Neu starten'
+    }, () => {
+      const got = prestigeGain();
+      if (prestigeReset()) { toast('Neues Blatt', '+' + formatNumber(got) + (got === 1 ? ' Prestige-Punkt' : ' Prestige-Punkte'), 'prestigemeister'); refresh(); }
+    });
+  });
+
+  els.tabs.addEventListener('click', ev => { const t = ev.target.closest('[role=tab]'); if (t) selectTab(t.dataset.tab); });
+  els.tabs.addEventListener('keydown', ev => {
+    const step = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    ev.preventDefault();
+    const all = Array.from(els.tabs.querySelectorAll('[role=tab]'));
+    const i = all.findIndex(t => t.dataset.tab === tab);
+    selectTab(all[(i + step + all.length) % all.length].dataset.tab, true);
+  });
+  const showAmount = () => els.amount.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === state.buyAmount));
+  els.amount.addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    state.buyAmount = b.dataset.n;
+    showAmount();
+    refresh();
+  });
+
+  els.golden.addEventListener('click', collectGolden);
+  /* Taucht die Gurke genau unter dem Finger auf, zählt der Klick noch nicht */
+  els.cucumber.addEventListener('click', () => { if (Date.now() - cucumberSince > 500) collectCucumber(); });
+
+  els.codeLink.addEventListener('click', () => {
+    selectTab('erfolge');
+    els.codeForm.scrollIntoView({ block: 'center' });
+    if (!state.autoClicker) els.codeInput.focus();
+  });
+  els.codeForm.addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (!els.codeInput.value.trim()) return setCodeMessage('Gib zuerst einen Geheimcode ein.', 'err');
+    if (redeemCode(els.codeInput.value)) { updateCodeUi(); refresh(); }
+    else setCodeMessage('Diesen Geheimcode gibt es nicht.', 'err');
+  });
+
+  els.resetBtn.addEventListener('click', () => openDialog({
+    title: 'Alles löschen?',
+    text: 'Der ganze Spielstand geht verloren, auch Prestige, Erfolge und der Autoclicker. Das lässt sich nicht rückgängig machen.',
+    ok: 'Alles löschen', danger: true
+  }, () => {
+    Object.assign(state, freshState());
+    buffs = []; combo = 0;
+    hideGolden();
+    hideCucumber();
+    save();
+    buildSheet();
+    showAmount();
+    updateCodeUi();
+    refresh();
+  }));
+
+  window.addEventListener('beforeunload', save);
+  window.addEventListener('pagehide', save);
+  window.addEventListener('resize', () => {
+    if (!els.golden.hidden) placePopup(els.golden, [els.cucumber]);
+    if (!els.cucumber.hidden) placePopup(els.cucumber, [els.golden]);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+  let nextRefresh = 0, nextCheck = 0;
+  function loop(now) {
+    advance();
+    render();
+    if (now >= nextRefresh) { nextRefresh = now + 125; refresh(); }
+    if (now >= nextCheck) { nextCheck = now + 600; checkAchievements(); }
+    requestAnimationFrame(loop);
+  }
+
+  window.signumGame = {
+    state, BUILDINGS, CLICK_UPGRADES, PRESTIGE_UPGRADES, CUCUMBER_TIERS, ACHIEVEMENTS, PARTS, SAVE_KEY, PRESTIGE_BASE, START_BONUS, SECRET_CODE,
+    cps, baseCps, clickPower, costOf, clickCostOf, countOf, clickLevel, offer, buyBuilding, buyClickUpgrade, buyPrestigeUpgrade, buyMastery, masteryCost,
+    hasPrestigeUpgrade, prestigeGain, prestigeGainFor, prestigeRemaining, prestigeReset, clickMultiplier, cpsMultiplier, globalMultiplier,
+    milestoneMultiplier, buildingCostMultiplier, goldenBonusMultiplier, cucumberLossMultiplier, cucumberDeduction,
+    clickImage, addStrokes, autoClickTick, advance, checkAchievements, redeemCode,
+    spawnGolden, collectGolden, spawnCucumber, collectCucumber, hideCucumber, hideGolden,
+    getCucumberTier: () => cucumberTier, getBuffs: () => buffs, selectTab, save, load, render, refresh,
+    formatNumber, formatRate, formatPercent, formatTime
+  };
+
+  const restored = load();
+  buildSheet();
+  showAmount();
+  updateCodeUi();
+  selectTab('buero');
+  render();
+  setText(els.saveState, restored ? 'Spielstand geladen' : 'Speichert automatisch');
+  if (restored && restored.gain) {
+    openDialog({
+      title: 'Willkommen zurück',
+      text: 'Dein Büro hat ' + formatTime(Math.floor(restored.secs)).trim() + ' ohne dich weitergezeichnet, mit halber Leistung. Das bringt ' +
+        formatNumber(restored.gain) + ' Zeichnungen.' + (restored.away > AWAY_CAP_S ? ' Mehr als 8 Stunden zählen nicht.' : ''),
+      ok: 'Weiterzeichnen', info: true
+    });
+  }
+  requestAnimationFrame(loop);
+  setInterval(save, AUTOSAVE_MS);
+  scheduleGolden();
+  scheduleCucumber();
+})();
+</script>
+</body>
+</html>

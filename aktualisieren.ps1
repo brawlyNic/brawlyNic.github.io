@@ -44,7 +44,9 @@ $spiele = [ordered]@{
   'HTML_Einzelprogramme\vulkan-flitzer-items.html'  = 'spiele\vulkan-flitzer\items.html'
   'HTML_Einzelprogramme\vulkan-flitzer-online.html' = 'spiele\vulkan-flitzer\online.html'
   'HTML_Einzelprogramme\vulkan-flitzer-touch.html'  = 'spiele\vulkan-flitzer\touch.html'
-  'HTML_Einzelprogramme\MyLittleAlchemy1.html'    = 'spiele\elemente-kueche.html'
+  'HTML_Einzelprogramme\schach-ki.html'           = 'spiele\schach-ki.html'
+  'HTML_Einzelprogramme\signum-clicker-prestige.html' = 'spiele\signum-clicker.html'
+  'Neon-Wuerfel-KI\neon-wuerfel-ki.html'         = 'spiele\neon-wuerfel.html'
   'CalcFight\calcfight.html'                      = 'spiele\calcfight.html'
   'Minecraft_2D\minecraft2d.html'                 = 'spiele\blockwelt-2d.html'
   'Kisten-Logik\index.html'                       = 'spiele\kisten-logik\index.html'
@@ -53,6 +55,7 @@ $spiele = [ordered]@{
   'HTL_3D-Modell_Labyrinth\drohnenflug.html'          = 'spiele\htl-labyrinth\drohnenflug.html'
   'HTL_3D-Modell_Labyrinth\beitreten.html'            = 'spiele\htl-labyrinth\beitreten.html'
   'HTL_3D-Modell_Labyrinth\index.html'                = 'spiele\htl-labyrinth\3d-ansicht.html'
+  'HTL_3D-Modell_Labyrinth\boden.jpg'                 = 'spiele\htl-labyrinth\boden.jpg'
 }
 
 foreach ($quelle in $spiele.Keys) {
@@ -68,8 +71,8 @@ Copy-Item -Path (Join-Path $privat 'Kisten-Logik\assets\*') -Destination $assets
 
 # Neue Spielnamen: sichtbare Titel in den kopierten Dateien ersetzen
 # (Speicherstaende bleiben erhalten, interne Schluessel werden nicht angefasst)
-$d = [char]0x2013; $ue = [char]0x00FC; $oq = [char]0x201E; $cq = [char]0x201C
-# Achtung: bei nur einem Paar muss ein Komma vor @( stehen, sonst ersetzt PowerShell einzelne Buchstaben
+$d = [char]0x2013; $oq = [char]0x201E; $cq = [char]0x201C
+# Bei nur einem Paar muss ein Komma davor stehen, sonst ersetzt PowerShell einzelne Buchstaben
 $umbenennen = [ordered]@{
   'spiele\blockwelt-2d.html' = @(
     @('<title>2D Minecraft</title>', '<title>Blockwelt 2D</title>'),
@@ -82,6 +85,9 @@ $umbenennen = [ordered]@{
     @('<h1>SUPER KLEMPNER BROS</h1>', '<h1>SPRUNGHELD</h1>'))
   'spiele\nur-hoch.html' = @(
     ,@("ein 3D-Parcour-Kletterspiel im Stil von ${oq}Only Up${cq}", 'ein 3D-Parcour-Kletterspiel'))
+  # Schach-KI: am Handy war die Seite breiter als der Bildschirm
+  'spiele\schach-ki.html' = @(
+    ,@('.layout{grid-template-columns:1fr;', '.layout{grid-template-columns:minmax(0,1fr);'))
 }
 foreach ($datei in $umbenennen.Keys) {
   $pfad = Join-Path $site $datei
@@ -89,10 +95,14 @@ foreach ($datei in $umbenennen.Keys) {
   foreach ($paar in $umbenennen[$datei]) { $t = $t.Replace($paar[0], $paar[1]) }
   [IO.File]::WriteAllText($pfad, $t, $utf8)
 }
-# Elemente-Kueche hat keinen Titel: einen ergaenzen
-$ek = Join-Path $site 'spiele\elemente-kueche.html'
-$t  = [IO.File]::ReadAllText($ek, $utf8)
-if ($t -notmatch '<title>') { $t = $t.Replace('<head>', "<head>`n<title>Elemente-K${ue}che</title>"); [IO.File]::WriteAllText($ek, $t, $utf8) }
+# Signum Clicker: das Portraetfoto nicht veroeffentlichen, stattdessen ein gezeichnetes Geodreieck
+$sc = Join-Path $site 'spiele\signum-clicker.html'
+$t  = [IO.File]::ReadAllText($sc, $utf8)
+$bild = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23f4efe1'/><g fill='none' stroke='%231d4f8c' stroke-width='3' stroke-linejoin='round'><path d='M14 68h72L50 32z'/><path d='M36 68a14 14 0 0 1 28 0M50 68v-8'/></g></svg>"
+$t = [regex]::Replace($t, 'src="data:image/(jpeg|jpg|png|webp);base64,[^"]*"', 'src="' + $bild + '"')
+$t = $t.Replace("Signum $d Portr$([char]0x00E4)t", 'Geodreieck')
+if ($t -match 'data:image/(jpeg|jpg|png|webp)') { throw "Signum Clicker: Foto konnte nicht ersetzt werden - Abbruch, nichts hochgeladen." }
+[IO.File]::WriteAllText($sc, $t, $utf8)
 
 # CalcFight: Statistik-Passwort nicht im Klartext veroeffentlichen, nur als SHA-256-Hash
 $cf = Join-Path $site 'spiele\calcfight.html'

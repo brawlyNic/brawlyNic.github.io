@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schach-KI Selbsttraining</title>
+<style>
+:root{
+  --bg:#f4f1ec; --card:#fffdf9; --ink:#1f1c18; --muted:#6c655c; --line:#e2dbd0;
+  --accent:#2f6f5e; --accent-ink:#fff; --warn:#b4472d;
+  --sq-light:#ecdcc0; --sq-dark:#b08660; --sq-last:rgba(222,190,60,.55); --sq-sel:rgba(47,111,94,.55);
+  --dot:rgba(30,30,30,.28); --check:rgba(200,40,30,.65);
+  --c1:#8a8378; --c2:#2f6fb5; --c3:#1f9a8a; --c4:#d07a22; --c5:#8a4fc0;
+  --pos:47,111,94; --neg:180,71,45;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181b; --card:#1f2226; --ink:#ece8e1; --muted:#9a948a; --line:#30343a;
+    --accent:#5bb39b; --accent-ink:#0d1a16; --warn:#e07a5f;
+    --sq-light:#c9b28e; --sq-dark:#86643f; --dot:rgba(10,10,10,.35);
+    --c1:#a8a196; --c2:#6aa3e8; --c3:#4cc7b5; --c4:#f0a04f; --c5:#b98ae8;
+    --pos:91,179,155; --neg:224,122,95;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181b; --card:#1f2226; --ink:#ece8e1; --muted:#9a948a; --line:#30343a;
+  --accent:#5bb39b; --accent-ink:#0d1a16; --warn:#e07a5f;
+  --sq-light:#c9b28e; --sq-dark:#86643f; --dot:rgba(10,10,10,.35);
+  --c1:#a8a196; --c2:#6aa3e8; --c3:#4cc7b5; --c4:#f0a04f; --c5:#b98ae8;
+  --pos:91,179,155; --neg:224,122,95;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
+header{padding:18px 24px 6px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{margin:0;font-size:24px;letter-spacing:-.01em}
+header .sub{color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(300px,560px) minmax(320px,1fr);gap:20px;padding:12px 24px 32px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr);padding:12px 16px 28px}header{padding:16px 16px 4px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:16px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;padding:9px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;cursor:pointer;font:inherit;font-weight:600}
+.tab.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.boardwrap{display:flex;gap:8px;align-items:stretch}
+.evalbar{position:relative;width:14px;border-radius:6px;overflow:hidden;background:#2a2622;border:1px solid var(--line)}
+.evalbar .w{position:absolute;left:0;right:0;bottom:0;background:#f3efe7;transition:height .25s}
+.board{flex:1;min-width:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--line);user-select:none}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sq.l{background:var(--sq-light)} .sq.d{background:var(--sq-dark)}
+.sq.last::before,.sq.sel::before,.sq.chk::before{content:"";position:absolute;inset:0}
+.sq.last::before{background:var(--sq-last)} .sq.sel::before{background:var(--sq-sel)}
+.sq.chk::before{background:radial-gradient(circle,var(--check) 0%,transparent 72%)}
+.sq.tgt::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:var(--dot)}
+.sq.tgt.cap::after{width:88%;height:88%;background:transparent;border:5px solid var(--dot)}
+.pc{position:relative;z-index:1;font-size:clamp(24px,8.2vw,52px);line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif}
+.pc.w{color:#fbf8f2;text-shadow:0 0 2px #000,0 0 1px #000,0 1px 2px rgba(0,0,0,.6)}
+.pc.b{color:#1d1a17;text-shadow:0 0 2px rgba(255,255,255,.45)}
+.co{position:absolute;font-size:10px;font-weight:700;opacity:.75;z-index:1}
+.co.r{top:2px;left:3px} .co.f{bottom:1px;right:4px}
+.sq.l .co{color:var(--sq-dark)} .sq.d .co{color:var(--sq-light)}
+.status{margin:10px 0 4px;font-weight:600;min-height:1.4em}
+.small{font-size:13px;color:var(--muted)}
+.moves{max-height:150px;overflow:auto;font:13px/1.6 ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;word-break:break-word}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+button.btn{padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+button.btn:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+button.danger{color:var(--warn)}
+button:disabled{opacity:.5;cursor:default}
+select,input[type=number]{font:inherit;padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--bg);border-radius:9px;padding:8px 10px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+@media (max-width:520px){.settings{grid-template-columns:1fr}}
+.settings label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.settings label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.settings input[type=range]{width:100%;accent-color:var(--accent)}
+.settings .val{color:var(--ink);font-weight:600}
+canvas{width:100%;height:190px;display:block}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.bar{height:8px;border-radius:5px;background:var(--bg);overflow:hidden;display:flex;margin:6px 0 2px}
+.bar div{height:100%}
+.heat{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-width:340px;margin-top:8px}
+.heat div{aspect-ratio:1;border-radius:3px;font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--ink);font-variant-numeric:tabular-nums}
+table.ex{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+table.ex td,table.ex th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+table.ex td:first-child,table.ex th:first-child{text-align:left}
+details summary{cursor:pointer;font-weight:600}
+details p{color:var(--muted);font-size:14px;margin:8px 0}
+.pill{display:inline-block;padding:1px 8px;border-radius:20px;background:var(--bg);font-size:12px;color:var(--muted)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>♞ Schach-KI</h1>
+  <span class="sub">lernt durch Partien gegen sich selbst (TD-Leaf(λ)-Verstärkungslernen)</span>
+</header>
+
+<div class="layout">
+  <section>
+    <div class="tabs">
+      <button class="tab on" id="tabTrain">Training ansehen</button>
+      <button class="tab" id="tabPlay">Gegen die KI spielen</button>
+    </div>
+    <div class="boardwrap">
+      <div class="evalbar" title="Gewinnchance Weiß laut KI"><div class="w" id="evalW" style="height:50%"></div></div>
+      <div class="board" id="board"></div>
+    </div>
+    <div class="status" id="status"></div>
+
+    <div id="trainView">
+      <div class="small" id="liveInfo">Training starten, um die KI live spielen zu sehen.</div>
+      <div class="small" style="margin-top:8px">Letzte fertige Partie:</div>
+      <div class="moves" id="lastGame">–</div>
+    </div>
+
+    <div id="playView" class="hidden">
+      <div class="row">
+        <label class="small">Du spielst
+          <select id="pColor"><option value="0">Weiß</option><option value="1">Schwarz</option><option value="r">Zufall</option></select></label>
+        <label class="small">Gegner
+          <select id="pOpp"><option value="trained">Trainierte KI</option><option value="ref">Referenz-KI</option></select></label>
+        <label class="small">Stärke
+          <select id="pLevel">
+            <option value="0">Leicht</option><option value="1" selected>Mittel</option><option value="2">Stark</option><option value="3">Sehr stark</option>
+          </select></label>
+        <label class="small">Umwandlung
+          <select id="pPromo"><option value="5">Dame</option><option value="4">Turm</option><option value="3">Läufer</option><option value="2">Springer</option></select></label>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="pNew">Neue Partie</button>
+        <button class="btn" id="pUndo">Zug zurück</button>
+        <button class="btn" id="pFlip">Brett drehen</button>
+      </div>
+      <div class="small" id="pInfo"></div>
+      <div class="moves" id="pMoves">–</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-top:0">
+        <h2 style="margin:0">Training</h2>
+        <span class="pill" id="workerPill"></span>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btnTrain">▶ Training starten</button>
+        <button class="btn" id="btnBench">Test gegen Referenz</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="sGames">0</b><span>Trainingspartien</span></div>
+        <div class="stat"><b id="sRate">–</b><span>Partien / Minute</span></div>
+        <div class="stat"><b id="sLen">–</b><span>Ø Halbzüge (letzte 100)</span></div>
+        <div class="stat"><b id="sElo">–</b><span>Elo vs. Referenz</span></div>
+      </div>
+      <div class="small">Ergebnisse der letzten 100 Partien: <span id="sWdb">–</span></div>
+      <div class="bar" id="wdbBar"></div>
+      <div class="small" id="benchInfo" style="margin-top:6px"></div>
+      <details style="margin-top:12px">
+        <summary>Einstellungen</summary>
+        <div class="settings" style="margin-top:10px">
+          <label>Rechenkerne (Worker) <span class="val" id="vWorkers"></span><input type="range" id="setWorkers" min="1" max="16" step="1"></label>
+          <label>Suchtiefe beim Training <span class="val" id="vDepth"></span><input type="range" id="setDepth" min="1" max="4" step="1"></label>
+          <label>Lernrate α <span class="val" id="vAlpha"></span><input type="range" id="setAlpha" min="0.2" max="20" step="0.2"></label>
+          <label>λ (Blick in die Zukunft) <span class="val" id="vLambda"></span><input type="range" id="setLambda" min="0" max="0.95" step="0.05"></label>
+          <label>Zufällige Eröffnungszüge (max.) <span class="val" id="vRand"></span><input type="range" id="setRand" min="0" max="12" step="1"></label>
+          <label>Partie-Limit (Halbzüge) <span class="val" id="vMax"></span><input type="range" id="setMax" min="80" max="400" step="20"></label>
+          <label>Auto-Test alle … Partien <span class="val" id="vBenchEvery"></span><input type="range" id="setBenchEvery" min="0" max="1000" step="50"></label>
+          <label>Partien pro Test <span class="val" id="vBenchGames"></span><input type="range" id="setBenchGames" min="10" max="100" step="10"></label>
+          <label class="chk"><input type="checkbox" id="setLive"> Live-Partie auf dem Brett zeigen</label>
+          <label class="chk"><input type="checkbox" id="setSlow"> Zuschau-Tempo (Live-Partie langsam)</label>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Was die KI über Figurenwerte gelernt hat</h2>
+      <canvas id="chPieces"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--c1)"></i>Bauer</span><span><i style="background:var(--c2)"></i>Springer</span>
+        <span><i style="background:var(--c3)"></i>Läufer</span><span><i style="background:var(--c4)"></i>Turm</span>
+        <span><i style="background:var(--c5)"></i>Dame</span>
+      </div>
+      <div class="small" id="pieceNow" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Spielstärke gegen die feste Referenz-KI</h2>
+      <canvas id="chBench"></canvas>
+      <div class="small">Punkte in % (50 % = gleich stark). Die Referenz-KI hat klassische, von Menschen eingestellte Werte und lernt nicht.</div>
+    </div>
+
+    <div class="card">
+      <h2>Gelernte Feldwerte</h2>
+      <div class="row">
+        <select id="hPiece"><option value="1">Bauer</option><option value="2" selected>Springer</option><option value="3">Läufer</option><option value="4">Turm</option><option value="5">Dame</option><option value="6">König</option></select>
+        <select id="hPhase"><option value="0">Mittelspiel</option><option value="1">Endspiel</option></select>
+        <span class="small">aus Sicht von Weiß, in Hundertstel-Bauern</span>
+      </div>
+      <div class="heat" id="heat"></div>
+      <table class="ex" id="extras"></table>
+    </div>
+
+    <div class="card">
+      <h2>Speichern &amp; Zurücksetzen</h2>
+      <div class="small">Das Gelernte wird automatisch in diesem Browser gespeichert.</div>
+      <div class="row">
+        <button class="btn" id="btnExport">Gehirn exportieren (.json)</button>
+        <button class="btn" id="btnImport">Importieren …</button>
+        <input type="file" id="fileImport" accept=".json,application/json" class="hidden">
+      </div>
+      <div class="row">
+        <select id="resetKind">
+          <option value="equal">Neustart: alle Figuren gleich viel wert (100)</option>
+          <option value="zero">Neustart: komplett ahnungslos (alles 0)</option>
+          <option value="ref">Neustart: klassisches Wissen als Basis</option>
+        </select>
+        <button class="btn danger" id="btnReset">Zurücksetzen</button>
+      </div>
+      <details>
+        <summary>So lernt die KI</summary>
+        <p>Die Bewertung einer Stellung ist eine Summe aus rund 800 Gewichten: Figurenwerte, Werte für jede Figur auf jedem Feld (Mittel- und Endspiel), Beweglichkeit, Bauernstruktur, Königsschutz usw.</p>
+        <p>In jeder Trainingspartie spielt die KI gegen sich selbst (Alpha-Beta-Suche). Nach der Partie vergleicht sie ihre Einschätzungen Zug für Zug mit dem, was danach wirklich passiert ist (Sieg, Remis, Niederlage). Lag sie daneben, werden die Gewichte, die zur falschen Einschätzung beigetragen haben, ein Stück korrigiert (TD-Leaf(λ)). λ bestimmt, wie stark spätere Ereignisse frühere Züge beeinflussen.</p>
+        <p>Startest du mit „alle Figuren gleich“, siehst du im Diagramm, wie die KI selbst herausfindet, dass eine Dame mehr wert ist als ein Bauer. Der Test gegen die Referenz-KI misst, ob sie dabei wirklich stärker wird.</p>
+      </details>
+    </div>
+  </section>
+</div>
+
+<!-- ======================= ENGINE (läuft im Hauptfenster und in den Workern) ======================= -->
+<script id="engine-src">
+var PAWN=1,KNIGHT=2,BISHOP=3,ROOK=4,QUEEN=5,KING=6;
+var N_DIRS=[-33,-31,-18,-14,14,18,31,33], B_DIRS=[-17,-15,15,17], R_DIRS=[-16,-1,1,16], K_DIRS=[-17,-16,-15,-1,1,15,16,17];
+var MATE=100000, INF=1000000, MAXPLY=64, SIG_K=173.7;
+var START_FEN='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+var PCHARS=' PNBRQK  pnbrqk';
+
+// ---- Zobrist ----
+var Z1=new Int32Array(16*128), Z2=new Int32Array(16*128), ZC1=new Int32Array(16), ZC2=new Int32Array(16), ZE1=new Int32Array(8), ZE2=new Int32Array(8), ZS1, ZS2;
+(function(){ var s=0x2545F491; function r(){ s^=s<<13; s^=s>>>17; s^=s<<5; return s|0; }
+  for(var i=0;i<16*128;i++){Z1[i]=r();Z2[i]=r();} for(i=0;i<16;i++){ZC1[i]=r();ZC2[i]=r();} for(i=0;i<8;i++){ZE1[i]=r();ZE2[i]=r();} ZS1=r(); ZS2=r(); })();
+var CMASK=new Int8Array(128).fill(15); CMASK[0]=13; CMASK[7]=14; CMASK[4]=12; CMASK[112]=7; CMASK[119]=11; CMASK[116]=3;
+
+function Pos(){ this.b=new Int8Array(128); this.side=0; this.castle=0; this.ep=-1; this.half=0; this.kings=[4,116]; this.h1=0; this.h2=0; this.hist1=[]; this.hist2=[]; this.undo=[]; }
+function sqName(sq){ return 'abcdefgh'[sq&7]+((sq>>4)+1); }
+function sqFromName(n){ return (n.charCodeAt(1)-49)*16+(n.charCodeAt(0)-97); }
+function computeHash(p){ var h1=0,h2=0; for(var sq=0;sq<128;sq++){ if(sq&0x88){sq+=7;continue;} var pc=p.b[sq]; if(pc){h1^=Z1[pc*128+sq];h2^=Z2[pc*128+sq];} }
+  h1^=ZC1[p.castle]; h2^=ZC2[p.castle]; if(p.ep>=0){h1^=ZE1[p.ep&7];h2^=ZE2[p.ep&7];} if(p.side){h1^=ZS1;h2^=ZS2;} p.h1=h1; p.h2=h2; }
+function fromFEN(fen){
+  var p=new Pos(), parts=fen.trim().split(/\s+/), rows=parts[0].split('/');
+  for(var i=0;i<8;i++){ var f=0, r=7-i; for(var k=0;k<rows[i].length;k++){ var ch=rows[i][k]; if(ch>='1'&&ch<='8') f+=+ch; else { var idx=PCHARS.indexOf(ch); p.b[r*16+f]=idx; if((idx&7)===KING) p.kings[idx>>3]=r*16+f; f++; } } }
+  p.side=parts[1]==='b'?1:0; var c=parts[2]||'-';
+  p.castle=(c.indexOf('K')>=0?1:0)|(c.indexOf('Q')>=0?2:0)|(c.indexOf('k')>=0?4:0)|(c.indexOf('q')>=0?8:0);
+  p.ep=(parts[3]&&parts[3]!=='-')?sqFromName(parts[3]):-1; p.half=+(parts[4]||0);
+  computeHash(p); return p;
+}
+function toFEN(p){
+  var s=''; for(var r=7;r>=0;r--){ var e=0; for(var f=0;f<8;f++){ var pc=p.b[r*16+f]; if(!pc) e++; else { if(e){s+=e;e=0;} s+=PCHARS[pc]; } } if(e) s+=e; if(r) s+='/'; }
+  var c=(p.castle&1?'K':'')+(p.castle&2?'Q':'')+(p.castle&4?'k':'')+(p.castle&8?'q':'');
+  return s+' '+(p.side?'b':'w')+' '+(c||'-')+' '+(p.ep>=0?sqName(p.ep):'-')+' '+p.half+' 1';
+}
+
+function attacked(b,sq,by){
+  var bc=by<<3, s, i, pc, d;
+  if(by===0){ s=sq-15; if(!(s&0x88)&&b[s]===PAWN) return true; s=sq-17; if(!(s&0x88)&&b[s]===PAWN) return true; }
+  else { s=sq+15; if(!(s&0x88)&&b[s]===(PAWN|8)) return true; s=sq+17; if(!(s&0x88)&&b[s]===(PAWN|8)) return true; }
+  for(i=0;i<8;i++){ s=sq+N_DIRS[i]; if(!(s&0x88)&&b[s]===(KNIGHT|bc)) return true; }
+  for(i=0;i<8;i++){ s=sq+K_DIRS[i]; if(!(s&0x88)&&b[s]===(KING|bc)) return true; }
+  for(i=0;i<4;i++){ d=B_DIRS[i]; s=sq+d; while(!(s&0x88)){ pc=b[s]; if(pc){ if(pc===(BISHOP|bc)||pc===(QUEEN|bc)) return true; break; } s+=d; } }
+  for(i=0;i<4;i++){ d=R_DIRS[i]; s=sq+d; while(!(s&0x88)){ pc=b[s]; if(pc){ if(pc===(ROOK|bc)||pc===(QUEEN|bc)) return true; break; } s+=d; } }
+  return false;
+}
+function inCheck(p){ return attacked(p.b,p.kings[p.side],p.side^1); }
+function mv(from,to,promo,flag){ return from|(to<<7)|(promo<<14)|(flag<<17); }
+
+function gen(p,caps){
+  var m=[], b=p.b, us=p.side, them=us^1, sq, pc, t, to, i, d, x;
+  for(sq=0;sq<128;sq++){
+    if(sq&0x88){sq+=7;continue;}
+    pc=b[sq]; if(!pc||(pc>>3)!==us) continue; t=pc&7;
+    if(t===PAWN){
+      var dir=us?-16:16, startR=us?6:1, promoR=us?0:7;
+      to=sq+dir;
+      if(!(to&0x88)&&!b[to]){
+        if((to>>4)===promoR){ m.push(mv(sq,to,QUEEN,0)); if(!caps){ m.push(mv(sq,to,ROOK,0)); m.push(mv(sq,to,BISHOP,0)); m.push(mv(sq,to,KNIGHT,0)); } }
+        else if(!caps){ m.push(mv(sq,to,0,0)); if((sq>>4)===startR&&!b[to+dir]) m.push(mv(sq,to+dir,0,3)); }
+      }
+      for(i=-1;i<=1;i+=2){ to=sq+dir+i; if(to&0x88) continue; x=b[to];
+        if(x&&(x>>3)===them){ if((to>>4)===promoR){ m.push(mv(sq,to,QUEEN,0)); if(!caps){ m.push(mv(sq,to,ROOK,0)); m.push(mv(sq,to,BISHOP,0)); m.push(mv(sq,to,KNIGHT,0)); } } else m.push(mv(sq,to,0,0)); }
+        else if(to===p.ep) m.push(mv(sq,to,0,1)); }
+    } else if(t===KNIGHT||t===KING){
+      var dirs=t===KNIGHT?N_DIRS:K_DIRS;
+      for(i=0;i<8;i++){ to=sq+dirs[i]; if(to&0x88) continue; x=b[to]; if(!x){ if(!caps) m.push(mv(sq,to,0,0)); } else if((x>>3)===them) m.push(mv(sq,to,0,0)); }
+      if(t===KING&&!caps){
+        if(us===0&&sq===4){
+          if((p.castle&1)&&!b[5]&&!b[6]&&b[7]===ROOK&&!attacked(b,4,1)&&!attacked(b,5,1)) m.push(mv(4,6,0,2));
+          if((p.castle&2)&&!b[3]&&!b[2]&&!b[1]&&b[0]===ROOK&&!attacked(b,4,1)&&!attacked(b,3,1)) m.push(mv(4,2,0,2));
+        } else if(us===1&&sq===116){
+          if((p.castle&4)&&!b[117]&&!b[118]&&b[119]===(ROOK|8)&&!attacked(b,116,0)&&!attacked(b,117,0)) m.push(mv(116,118,0,2));
+          if((p.castle&8)&&!b[115]&&!b[114]&&!b[113]&&b[112]===(ROOK|8)&&!attacked(b,116,0)&&!attacked(b,115,0)) m.push(mv(116,114,0,2));
+        }
+      }
+    } else {
+      var sd=t===BISHOP?B_DIRS:t===ROOK?R_DIRS:K_DIRS;
+      for(i=0;i<sd.length;i++){ d=sd[i]; to=sq+d; while(!(to&0x88)){ x=b[to]; if(!x){ if(!caps) m.push(mv(sq,to,0,0)); } else { if((x>>3)===them) m.push(mv(sq,to,0,0)); break; } to+=d; } }
+    }
+  }
+  return m;
+}
+function zx(p,pc,sq){ p.h1^=Z1[pc*128+sq]; p.h2^=Z2[pc*128+sq]; }
+function make(p,m){
+  var from=m&127, to=(m>>7)&127, promo=(m>>14)&7, flag=(m>>17)&3, b=p.b, pc=b[from], us=p.side;
+  var capSq=to, cap=b[to];
+  if(flag===1){ capSq=us?to+16:to-16; cap=b[capSq]; }
+  p.undo.push(m, cap, p.castle, p.ep, p.half, p.h1, p.h2);
+  p.hist1.push(p.h1); p.hist2.push(p.h2);
+  zx(p,pc,from); b[from]=0;
+  if(cap){ zx(p,cap,capSq); b[capSq]=0; }
+  var np=promo?(promo|(us<<3)):pc; b[to]=np; zx(p,np,to);
+  if(flag===2){ var rf,rt; if(to>from){rf=from+3;rt=from+1;} else {rf=from-4;rt=from-1;} var r=b[rf]; b[rf]=0; zx(p,r,rf); b[rt]=r; zx(p,r,rt); }
+  if((pc&7)===KING) p.kings[us]=to;
+  p.h1^=ZC1[p.castle]; p.h2^=ZC2[p.castle]; p.castle&=CMASK[from]&CMASK[to]; p.h1^=ZC1[p.castle]; p.h2^=ZC2[p.castle];
+  if(p.ep>=0){ p.h1^=ZE1[p.ep&7]; p.h2^=ZE2[p.ep&7]; } p.ep=-1;
+  if(flag===3){ p.ep=(from+to)>>1; p.h1^=ZE1[p.ep&7]; p.h2^=ZE2[p.ep&7]; }
+  p.half=(cap||(pc&7)===PAWN)?0:p.half+1;
+  p.side^=1; p.h1^=ZS1; p.h2^=ZS2;
+}
+function unmake(p){
+  var u=p.undo, n=u.length, m=u[n-7], cap=u[n-6];
+  p.castle=u[n-5]; p.ep=u[n-4]; p.half=u[n-3]; p.h1=u[n-2]; p.h2=u[n-1]; u.length=n-7;
+  p.hist1.pop(); p.hist2.pop();
+  p.side^=1;
+  var from=m&127, to=(m>>7)&127, promo=(m>>14)&7, flag=(m>>17)&3, b=p.b, us=p.side, pc=b[to];
+  var orig=promo?(PAWN|(us<<3)):pc;
+  b[from]=orig; b[to]=0;
+  if(flag===1) b[us?to+16:to-16]=cap; else b[to]=cap;
+  if(flag===2){ var rf,rt; if(to>from){rf=from+3;rt=from+1;} else {rf=from-4;rt=from-1;} b[rf]=b[rt]; b[rt]=0; }
+  if((orig&7)===KING) p.kings[us]=from;
+}
+function legalMoves(p){ var ms=gen(p,false), out=[], us=p.side; for(var i=0;i<ms.length;i++){ make(p,ms[i]); if(!attacked(p.b,p.kings[us],p.side)) out.push(ms[i]); unmake(p); } return out; }
+function isRepetition(p){ var n=p.hist1.length, lim=Math.max(0,n-p.half); for(var i=n-2;i>=lim;i-=2) if(p.hist1[i]===p.h1&&p.hist2[i]===p.h2) return true; return false; }
+function repCount(p){ var n=p.hist1.length, lim=Math.max(0,n-p.half), c=0; for(var i=n-2;i>=lim;i-=2) if(p.hist1[i]===p.h1&&p.hist2[i]===p.h2) c++; return c; }
+function insufficient(p){ var minors=0; for(var sq=0;sq<128;sq++){ if(sq&0x88){sq+=7;continue;} var t=p.b[sq]&7; if(t===PAWN||t===ROOK||t===QUEEN) return false; if(t===KNIGHT||t===BISHOP) minors++; } return minors<=1; }
+function gameEnd(p){
+  if(!legalMoves(p).length) return inCheck(p)?{result:p.side?1:0,reason:'Schachmatt'}:{result:.5,reason:'Patt'};
+  if(p.half>=100) return {result:.5,reason:'50-Züge-Regel'};
+  if(repCount(p)>=2) return {result:.5,reason:'dreifache Stellungswiederholung'};
+  if(insufficient(p)) return {result:.5,reason:'zu wenig Material'};
+  return null;
+}
+function perft(p,d){ if(d===0) return 1; var ms=gen(p,false), n=0, us=p.side; for(var i=0;i<ms.length;i++){ make(p,ms[i]); if(!attacked(p.b,p.kings[us],p.side)) n+=perft(p,d-1); unmake(p); } return n; }
+
+// ---- Bewertung: lineare Funktion mit lernbaren Gewichten (Mittel-/Endspiel getrennt) ----
+var NF_OLD=406, NF=417, NW=834;
+var F_PST=5, F_BPAIR=389, F_DOUBLED=390, F_ISO=391, F_PASSED=392, F_ROPEN=398, F_RSEMI=399, F_MOB=400, F_SHIELD=404, F_TEMPO=405,
+    F_KATT=406, F_THREAT=410, F_ROOK7=411, F_NSUP=412, F_PPROT=413, F_PBLOCK=414, F_PKDIST=415, F_KDMAT=416;
+var _pc0=new Int8Array(10), _pc1=new Int8Array(10), _wMin=new Int8Array(8), _bMax=new Int8Array(8);
+var _pa0=new Int32Array(128), _pa1=new Int32Array(128), _kz0=new Int32Array(128), _kz1=new Int32Array(128), _stamp=0, _zh=0;
+var _mg=0,_eg=0,_rec=null,_W=null,_mgf=1, MATV=[0,1,3,3,5,9,0,0];
+function A(f,v){ _mg+=_W[f]*v; _eg+=_W[NF+f]*v; if(_rec!==null) _rec[f]+=v; }
+// Beweglichkeit (ohne Felder, die gegnerische Bauern decken) + Treffer in der gegnerischen Königszone
+function slideMob(b,sq,c,dirs,zone,epa){ var n=0, st=_stamp; for(var i=0;i<4;i++){ var d=dirs[i], to=sq+d; while(!(to&0x88)){ if(zone[to]===st) _zh++; var x=b[to]; if(!x){ if(epa[to]!==st) n++; } else { if((x>>3)!==c&&epa[to]!==st) n++; break; } to+=d; } } return n; }
+function markZone(z,k,fw,st){ z[k]=st; for(var i=0;i<8;i++){ var s=k+K_DIRS[i]; if(!(s&0x88)) z[s]=st; } for(var d=-1;d<=1;d++){ var s2=k+2*fw+d; if(!(s2&0x88)) z[s2]=st; } }
+function dist(a,b){ return Math.max(Math.abs((a&7)-(b&7)),Math.abs((a>>4)-(b>>4))); }
+function evaluate(p,W,rec){
+  _W=W; _rec=rec||null; _mg=0; _eg=0;
+  var b=p.b, pc0=_pc0, pc1=_pc1, sq, pc, t, f, r;
+  if(_stamp>2000000000){ _stamp=0; _pa0.fill(0); _pa1.fill(0); _kz0.fill(0); _kz1.fill(0); }
+  var st=++_stamp;
+  pc0.fill(0); pc1.fill(0); _wMin.fill(8); _bMax.fill(-1);
+  var phase=0, bi0=0, bi1=0, mat=0, x;
+  for(sq=0;sq<128;sq++){
+    if(sq&0x88){sq+=7;continue;} pc=b[sq]; if(!pc) continue; t=pc&7;
+    mat+=pc&8?-MATV[t]:MATV[t];
+    if(t===PAWN){ f=sq&7; r=sq>>4;
+      if(pc&8){ pc1[f+1]++; if(r>_bMax[f]) _bMax[f]=r; x=sq-15; if(!(x&0x88)) _pa1[x]=st; x=sq-17; if(!(x&0x88)) _pa1[x]=st; }
+      else { pc0[f+1]++; if(r<_wMin[f]) _wMin[f]=r; x=sq+15; if(!(x&0x88)) _pa0[x]=st; x=sq+17; if(!(x&0x88)) _pa0[x]=st; } }
+    else if(t===KNIGHT) phase+=1; else if(t===BISHOP){ phase+=1; if(pc&8) bi1++; else bi0++; }
+    else if(t===ROOK) phase+=2; else if(t===QUEEN) phase+=4;
+  }
+  markZone(_kz0,p.kings[0],16,st); markZone(_kz1,p.kings[1],-16,st);
+  for(sq=0;sq<128;sq++){
+    if(sq&0x88){sq+=7;continue;} pc=b[sq]; if(!pc) continue;
+    t=pc&7; var c=pc>>3, s=c?-1:1; f=sq&7; r=sq>>4; var rr=c?7-r:r;
+    var ownPA=c?_pa1:_pa0, enPA=c?_pa0:_pa1, enZone=c?_kz0:_kz1;
+    if(t!==KING) A(t-1,s);
+    A(F_PST+(t-1)*64+rr*8+f,s);
+    if(t!==KING&&t!==PAWN&&enPA[sq]===st) A(F_THREAT,-s);
+    if(t===PAWN){
+      var own=c?pc1:pc0;
+      if(own[f+1]>1) A(F_DOUBLED,s);
+      if(own[f]===0&&own[f+2]===0) A(F_ISO,s);
+      if(ownPA[sq]===st) A(F_PPROT,s);
+      var passed=true, ff;
+      if(c===0){ for(ff=f-1;ff<=f+1;ff++){ if(ff<0||ff>7) continue; if(_bMax[ff]>r){passed=false;break;} } }
+      else { for(ff=f-1;ff<=f+1;ff++){ if(ff<0||ff>7) continue; if(_wMin[ff]<r){passed=false;break;} } }
+      if(passed&&rr>=1&&rr<=6){
+        A(F_PASSED+rr-1,s);
+        var ahead=sq+(c?-16:16);
+        if(b[ahead]) A(F_PBLOCK,s);
+        A(F_PKDIST,s*0.2*(dist(p.kings[c^1],ahead)-dist(p.kings[c],ahead)));
+      }
+    } else if(t===KNIGHT){
+      var n=0, zh=0; for(var i=0;i<8;i++){ var to=sq+N_DIRS[i]; if(to&0x88) continue; if(enZone[to]===st) zh++; if(enPA[to]===st) continue; x=b[to]; if(!x||(x>>3)!==c) n++; }
+      A(F_MOB,s*n*0.1); A(F_KATT,s*zh*0.25); if(ownPA[sq]===st) A(F_NSUP,s);
+    } else if(t===BISHOP){ _zh=0; A(F_MOB+1,s*slideMob(b,sq,c,B_DIRS,enZone,enPA)*0.1); A(F_KATT+1,s*_zh*0.25);
+    } else if(t===ROOK){ _zh=0; A(F_MOB+2,s*slideMob(b,sq,c,R_DIRS,enZone,enPA)*0.1); A(F_KATT+2,s*_zh*0.25);
+      if(pc0[f+1]===0&&pc1[f+1]===0) A(F_ROPEN,s); else if((c?pc1:pc0)[f+1]===0) A(F_RSEMI,s);
+      if(rr===6) A(F_ROOK7,s);
+    } else if(t===QUEEN){ _zh=0; A(F_MOB+3,s*(slideMob(b,sq,c,B_DIRS,enZone,enPA)+slideMob(b,sq,c,R_DIRS,enZone,enPA))*0.1); A(F_KATT+3,s*_zh*0.25);
+    } else {
+      var fw=c?-16:16, own2=PAWN|(c<<3), sh=0;
+      for(var dd=-1;dd<=1;dd++){ var s1=sq+fw+dd; if(s1&0x88) continue; if(b[s1]===own2) sh+=1; else { var s2=s1+fw; if(!(s2&0x88)&&b[s2]===own2) sh+=0.5; } }
+      A(F_SHIELD,s*sh/3);
+    }
+  }
+  if(bi0>=2) A(F_BPAIR,1); if(bi1>=2) A(F_BPAIR,-1);
+  A(F_TEMPO,p.side?-1:1);
+  // Mattführung: wer klar vorne liegt, soll den eigenen König annähern und den gegnerischen an den Rand drängen
+  if(mat>=2||mat<=-2){ var lk=p.kings[mat>0?1:0], cd=Math.max(3-(lk&7),(lk&7)-4)+Math.max(3-(lk>>4),(lk>>4)-4);
+    A(F_KDMAT,(mat>0?1:-1)*((7-dist(p.kings[0],p.kings[1]))+cd)*0.2); }
+  if(phase>24) phase=24; _mgf=phase/24;
+  return _mg*_mgf+_eg*(1-_mgf);
+}
+function sigm(e){ return 1/(1+Math.exp(-e/SIG_K)); }
+
+// Referenz-Gewichte (klassisches Menschenwissen) – auch als Startwissen wählbar
+function refWeights(){
+  var W=new Float64Array(NW), i, t;
+  var mm=[100,320,330,500,900], me=[120,290,320,530,930];
+  for(i=0;i<5;i++){ W[i]=mm[i]; W[NF+i]=me[i]; }
+  var T={
+   1:[0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+   2:[-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+   3:[-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+   4:[0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+   5:[-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+   6:[-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20],
+   7:[-50,-40,-30,-20,-20,-30,-40,-50, -30,-20,-10,0,0,-10,-20,-30, -30,-10,20,30,30,20,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,20,30,30,20,-10,-30, -30,-30,0,0,0,0,-30,-30, -50,-30,-30,-30,-30,-30,-30,-50]
+  };
+  for(t=1;t<=6;t++) for(i=0;i<64;i++){
+    var row=i>>3, col=i&7, idx=(7-row)*8+col; // Tabellen stehen mit Reihe 8 oben
+    W[F_PST+(t-1)*64+idx]=T[t][i];
+    W[NF+F_PST+(t-1)*64+idx]=t===6?T[7][i]:(t===1?T[1][i]*1.4:T[t][i]);
+  }
+  var pm=[5,5,10,20,35,60], pe=[10,15,25,45,75,120];
+  for(i=0;i<6;i++){ W[F_PASSED+i]=pm[i]; W[NF+F_PASSED+i]=pe[i]; }
+  W[F_BPAIR]=30; W[NF+F_BPAIR]=50; W[F_DOUBLED]=-10; W[NF+F_DOUBLED]=-20; W[F_ISO]=-10; W[NF+F_ISO]=-15;
+  W[F_ROPEN]=20; W[NF+F_ROPEN]=10; W[F_RSEMI]=10; W[NF+F_RSEMI]=5;
+  W[F_MOB]=40; W[NF+F_MOB]=40; W[F_MOB+1]=50; W[NF+F_MOB+1]=50; W[F_MOB+2]=20; W[NF+F_MOB+2]=40; W[F_MOB+3]=10; W[NF+F_MOB+3]=20;
+  W[F_SHIELD]=30; W[F_TEMPO]=10; W[NF+F_TEMPO]=5;
+  var ka=[24,20,28,40]; for(i=0;i<4;i++){ W[F_KATT+i]=ka[i]; W[NF+F_KATT+i]=ka[i]/4; }
+  W[F_THREAT]=30; W[NF+F_THREAT]=30; W[F_ROOK7]=20; W[NF+F_ROOK7]=30; W[F_NSUP]=10; W[NF+F_NSUP]=5;
+  W[F_PPROT]=6; W[NF+F_PPROT]=10; W[F_PBLOCK]=-5; W[NF+F_PBLOCK]=-15; W[NF+F_PKDIST]=30; W[NF+F_KDMAT]=25;
+  return W;
+}
+
+// ---- Suche: PVS-Alpha-Beta mit Transpositionstabelle, Nullzug, späten Zugreduktionen, Ruhesuche ----
+var S={nodes:0,limit:1e9,deadline:0,stop:false,W:null,pvT:[],pvLen:new Int32Array(MAXPLY+2),killers:[],prevPV:[],hist:new Int32Array(128*128),nullSt:[],plain:false};
+for(var _i=0;_i<=MAXPLY+1;_i++){ S.pvT.push(new Int32Array(MAXPLY+2)); S.killers.push([0,0]); }
+var TT_MASK=0, ttKey=null, ttMove, ttScore, ttDepth, ttFlag;
+function ttInit(bits){ var n=1<<bits; TT_MASK=n-1; ttKey=new Int32Array(n); ttMove=new Int32Array(n); ttScore=new Int32Array(n); ttDepth=new Int8Array(n); ttFlag=new Int8Array(n); }
+function evalSide(p){ var r=Math.round(evaluate(p,S.W,null)); return p.side?-r:r; }
+function makeNull(p){ S.nullSt.push(p.ep,p.h1,p.h2,p.half); if(p.ep>=0){ p.h1^=ZE1[p.ep&7]; p.h2^=ZE2[p.ep&7]; p.ep=-1; } p.side^=1; p.h1^=ZS1; p.h2^=ZS2; p.half=0; }
+function unmakeNull(p){ var n=S.nullSt; p.half=n.pop(); p.h2=n.pop(); p.h1=n.pop(); p.ep=n.pop(); p.side^=1; }
+function hasPieces(p,c){ var b=p.b; for(var sq=0;sq<128;sq++){ if(sq&0x88){sq+=7;continue;} var x=b[sq]; if(x&&(x>>3)===c){ var t=x&7; if(t!==PAWN&&t!==KING) return true; } } return false; }
+function updPV(ply,m){ var row=S.pvT[ply], nx=S.pvT[ply+1], L=S.pvLen[ply+1]; row[ply]=m; for(var j=ply+1;j<L;j++) row[j]=nx[j]; S.pvLen[ply]=L; }
+function scoreMoves(p,ms,pvm,ply){
+  var sc=new Int32Array(ms.length), k=S.killers[ply], b=p.b;
+  for(var i=0;i<ms.length;i++){ var m=ms[i]; if(m===pvm){sc[i]=1e7;continue;}
+    var to=(m>>7)&127, v=b[to]&7, s=0;
+    if(v) s=100000+v*100-(b[m&127]&7); else if(((m>>17)&3)===1) s=100099;
+    if(((m>>14)&7)===QUEEN) s+=90000;
+    if(!s){ if(m===k[0]) s=80000; else if(m===k[1]) s=70000; else s=Math.min(60000,S.hist[(m&127)*128+to]); }
+    sc[i]=s; }
+  return sc;
+}
+function pickBest(ms,sc,i){ var bi=i; for(var j=i+1;j<ms.length;j++) if(sc[j]>sc[bi]) bi=j; if(bi!==i){ var t=ms[i]; ms[i]=ms[bi]; ms[bi]=t; t=sc[i]; sc[i]=sc[bi]; sc[bi]=t; } }
+// Ruhesuche: nur Schlagzüge (bzw. alle Züge, wenn im Schach), damit keine Stellung mitten im Abtausch bewertet wird
+function qsearch(p,alpha,beta,ply){
+  S.pvLen[ply]=ply; S.nodes++;
+  if(ply>=MAXPLY) return evalSide(p);
+  var us=p.side, inChk=attacked(p.b,p.kings[us],us^1), best=-INF;
+  if(!inChk){ best=evalSide(p); if(best>=beta) return best; if(best>alpha) alpha=best; }
+  var ms=gen(p,!inChk), sc=scoreMoves(p,ms,0,ply), legal=0;
+  for(var i=0;i<ms.length;i++){
+    pickBest(ms,sc,i); var m=ms[i];
+    make(p,m); if(attacked(p.b,p.kings[us],p.side)){ unmake(p); continue; }
+    legal++;
+    var v=-qsearch(p,-beta,-alpha,ply+1); unmake(p);
+    if(v>best){ best=v; if(v>alpha){ alpha=v; updPV(ply,m); if(v>=beta) return v; } }
+  }
+  if(inChk&&!legal) return -MATE+ply;
+  return best;
+}
+function negamax(p,depth,alpha,beta,ply,canNull){
+  S.pvLen[ply]=ply;
+  if(ply>0&&(p.half>=100||isRepetition(p))) return 0;
+  var us=p.side, inChk=attacked(p.b,p.kings[us],us^1), pvNode=beta-alpha>1, plain=S.plain;
+  if(inChk&&ply<MAXPLY-10) depth++;
+  if(depth<=0) return qsearch(p,alpha,beta,ply);
+  if(ply>=MAXPLY-2) return evalSide(p);
+  S.nodes++;
+  if(S.nodes>S.limit||(S.deadline&&(S.nodes&255)===0&&Date.now()>S.deadline)) S.stop=true;
+  if(S.stop) return 0;
+  // Transpositionstabelle: schon einmal gesehene Stellungen nicht neu durchrechnen
+  var ti=p.h1&TT_MASK, ttm=0, ts;
+  if(ttFlag[ti]&&ttKey[ti]===p.h2){
+    ttm=ttMove[ti];
+    if(!pvNode&&!plain&&ttDepth[ti]>=depth){
+      ts=ttScore[ti]; if(ts>MATE-1000) ts-=ply; else if(ts<1000-MATE) ts+=ply;
+      var fl=ttFlag[ti];
+      if(fl===1||(fl===2&&ts>=beta)||(fl===3&&ts<=alpha)) return ts;
+    }
+  }
+  // Nullzug: wenn selbst ein Aussetzen noch reicht, ist die Stellung so gut, dass man nicht weiterrechnen muss
+  if(!pvNode&&!plain&&canNull&&!inChk&&depth>=3&&hasPieces(p,us)&&evalSide(p)>=beta){
+    makeNull(p);
+    var nv=-negamax(p,depth-1-(depth>=6?3:2),-beta,-beta+1,ply+1,false);
+    unmakeNull(p);
+    if(S.stop) return 0;
+    if(nv>=beta) return nv>MATE-1000?beta:nv;
+  }
+  var ms=gen(p,false), sc=scoreMoves(p,ms,ttm||(S.prevPV[ply]|0),ply), legal=0, best=-INF, bestM=0, a0=alpha;
+  for(var i=0;i<ms.length;i++){
+    pickBest(ms,sc,i); var m=ms[i], to=(m>>7)&127, quiet=!p.b[to]&&((m>>17)&3)!==1&&!((m>>14)&7);
+    make(p,m); if(attacked(p.b,p.kings[us],p.side)){ unmake(p); continue; }
+    legal++;
+    var v;
+    if(legal===1||plain) v=-negamax(p,depth-1,-beta,-alpha,ply+1,true);
+    else {
+      // späte, ruhige Züge erst flacher prüfen (LMR) und mit Null-Fenster (PVS)
+      var red=0;
+      if(depth>=3&&legal>3&&quiet&&!inChk&&sc[i]<70000&&!attacked(p.b,p.kings[p.side],us)) red=(legal>10&&depth>=5)?2:1;
+      v=-negamax(p,depth-1-red,-alpha-1,-alpha,ply+1,true);
+      if(v>alpha&&red) v=-negamax(p,depth-1,-alpha-1,-alpha,ply+1,true);
+      if(v>alpha&&v<beta) v=-negamax(p,depth-1,-beta,-alpha,ply+1,true);
+    }
+    unmake(p);
+    if(S.stop) return 0;
+    if(v>best){ best=v; bestM=m; if(v>alpha){ alpha=v; updPV(ply,m);
+      if(v>=beta){ if(quiet){ var k=S.killers[ply]; if(k[0]!==m){k[1]=k[0];k[0]=m;} S.hist[(m&127)*128+to]+=depth*depth; } break; } } }
+  }
+  if(!legal) return inChk?-MATE+ply:0;
+  ts=best; if(ts>MATE-1000) ts+=ply; else if(ts<1000-MATE) ts-=ply;
+  ttKey[ti]=p.h2; ttMove[ti]=bestM; ttScore[ti]=ts; ttDepth[ti]=depth; ttFlag[ti]=best>=beta?2:(best>a0?1:3);
+  return best;
+}
+// opt: {depth, nodes, timeMs, clearTT, ttBits}
+function think(p,W,opt){
+  var bits=opt.ttBits||14; // klein = passt in den Cache (wichtig, wenn viele Worker parallel trainieren)
+  if(!ttKey||TT_MASK+1!==(1<<bits)) ttInit(bits); else if(opt.clearTT) ttFlag.fill(0);
+  S.W=W; S.nodes=0; S.stop=false; S.prevPV=[];
+  for(var i=0;i<S.killers.length;i++){ S.killers[i][0]=0; S.killers[i][1]=0; }
+  for(i=0;i<S.hist.length;i++) S.hist[i]>>=2;
+  var best=null, t0=Date.now();
+  for(var d=1;d<=opt.depth;d++){
+    S.limit=d===1?1e12:(opt.nodes||1e12); S.deadline=(d===1||!opt.timeMs)?0:t0+opt.timeMs;
+    var v=negamax(p,d,-INF,INF,0,true);
+    if(S.stop) break;
+    var pv=Array.prototype.slice.call(S.pvT[0],0,S.pvLen[0]);
+    best={move:pv[0],score:v,pv:pv,depth:d};
+    S.prevPV=pv;
+    if(Math.abs(v)>MATE-1000) break;
+    if(opt.timeMs&&Date.now()-t0>opt.timeMs*0.45) break;
+  }
+  best.nodes=S.nodes;
+  return best;
+}
+// Für das Lernen: Bewertung + Gradient am Blatt der Hauptvariante (TD-Leaf)
+var RAW=new Float64Array(NF);
+function leafInfo(p,res,W){
+  var sw=p.side?-res.score:res.score;
+  if(Math.abs(res.score)>MATE-1000) return {V:sw>0?1:0,idx:null,val:null};
+  var i, pv=res.pv;
+  for(i=0;i<pv.length;i++) make(p,pv[i]);
+  RAW.fill(0); var e=evaluate(p,W,RAW), mgf=_mgf;
+  for(i=0;i<pv.length;i++) unmake(p);
+  var V=sigm(sw);
+  if(Math.abs(Math.round(e)-sw)>0.5) return {V:V,idx:null,val:null}; // Blatt war z.B. Remis durch Wiederholung
+  var g=V*(1-V), idx=[], val=[];
+  for(i=0;i<NF;i++){ var x=RAW[i]; if(x!==0){ if(mgf>0){idx.push(i);val.push(x*mgf*g);} if(mgf<1){idx.push(NF+i);val.push(x*(1-mgf)*g);} } }
+  return {V:V,idx:idx,val:val};
+}
+var GER=' BSLTDK';
+function toSAN(p,m){
+  var from=m&127, to=(m>>7)&127, promo=(m>>14)&7, flag=(m>>17)&3, pc=p.b[from], t=pc&7, s;
+  if(flag===2) s=to>from?'O-O':'O-O-O';
+  else {
+    var cap=p.b[to]||flag===1;
+    if(t===PAWN){ s=(cap?'abcdefgh'[from&7]+'x':'')+sqName(to)+(promo?'='+GER[promo]:''); }
+    else {
+      s=GER[t]; var lm=legalMoves(p), sameF=false, sameR=false, amb=false;
+      for(var i=0;i<lm.length;i++){ var o=lm[i], of=o&127; if(o!==m&&((o>>7)&127)===to&&(p.b[of]&7)===t){ amb=true; if((of&7)===(from&7)) sameF=true; if((of>>4)===(from>>4)) sameR=true; } }
+      if(amb){ if(!sameF) s+='abcdefgh'[from&7]; else if(!sameR) s+=((from>>4)+1); else s+=sqName(from); }
+      s+=(cap?'x':'')+sqName(to);
+    }
+  }
+  make(p,m); if(inCheck(p)) s+=legalMoves(p).length?'+':'#'; unmake(p);
+  return s;
+}
+</script>
+
+<!-- ======================= WORKER-CODE ======================= -->
+<script id="worker-src" type="text/plain">
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function mulberry(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+async function selfPlay(W,opt,post,live){
+  var p=fromFEN(START_FEN), nRand=opt.randPlies>0?1+Math.floor(Math.random()*opt.randPlies):0;
+  var recs=[], moves=[], end=null;
+  for(var ply=0;;ply++){
+    end=gameEnd(p); if(end) break;
+    if(ply>=opt.maxPlies){ end={result:.5,reason:'Zuglimit'}; break; }
+    var m, V=null;
+    if(ply<nRand){ var lm=legalMoves(p); m=lm[Math.floor(Math.random()*lm.length)]; }
+    else { var r=think(p,W,{depth:opt.depth,nodes:opt.nodes,clearTT:!recs.length}); m=r.move; var li=leafInfo(p,r,W); recs.push(li); V=li.V; }
+    moves.push(m); make(p,m);
+    if(live){ post({type:'live',fen:toFEN(p),last:m,ply:ply+1,V:V}); if(opt.delay) await sleep(opt.delay); }
+  }
+  // TD(λ): Fehler zwischen aufeinanderfolgenden Einschätzungen, rückwärts aufsummiert
+  var delta=new Float64Array(NW), N=recs.length, E=0, lam=opt.lambda;
+  for(var t=N-1;t>=0;t--){
+    var next=t===N-1?end.result:recs[t+1].V, d=next-recs[t].V;
+    E=d+lam*E;
+    var g=recs[t]; if(g.idx) for(var k=0;k<g.idx.length;k++) delta[g.idx[k]]+=g.val[k]*E;
+  }
+  return {delta:delta,result:end.result,reason:end.reason,plies:moves.length,moves:moves};
+}
+function matchGame(A,B,aWhite,seed,opt){
+  var rnd=mulberry(seed), p=fromFEN(START_FEN), nRand=opt.randPlies, end=null;
+  for(var ply=0;;ply++){
+    end=gameEnd(p); if(end) break;
+    if(ply>=opt.maxPlies){ end={result:.5,reason:'Zuglimit'}; break; }
+    var m;
+    if(ply<nRand){ var lm=legalMoves(p); m=lm[Math.floor(rnd()*lm.length)]; }
+    else { var useA=(p.side===0)===aWhite; S.plain=!!(useA?opt.plainA:opt.plainB);
+      m=think(p,useA?A:B,{depth:(useA?opt.depthA:opt.depthB)||opt.depth,nodes:opt.nodes,timeMs:opt.timeMs,clearTT:true}).move; S.plain=false; }
+    make(p,m);
+  }
+  return aWhite?end.result:1-end.result;
+}
+async function handleJob(d,post){
+  if(d.cmd==='train'){
+    var r=await selfPlay(d.W,d.opt,post,d.live);
+    post({type:'trainDone',delta:r.delta,result:r.result,reason:r.reason,plies:r.plies,moves:r.moves},[r.delta.buffer]);
+  } else if(d.cmd==='match'){
+    post({type:'matchDone',score:matchGame(d.A,d.B,d.aWhite,d.seed,d.opt),benchId:d.benchId});
+  } else if(d.cmd==='think'){
+    var p=fromFEN(START_FEN); for(var i=0;i<d.moves.length;i++) make(p,d.moves[i]);
+    var t0=Date.now(), r2=think(p,d.W,{depth:d.depth,timeMs:d.timeMs,nodes:d.nodes,ttBits:21,clearTT:d.wKey!==self._lastWKey});
+    self._lastWKey=d.wKey;
+    post({type:'thought',id:d.id,move:r2.move,score:r2.score,depth:r2.depth,nodes:r2.nodes,ms:Date.now()-t0,side:p.side});
+  } else if(d.cmd==='perft'){
+    var q=fromFEN(d.fen), t1=Date.now(); post({type:'perft',n:perft(q,d.depth),ms:Date.now()-t1});
+  }
+}
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
+  self.onmessage=function(e){ handleJob(e.data,function(m,tr){ self.postMessage(m,tr||[]); }); };
+}
+</script>
+
+<!-- ======================= OBERFLÄCHE ======================= -->
+<script>
+(function(){
+// Worker-Code auch im Hauptfenster bereitstellen (für den Notfall ohne Worker)
+var ws=document.createElement('script'); ws.textContent=document.getElementById('worker-src').textContent; document.head.appendChild(ws);
+})();
+</script>
+<script>
+(function(){
+var $=function(id){ return document.getElementById(id); };
+var KEY='schachKI.selbsttraining.v1';
+var GLY={1:'♟',2:'♞',3:'♝',4:'♜',5:'♛',6:'♚'};
+var cores=navigator.hardwareConcurrency||4;
+var DEF={workers:Math.max(1,Math.min(8,cores-1)),depth:2,alpha:4,lambda:0.7,rand:6,max:300,benchEvery:500,benchGames:20,live:true,slow:false};
+var set=Object.assign({},DEF), W, st, REF=refWeights();
+
+function freshStats(){ return {games:0,recent:[],lens:[],hist:[],histEvery:1,bench:[],lastGame:null}; }
+function initWeights(kind){ if(kind==='ref') return refWeights(); var w=new Float64Array(NW); if(kind==='equal') for(var i=0;i<5;i++){ w[i]=100; w[NF+i]=100; } return w; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify({v:1,W:Array.from(W),st:st,set:set})); }catch(e){} }
+function loadData(j){
+  if(!j||!j.W) return false;
+  if(j.W.length===2*NF_OLD){ // altes Gehirn: gelerntes Wissen übernehmen, neue Merkmale starten bei 0
+    var nw=new Float64Array(NW); for(var i=0;i<NF_OLD;i++){ nw[i]=j.W[i]; nw[NF+i]=j.W[NF_OLD+i]; } j.W=nw;
+  }
+  if(j.W.length!==NW) return false;
+  W=Float64Array.from(j.W); st=Object.assign(freshStats(),j.st||{}); if(j.set) set=Object.assign({},DEF,j.set); return true;
+}
+(function(){ var ok=false; try{ ok=loadData(JSON.parse(localStorage.getItem(KEY))); }catch(e){} if(!ok){ W=initWeights('equal'); st=freshStats(); } })();
+
+// ---------- Worker-Verwaltung ----------
+var blobURL=null, canWorker=true;
+function FakeWorker(){ var self=this; this.onmessage=null; this.postMessage=function(d){ setTimeout(function(){ handleJob(d,function(m){ if(self.onmessage) self.onmessage({data:m}); }); },0); }; this.terminate=function(){ self.onmessage=null; }; }
+function newWorker(){
+  if(canWorker){ try{ if(!blobURL) blobURL=URL.createObjectURL(new Blob([$('engine-src').textContent+'\n'+$('worker-src').textContent],{type:'text/javascript'})); return new Worker(blobURL); }catch(e){ canWorker=false; } }
+  return new FakeWorker();
+}
+var pool=[], training=false, benchQueue=[], bench=null, benchSeq=0, doneTimes=[];
+function spawn(idx){ var wk={w:newWorker(),busy:false,job:null,idx:idx}; wk.w.onmessage=function(e){ onWorkerMsg(wk,e.data); }; return wk; }
+function ensurePool(){
+  var n=canWorker?set.workers:1;
+  while(pool.length<n) pool.push(spawn(pool.length));
+  while(pool.length>n){ var wk=pool.pop(); if(wk.busy&&wk.job.cmd==='match') benchQueue.unshift(wk.job); wk.w.terminate(); }
+  $('workerPill').textContent=canWorker?(pool.length+' von '+cores+' Kernen'):'ohne Worker (langsam)';
+}
+function restartWorker(wk){ if(wk.busy&&wk.job.cmd==='match') benchQueue.unshift(wk.job); wk.w.terminate(); var nw=spawn(wk.idx); pool[pool.indexOf(wk)]=nw; }
+function trainOpt(live){ return {depth:+set.depth,nodes:25000,lambda:+set.lambda,randPlies:+set.rand,maxPlies:+set.max,delay:live&&set.slow?450:0}; }
+function dispatch(){
+  pool.forEach(function(wk){
+    if(wk.busy) return;
+    var job=null;
+    if(benchQueue.length) job=benchQueue.shift();
+    else if(training){ var live=wk.idx===0&&set.live; job={cmd:'train',W:W,opt:trainOpt(live),live:live}; }
+    if(job){ wk.busy=true; wk.job=job; wk.w.postMessage(job); }
+  });
+}
+var live=null, lastRenderHeavy=0;
+function onWorkerMsg(wk,m){
+  if(m.type==='live'){ live=m; live.gameNo=st.games+1; dirty(); return; }
+  wk.busy=false; var job=wk.job; wk.job=null;
+  if(m.type==='trainDone') applyTraining(m);
+  else if(m.type==='matchDone'&&bench&&m.benchId===bench.id){
+    bench.done++; bench.score+=m.score;
+    if(bench.done>=bench.total){ var s=bench.score/bench.total; st.bench.push({g:bench.at,s:s}); bench=null; save(); }
+    dirty(true);
+  }
+  dispatch();
+}
+function applyTraining(m){
+  var a=+set.alpha, clip=25, d=m.delta;
+  for(var i=0;i<NW;i++){ var x=d[i]; if(x){ x*=a; if(x>clip)x=clip; else if(x<-clip)x=-clip; var nv=W[i]+x; W[i]=nv>4000?4000:nv<-4000?-4000:nv; } }
+  st.games++;
+  st.recent.push(m.result); if(st.recent.length>100) st.recent.shift();
+  st.lens.push(m.plies); if(st.lens.length>100) st.lens.shift();
+  st.lastGame={moves:m.moves,result:m.result,reason:m.reason,no:st.games};
+  doneTimes.push(Date.now()); if(doneTimes.length>60) doneTimes.shift();
+  if(st.games%st.histEvery===0){
+    st.hist.push({g:st.games,v:[1,2,3,4,5].map(function(t){ return Math.round(effVal(W,t,0)); })});
+    if(st.hist.length>400){ st.hist=st.hist.filter(function(_,i){ return i%2===0; }); st.histEvery*=2; }
+  }
+  if(+set.benchEvery>0&&st.games%(+set.benchEvery)===0&&!bench) startBench();
+  if(st.games%10===0) save();
+  dirty(true);
+}
+function effVal(Wt,t,eg){ var o=eg?NF:0, s=0, n=0; for(var sq=0;sq<64;sq++){ if(t===1&&(sq<8||sq>=56)) continue; s+=Wt[o+F_PST+(t-1)*64+sq]; n++; } return Wt[o+t-1]+s/n; }
+function startBench(){
+  if(bench) return;
+  var n=+set.benchGames, snap=Float64Array.from(W), id=++benchSeq;
+  bench={id:id,total:n,done:0,score:0,at:st.games};
+  var opt={depth:+set.depth,nodes:25000,randPlies:4,maxPlies:300};
+  for(var i=0;i<n/2;i++){ var seed=(Math.random()*2147483647)|0;
+    benchQueue.push({cmd:'match',A:snap,B:REF,aWhite:true,seed:seed,opt:opt,benchId:id});
+    benchQueue.push({cmd:'match',A:snap,B:REF,aWhite:false,seed:seed,opt:opt,benchId:id}); }
+  dispatch(); dirty(true);
+}
+function setTraining(on){
+  training=on;
+  if(!on){ pool.forEach(function(wk){ if(wk.busy&&wk.job.cmd==='train') restartWorker(wk); }); live=null; save(); }
+  dispatch(); dirty(true);
+}
+
+// ---------- Brett ----------
+var cells=[], boardEl=$('board'), tab='train', flip=false;
+for(var i=0;i<64;i++){ (function(i){ var d=document.createElement('div'); d.className='sq'; boardEl.appendChild(d); cells.push(d); d.addEventListener('click',function(){ onSquare(i); }); })(i); }
+function idxToSq(i){ var row=i>>3, col=i&7, rank=flip?row:7-row, file=flip?7-col:col; return rank*16+file; }
+function drawBoard(b,o){
+  for(var i=0;i<64;i++){
+    var sq=idxToSq(i), light=((sq>>4)+(sq&7))%2===1, c=cells[i], pc=b[sq];
+    var cls='sq '+(light?'l':'d');
+    if(o.last&&(sq===(o.last&127)||sq===((o.last>>7)&127))) cls+=' last';
+    if(o.sel===sq) cls+=' sel';
+    if(o.check===sq) cls+=' chk';
+    if(o.targets&&o.targets[sq]) cls+=' tgt'+(pc?' cap':'');
+    c.className=cls;
+    var h=pc?'<span class="pc '+(pc&8?'b':'w')+'">'+GLY[pc&7]+'︎</span>':'';
+    if((i&7)===0) h+='<span class="co r">'+((sq>>4)+1)+'</span>';
+    if((i>>3)===7) h+='<span class="co f">'+'abcdefgh'[sq&7]+'</span>';
+    if(c._h!==h){ c.innerHTML=h; c._h=h; }
+  }
+}
+function setEvalBar(V){ $('evalW').style.height=(V==null?50:Math.round(V*100))+'%'; }
+function movesText(moves,startFen){
+  var p=fromFEN(startFen||START_FEN), out=[];
+  for(var i=0;i<moves.length;i++){ if(i%2===0) out.push((i/2+1)+'.'); out.push(toSAN(p,moves[i])); make(p,moves[i]); }
+  return out.join(' ');
+}
+function resText(r){ return r===1?'1–0':r===0?'0–1':'½–½'; }
+
+// ---------- Spielen gegen die KI ----------
+var LEVELS=[{depth:2,timeMs:0},{depth:5,timeMs:1000},{depth:40,timeMs:3000},{depth:40,timeMs:8000}];
+var wReset=0;
+var game={p:fromFEN(START_FEN),moves:[],human:0,sel:-1,thinking:false,thinkId:0,end:null,info:'',V:null};
+var playWorker=null;
+function getPlayWorker(){ if(!playWorker){ playWorker=newWorker(); playWorker.onmessage=function(e){ onThought(e.data); }; } return playWorker; }
+function newGame(){
+  var c=$('pColor').value; game.human=c==='r'?(Math.random()<.5?0:1):+c; flip=game.human===1;
+  game.p=fromFEN(START_FEN); game.moves=[]; game.sel=-1; game.end=null; game.thinking=false; game.thinkId++; game.info=''; game.V=null;
+  dirty(); if(game.p.side!==game.human) aiMove();
+}
+function rebuild(){ game.p=fromFEN(START_FEN); for(var i=0;i<game.moves.length;i++) make(game.p,game.moves[i]); game.end=gameEnd(game.p); }
+function aiMove(){
+  game.thinking=true; var id=++game.thinkId, lv=LEVELS[+$('pLevel').value];
+  var ref=$('pOpp').value==='ref';
+  getPlayWorker().postMessage({cmd:'think',id:id,moves:game.moves.slice(),W:ref?REF:W,wKey:ref?'ref':'t'+st.games+'/'+wReset,depth:lv.depth,timeMs:lv.timeMs,nodes:5e7});
+  dirty();
+}
+function onThought(m){
+  if(m.type!=='thought'||m.id!==game.thinkId) return;
+  game.thinking=false;
+  var sw=m.side?-m.score:m.score; game.V=Math.abs(m.score)>MATE-1000?(sw>0?1:0):sigm(sw);
+  var ev=Math.abs(m.score)>MATE-1000?('Matt in '+Math.ceil((MATE-Math.abs(m.score))/2)):((sw>0?'+':'')+(sw/100).toFixed(2));
+  game.info='KI: Tiefe '+m.depth+', '+m.nodes.toLocaleString('de-DE')+' Stellungen in '+(m.ms/1000).toFixed(1)+' s · Bewertung (Weiß) '+ev;
+  doMove(m.move);
+}
+function doMove(m){ game.moves.push(m); make(game.p,m); game.sel=-1; game.end=gameEnd(game.p); dirty(); if(!game.end&&game.p.side!==game.human) aiMove(); }
+function onSquare(i){
+  if(tab!=='play'||game.end||game.thinking||game.p.side!==game.human) return;
+  var sq=idxToSq(i), pc=game.p.b[sq];
+  if(game.sel>=0){
+    var lm=legalMoves(game.p).filter(function(m){ return (m&127)===game.sel&&((m>>7)&127)===sq; });
+    if(lm.length){ var want=+$('pPromo').value, m=lm.filter(function(x){ return ((x>>14)&7)===want; })[0]||lm[0]; doMove(m); return; }
+  }
+  game.sel=(pc&&(pc>>3)===game.human&&game.sel!==sq)?sq:-1; dirty();
+}
+function undo(){
+  if(game.thinking){ game.thinkId++; game.thinking=false; }
+  if(!game.moves.length) return;
+  game.moves.pop(); while(game.moves.length&&(game.moves.length%2)!==game.human) game.moves.pop();
+  rebuild(); game.sel=-1; game.info=''; dirty();
+  if(!game.end&&game.p.side!==game.human) aiMove();
+}
+
+// ---------- Diagramme ----------
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function lineChart(cv,series,o){
+  var dpr=window.devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==w*dpr||cv.height!==h*dpr){ cv.width=w*dpr; cv.height=h*dpr; }
+  var g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  var L=44,R=10,T=10,B=24, x0=Infinity,x1=-Infinity,y0=o.yMin!=null?o.yMin:Infinity,y1=o.yMax!=null?o.yMax:-Infinity, any=false;
+  series.forEach(function(s){ s.pts.forEach(function(p){ any=true; x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); if(o.yMin==null) y0=Math.min(y0,p[1]); if(o.yMax==null) y1=Math.max(y1,p[1]); }); });
+  g.font='11px Segoe UI,system-ui,sans-serif'; g.fillStyle=css('--muted');
+  if(!any){ g.fillText(o.empty||'Noch keine Daten',L,h/2); return; }
+  if(x1===x0) x1=x0+1; if(o.yMin==null){ var pad=(y1-y0)*0.08+1; y0-=pad; y1+=pad; } if(y1===y0) y1=y0+1;
+  var X=function(x){ return L+(x-x0)/(x1-x0)*(w-L-R); }, Y=function(y){ return T+(1-(y-y0)/(y1-y0))*(h-T-B); };
+  g.strokeStyle=css('--line'); g.lineWidth=1; g.textAlign='right'; g.textBaseline='middle';
+  for(var k=0;k<=4;k++){ var yv=y0+(y1-y0)*k/4, yy=Math.round(Y(yv))+.5; g.beginPath(); g.moveTo(L,yy); g.lineTo(w-R,yy); g.stroke(); g.fillText(o.fmt?o.fmt(yv):Math.round(yv),L-6,yy); }
+  g.textAlign='center'; g.textBaseline='top'; g.fillText(Math.round(x0),X(x0)+8,h-B+6); g.fillText(Math.round(x1)+' Partien',X(x1)-30,h-B+6);
+  if(o.hline!=null){ g.setLineDash([4,4]); g.strokeStyle=css('--muted'); g.beginPath(); g.moveTo(L,Y(o.hline)); g.lineTo(w-R,Y(o.hline)); g.stroke(); g.setLineDash([]); }
+  series.forEach(function(s){
+    g.strokeStyle=s.color; g.lineWidth=2; g.beginPath();
+    s.pts.forEach(function(p,i){ var a=X(p[0]), b=Y(p[1]); if(i) g.lineTo(a,b); else g.moveTo(a,b); }); g.stroke();
+    if(s.dots){ g.fillStyle=s.color; s.pts.forEach(function(p){ g.beginPath(); g.arc(X(p[0]),Y(p[1]),3,0,7); g.fill(); }); }
+  });
+}
+function drawCharts(){
+  var cols=['--c1','--c2','--c3','--c4','--c5'].map(css);
+  lineChart($('chPieces'),[0,1,2,3,4].map(function(k){ return {color:cols[k],pts:st.hist.map(function(h){ return [h.g,h.v[k]]; })}; }),{empty:'Starte das Training – hier erscheinen die gelernten Werte.'});
+  lineChart($('chBench'),[{color:css('--accent'),dots:true,pts:st.bench.map(function(b){ return [b.g,b.s*100]; })}],{yMin:0,yMax:100,hline:50,fmt:function(v){ return Math.round(v)+'%'; },empty:'Noch kein Test – „Test gegen Referenz“ klicken oder Auto-Test abwarten.'});
+  var names=['Bauer','Springer','Läufer','Turm','Dame'];
+  $('pieceNow').textContent='Aktuell (Mittelspiel / Endspiel): '+names.map(function(n,k){ return n+' '+Math.round(effVal(W,k+1,0))+' / '+Math.round(effVal(W,k+1,1)); }).join(' · ');
+}
+function drawHeat(){
+  var t=+$('hPiece').value, eg=+$('hPhase').value, o=(eg?NF:0)+F_PST+(t-1)*64, vals=[], mx=1, h='';
+  for(var i=0;i<64;i++){ var row=i>>3, col=i&7, idx=(7-row)*8+col; vals.push(W[o+idx]); mx=Math.max(mx,Math.abs(W[o+idx])); }
+  var pos=css('--pos'), neg=css('--neg');
+  vals.forEach(function(v,i){ var row=i>>3, a=Math.min(1,Math.abs(v)/mx)*0.85; var empty=t===1&&(row===0||row===7);
+    h+='<div style="background:'+(empty?'transparent':'rgba('+(v>=0?pos:neg)+','+a.toFixed(2)+')')+'">'+(empty?'':Math.round(v))+'</div>'; });
+  $('heat').innerHTML=h;
+  var rows=[['Läuferpaar',F_BPAIR,1],['Doppelbauer',F_DOUBLED,1],['Isolierter Bauer',F_ISO,1],['Freibauer 5. Reihe',F_PASSED+3,1],['Freibauer 6. Reihe',F_PASSED+4,1],['Freibauer 7. Reihe',F_PASSED+5,1],
+    ['Turm auf offener Linie',F_ROPEN,1],['Turm auf halboffener Linie',F_RSEMI,1],['Beweglichkeit Springer (je Zug)',F_MOB,.1],['Beweglichkeit Läufer (je Zug)',F_MOB+1,.1],
+    ['Beweglichkeit Turm (je Zug)',F_MOB+2,.1],['Beweglichkeit Dame (je Zug)',F_MOB+3,.1],['Bauernschild vor König (je Bauer)',F_SHIELD,1/3],['Anzugsvorteil',F_TEMPO,1],
+    ['Königsangriff Springer (je Feld)',F_KATT,.25],['Königsangriff Läufer (je Feld)',F_KATT+1,.25],['Königsangriff Turm (je Feld)',F_KATT+2,.25],['Königsangriff Dame (je Feld)',F_KATT+3,.25],
+    ['Figur von Bauer bedroht (für Angreifer)',F_THREAT,1],['Turm auf 7. Reihe',F_ROOK7,1],['Springer von Bauer gedeckt',F_NSUP,1],['Bauer von Bauer gedeckt',F_PPROT,1],
+    ['Freibauer blockiert',F_PBLOCK,1],['Könige näher am Freibauer (je Feld)',F_PKDIST,.2],['Mattführung bei Vorteil (je Schritt)',F_KDMAT,.2]];
+  var tb='<tr><th>Merkmal</th><th>Mittelspiel</th><th>Endspiel</th></tr>';
+  rows.forEach(function(r){ var f=function(v){ v*=r[2]; return (Math.abs(v)<10?v.toFixed(1):Math.round(v)); }; tb+='<tr><td>'+r[0]+'</td><td>'+f(W[r[1]])+'</td><td>'+f(W[NF+r[1]])+'</td></tr>'; });
+  $('extras').innerHTML=tb;
+}
+
+// ---------- Darstellung ----------
+var dirtyFlag=false, heavy=false;
+function dirty(h){ if(h) heavy=true; if(!dirtyFlag){ dirtyFlag=true; requestAnimationFrame(render); } }
+function render(){
+  dirtyFlag=false;
+  if(tab==='train'){
+    if(live&&training){ var lp=fromFEN(live.fen); drawBoard(lp.b,{last:live.last,check:inCheck(lp)?lp.kings[lp.side]:-1}); if(live.V!=null) setEvalBar(live.V);
+      $('status').textContent='Live: Trainingspartie #'+live.gameNo+' · Halbzug '+live.ply+(live.V!=null?' · KI schätzt Weiß auf '+Math.round(live.V*100)+' %':'');
+      $('liveInfo').textContent=set.slow?'Zuschau-Tempo ist an – diese Partie läuft langsam, die anderen Kerne trainieren weiter.':'Die Partie auf dem Brett läuft auf Kern 1, alle anderen Kerne trainieren parallel.';
+    } else if(st.lastGame){ var p=fromFEN(START_FEN); st.lastGame.moves.forEach(function(m){ make(p,m); }); drawBoard(p.b,{last:st.lastGame.moves[st.lastGame.moves.length-1],check:inCheck(p)?p.kings[p.side]:-1}); setEvalBar(st.lastGame.result);
+      $('status').textContent='Partie #'+st.lastGame.no+' beendet: '+resText(st.lastGame.result)+' ('+st.lastGame.reason+')';
+      $('liveInfo').textContent=training?(set.live?'':'Live-Ansicht ist ausgeschaltet.'):'Training pausiert.';
+    } else { drawBoard(fromFEN(START_FEN).b,{}); setEvalBar(null); $('status').textContent='Noch keine Trainingspartie gespielt.'; }
+  } else {
+    var tg=null, chk=-1;
+    if(game.sel>=0){ tg={}; legalMoves(game.p).forEach(function(m){ if((m&127)===game.sel) tg[(m>>7)&127]=1; }); }
+    if(inCheck(game.p)) chk=game.p.kings[game.p.side];
+    drawBoard(game.p.b,{last:game.moves[game.moves.length-1],sel:game.sel,targets:tg,check:chk}); setEvalBar(game.V);
+    var s;
+    if(game.end){ var r=game.end.result; s=(r===.5?'Remis':(r===1)===(game.human===0)?'Du hast gewonnen!':'Die KI hat gewonnen.')+' ('+game.end.reason+')'; }
+    else if(game.thinking) s='KI denkt nach …';
+    else s='Du bist am Zug ('+(game.human?'Schwarz':'Weiß')+')'+(chk>=0?' – Schach!':'');
+    $('status').textContent=s; $('pInfo').textContent=game.info;
+    $('pMoves').textContent=game.moves.length?movesText(game.moves)+(game.end?'  '+resText(game.end.result):''):'–';
+  }
+  if(heavy){
+    heavy=false;
+    $('btnTrain').textContent=training?'⏸ Training pausieren':'▶ Training starten';
+    $('sGames').textContent=st.games.toLocaleString('de-DE');
+    var rate='–'; if(training&&doneTimes.length>2){ var span=(Date.now()-doneTimes[0])/60000; rate=Math.round((doneTimes.length-1)/span).toLocaleString('de-DE'); }
+    $('sRate').textContent=rate;
+    $('sLen').textContent=st.lens.length?Math.round(st.lens.reduce(function(a,b){ return a+b; },0)/st.lens.length):'–';
+    var lb=st.bench[st.bench.length-1];
+    $('sElo').textContent=lb?((function(){ var s=Math.min(.99,Math.max(.01,lb.s)), e=Math.round(-400*Math.log10(1/s-1)); return (e>0?'+':'')+e; })()):'–';
+    var w=0,d=0,b=0; st.recent.forEach(function(r){ if(r===1)w++; else if(r===0)b++; else d++; }); var n=st.recent.length||1;
+    $('sWdb').textContent=st.recent.length?('Weiß gewinnt '+w+' · Remis '+d+' · Schwarz gewinnt '+b):'–';
+    $('wdbBar').innerHTML='<div style="width:'+(w/n*100)+'%;background:#e8e2d6"></div><div style="width:'+(d/n*100)+'%;background:var(--muted)"></div><div style="width:'+(b/n*100)+'%;background:#2a2622"></div>';
+    $('benchInfo').textContent=bench?('Test läuft: '+bench.done+' / '+bench.total+' Partien gegen die Referenz-KI, bisher '+Math.round(bench.score/Math.max(1,bench.done)*100)+' %'):(lb?('Letzter Test nach '+lb.g+' Partien: '+Math.round(lb.s*100)+' % gegen die Referenz-KI'):'');
+    $('btnBench').disabled=!!bench;
+    if(st.lastGame&&$('lastGame')._no!==st.lastGame.no){ $('lastGame')._no=st.lastGame.no; $('lastGame').textContent='#'+st.lastGame.no+': '+movesText(st.lastGame.moves)+'  '+resText(st.lastGame.result)+' ('+st.lastGame.reason+')'; }
+    var now=Date.now(); if(now-lastRenderHeavy>700||!training){ lastRenderHeavy=now; drawCharts(); drawHeat(); }
+  }
+}
+
+// ---------- Bedienelemente ----------
+function bindRange(id,key,lab,fmt,onChange){
+  var el=$(id); el.value=set[key];
+  var upd=function(){ $(lab).textContent=fmt?fmt(+el.value):el.value; };
+  el.addEventListener('input',function(){ set[key]=+el.value; upd(); if(onChange) onChange(); save(); }); upd();
+}
+$('setWorkers').max=Math.max(1,cores);
+bindRange('setWorkers','workers','vWorkers',null,function(){ ensurePool(); dispatch(); dirty(true); });
+bindRange('setDepth','depth','vDepth',function(v){ return v+(v===1?' Halbzug':' Halbzüge'); });
+bindRange('setAlpha','alpha','vAlpha',function(v){ return v.toFixed(1); });
+bindRange('setLambda','lambda','vLambda',function(v){ return v.toFixed(2); });
+bindRange('setRand','rand','vRand');
+bindRange('setMax','max','vMax');
+bindRange('setBenchEvery','benchEvery','vBenchEvery',function(v){ return v?v:'aus'; });
+bindRange('setBenchGames','benchGames','vBenchGames');
+$('setLive').checked=set.live; $('setSlow').checked=set.slow;
+$('setLive').addEventListener('change',function(e){ set.live=e.target.checked; if(!set.live) live=null; save(); dirty(true); });
+$('setSlow').addEventListener('change',function(e){ set.slow=e.target.checked; save(); if(pool[0]&&pool[0].busy&&pool[0].job.cmd==='train'){ restartWorker(pool[0]); dispatch(); } });
+$('btnTrain').addEventListener('click',function(){ setTraining(!training); });
+$('btnBench').addEventListener('click',startBench);
+function setTab(t){ tab=t; $('tabTrain').classList.toggle('on',t==='train'); $('tabPlay').classList.toggle('on',t==='play'); $('trainView').classList.toggle('hidden',t!=='train'); $('playView').classList.toggle('hidden',t!=='play');
+  flip=t==='play'?game.human===1:false; dirty(true); }
+$('tabTrain').addEventListener('click',function(){ setTab('train'); });
+$('tabPlay').addEventListener('click',function(){ setTab('play'); });
+$('pNew').addEventListener('click',newGame);
+$('pUndo').addEventListener('click',undo);
+$('pFlip').addEventListener('click',function(){ flip=!flip; dirty(); });
+$('hPiece').addEventListener('change',drawHeat); $('hPhase').addEventListener('change',drawHeat);
+$('btnExport').addEventListener('click',function(){
+  var blob=new Blob([JSON.stringify({v:1,W:Array.from(W),st:st,set:set})],{type:'application/json'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='schach-ki-gehirn-'+st.games+'-partien.json'; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
+});
+$('btnImport').addEventListener('click',function(){ $('fileImport').click(); });
+$('fileImport').addEventListener('change',function(e){
+  var f=e.target.files[0]; if(!f) return; var r=new FileReader();
+  r.onload=function(){ try{ if(!loadData(JSON.parse(r.result))) throw 0; wReset++; save(); syncControls(); dirty(true); alert('Gehirn geladen ('+st.games+' Partien).'); }catch(_){ alert('Datei konnte nicht gelesen werden.'); } };
+  r.readAsText(f); e.target.value='';
+});
+$('btnReset').addEventListener('click',function(){
+  if(!confirm('Alles Gelernte ('+st.games+' Partien) löschen und neu beginnen?')) return;
+  var was=training; setTraining(false); benchQueue=[]; bench=null;
+  W=initWeights($('resetKind').value); st=freshStats(); live=null; wReset++; save(); dirty(true); if(was) setTraining(true);
+});
+function syncControls(){ ['setWorkers:workers','setDepth:depth','setAlpha:alpha','setLambda:lambda','setRand:rand','setMax:max','setBenchEvery:benchEvery','setBenchGames:benchGames'].forEach(function(s){ var a=s.split(':'), el=$(a[0]); el.value=set[a[1]]; el.dispatchEvent(new Event('input')); }); $('setLive').checked=set.live; $('setSlow').checked=set.slow; ensurePool(); }
+window.addEventListener('resize',function(){ dirty(true); });
+window.addEventListener('beforeunload',save);
+window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){ dirty(true); });
+
+ensurePool();
+dirty(true);
+// für Tests in der Konsole
+window.schachKI={get W(){ return W; },st:function(){ return st; },setTraining:setTraining,startBench:startBench,pool:pool};
+})();
+</script>
+</body>
+</html>

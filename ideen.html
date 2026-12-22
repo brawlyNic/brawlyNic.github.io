@@ -7,9 +7,12 @@
 <meta name="description" content="Schreib deine Ideen für neue Spiele und Verbesserungen und lies, was andere vorschlagen.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💡</text></svg>">
 <style>
+@font-face{font-family:"Lilita One";src:url(schrift/lilita-one.woff2) format("woff2");font-display:swap}
 :root{
-  --bg:#0b0b16; --panel:#15152a; --panel2:#1c1c38; --line:#2a2a4d;
-  --text:#ecebff; --muted:#a5a3cc; --accent:#7c5cff;
+  color-scheme:dark;
+  --bg:#101a3a; --panel:#1a2750; --panel2:#24346a; --line:#34467f;
+  --text:#f5f7ff; --muted:#b4c0e6; --accent:#ffcb2e;
+  --titel:"Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -17,24 +20,24 @@ body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,
   line-height:1.45;height:100dvh;display:flex;flex-direction:column}
 .wrap{width:100%;max-width:760px;margin:0 auto;padding:0 16px}
 [hidden]{display:none!important}
-:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
 header{border-bottom:1px solid var(--line);background:var(--panel)}
 header .wrap{display:flex;align-items:center;gap:14px;padding-top:12px;padding-bottom:12px}
 .back{flex:none;color:var(--text);text-decoration:none;font-weight:600;font-size:15px;
   padding:9px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
 .back:hover{border-color:var(--accent)}
-h1{font-size:20px;font-weight:800;line-height:1.2}
+h1{font:400 24px/1.15 var(--titel)}
 .sub{color:var(--muted);font-size:14px}
 
 main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 #liste{list-style:none;display:flex;flex-direction:column;gap:12px;padding-top:18px;padding-bottom:18px}
 .idee{align-self:flex-start;max-width:86%;background:var(--panel2);border:1px solid var(--line);
   border-radius:4px 16px 16px 16px;padding:10px 14px 12px}
-.idee.ich{align-self:flex-end;background:#33277a;border-color:#4a3ba6;border-radius:16px 4px 16px 16px}
+.idee.ich{align-self:flex-end;background:#ffcb2e;border-color:#ffcb2e;color:#1c1600;border-radius:16px 4px 16px 16px}
 .kopf{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:13px;color:var(--muted)}
-.idee.ich .kopf{color:#cfc8ff}
 .kopf b{color:var(--text);font-size:14px}
+.idee.ich .kopf,.idee.ich .kopf b,.idee.ich .offen,.idee.ich .kennung{color:#4a3800}
 .txt{margin-top:4px;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 .offen{margin-top:4px;font-size:13px;color:#fcd34d}
 .kennung{margin-top:4px;font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;overflow-wrap:anywhere}
@@ -50,9 +53,9 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--text);background:v
 input,select{flex:1;height:44px}
 textarea{flex:1;resize:none;min-height:46px;max-height:140px}
 ::placeholder{color:var(--muted);opacity:1}
-button{flex:none;font:inherit;font-weight:700;color:#fff;background:#6d4df0;border:0;border-radius:12px;
+button{flex:none;font:inherit;font-weight:700;color:#1c1600;background:var(--accent);border:0;border-radius:12px;
   height:46px;padding:0 20px;cursor:pointer}
-button:hover{background:#7c5cff}
+button:hover{filter:brightness(1.07)}
 button:disabled{opacity:.55;cursor:default}
 .hinweis{font-size:13px;color:var(--muted)}
 .hinweis.fehler{color:#fda4af}

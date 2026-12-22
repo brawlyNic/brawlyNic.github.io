@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Ideen – Spielesammlung</title>
+<meta name="description" content="Schreib deine Ideen für neue Spiele und Verbesserungen und lies, was andere vorschlagen.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💡</text></svg>">
+<style>
+:root{
+  --bg:#0b0b16; --panel:#15152a; --panel2:#1c1c38; --line:#2a2a4d;
+  --text:#ecebff; --muted:#a5a3cc; --accent:#7c5cff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  line-height:1.45;height:100dvh;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+
+header{border-bottom:1px solid var(--line);background:var(--panel)}
+header .wrap{display:flex;align-items:center;gap:14px;padding-top:12px;padding-bottom:12px}
+.back{flex:none;color:var(--text);text-decoration:none;font-weight:600;font-size:15px;
+  padding:9px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.back:hover{border-color:var(--accent)}
+h1{font-size:20px;font-weight:800;line-height:1.2}
+.sub{color:var(--muted);font-size:14px}
+
+main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#liste{list-style:none;display:flex;flex-direction:column;gap:12px;padding-top:18px;padding-bottom:18px}
+.idee{align-self:flex-start;max-width:86%;background:var(--panel2);border:1px solid var(--line);
+  border-radius:4px 16px 16px 16px;padding:10px 14px 12px}
+.idee.ich{align-self:flex-end;background:#33277a;border-color:#4a3ba6;border-radius:16px 4px 16px 16px}
+.kopf{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:13px;color:var(--muted)}
+.idee.ich .kopf{color:#cfc8ff}
+.kopf b{color:var(--text);font-size:14px}
+.txt{margin-top:4px;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.offen{margin-top:4px;font-size:13px;color:#fcd34d}
+.kennung{margin-top:4px;font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.leer{text-align:center;color:var(--muted);padding:15vh 24px 0}
+.leer span{display:block;font-size:48px;margin-bottom:8px}
+.leer b{display:block;color:var(--text);font-size:18px}
+
+form{border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+form .wrap{padding-top:12px;padding-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.oben,.unten{display:flex;gap:10px;align-items:flex-end}
+input,select,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--bg);
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+input,select{flex:1;height:44px}
+textarea{flex:1;resize:none;min-height:46px;max-height:140px}
+::placeholder{color:var(--muted);opacity:1}
+button{flex:none;font:inherit;font-weight:700;color:#fff;background:#6d4df0;border:0;border-radius:12px;
+  height:46px;padding:0 20px;cursor:pointer}
+button:hover{background:#7c5cff}
+button:disabled{opacity:.55;cursor:default}
+.hinweis{font-size:13px;color:var(--muted)}
+.hinweis.fehler{color:#fda4af}
+.vl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-height:480px){header .sub{display:none}header .wrap,form .wrap{padding-top:6px;padding-bottom:6px;gap:6px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="back" href="index.html">← Spiele</a>
+    <div>
+      <h1>Ideen und Wünsche</h1>
+      <p class="sub" id="status" role="status">Ideen werden geladen …</p>
+    </div>
+  </div>
+</header>
+
+<main id="scroll" tabindex="0" aria-label="Alle Ideen">
+  <ul class="wrap" id="liste"></ul>
+  <p class="leer" id="leer" hidden><span aria-hidden="true">💡</span><b>Noch keine Ideen</b>Welches Spiel fehlt dir, oder was soll besser werden?</p>
+</main>
+
+<form id="form">
+  <div class="wrap">
+    <div class="oben">
+      <label class="vl" for="name">Spitzname</label>
+      <input id="name" maxlength="16" placeholder="Spitzname" autocomplete="off">
+      <label class="vl" for="art">Worum geht es?</label>
+      <select id="art">
+        <option value="verbesserung">Verbesserung</option>
+        <option value="spiel">Neues Spiel</option>
+        <option value="fehler">Fehler gefunden</option>
+      </select>
+    </div>
+    <div class="unten">
+      <label class="vl" for="text">Deine Idee</label>
+      <textarea id="text" rows="1" maxlength="400" placeholder="Schreib deine Idee …"></textarea>
+      <button id="senden">Senden</button>
+    </div>
+    <p class="hinweis" id="hinweis" role="status"></p>
+  </div>
+</form>
+
+<script>
+/* ================= Einstellungen =================
+   FIREBASE_URL leer:  Ideen liegen als gespeicherte Nachrichten auf öffentlichen MQTT-Servern (wie die
+                       Bestenliste im Vulkan-Flitzer). Jeder Besucher füllt dort fehlende Ideen wieder auf.
+   FIREBASE_URL gesetzt: Ideen liegen in dieser Firebase Realtime Database. Die Adresse ist nicht geheim,
+                       den Schutz übernehmen die Regeln der Datenbank.
+   GESPERRT:           Kennungen von Ideen, die niemand mehr sehen soll. ideen.html?kennung zeigt sie an. */
+const FIREBASE_URL = '';
+const GESPERRT = new Set([
+]);
+
+const SERVER = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const THEMA = 'brawlynic-ideen/v1';
+const ARTEN = {verbesserung: '🔧 Verbesserung', spiel: '🎮 Neues Spiel', fehler: '🐞 Fehler'};
+const MAX = 300, MAX_TEXT = 400, MAX_NAME = 16, PAUSE = 15000;
+const HINWEIS = 'Alle können deine Idee lesen. Schreib keine echten Namen oder Adressen hinein.';
+
+const $ = id => document.getElementById(id);
+const lies = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const merke = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+/* ================= Ideen: {t: Zeit, a: Art, n: Name, x: Text} =================
+   Die Kennung ist eine Prüfsumme des Inhalts. So kann niemand eine fremde Idee nachträglich verändern. */
+const putz = s => String(s).normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, c => c === '\n' || c === '\u200d' ? c : '');
+const putzName = s => putz(s).replace(/\s+/g, ' ').trim().slice(0, MAX_NAME).trim();
+const putzText = s => putz(String(s).replace(/\r\n?/g, '\n')).replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_TEXT).trim();
+const LINK = /https?:|www\.|\b[\w-]+\.(com|net|org|de|at|ch|io|ru|gg|xyz|info|me|tv)\b/i;
+
+async function kennung(e) {
+  const roh = new TextEncoder().encode(JSON.stringify([e.t, e.a, e.n, e.x]));
+  const summe = new Uint8Array(await crypto.subtle.digest('SHA-256', roh));
+  return [...summe.slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const gueltig = e => e && typeof e === 'object' && Number.isInteger(e.t) && e.t > 1.76e12 && e.t < Date.now() + 864e5
+  && Object.hasOwn(ARTEN, e.a) && typeof e.n === 'string' && typeof e.x === 'string'
+  && e.x && putzName(e.n) === e.n && putzText(e.x) === e.x && !LINK.test(e.x) && !LINK.test(e.n);
+
+const ideen = new Map();
+const meine = new Set(lies('ideen_meine', []));
+const bestaetigt = new Set(lies('ideen_bestaetigt', []));
+
+async function aufnehmen(id, e) {
+  if (GESPERRT.has(id) || ideen.has(id) || !gueltig(e) || await kennung(e) !== id) return;
+  ideen.set(id, {t: e.t, a: e.a, n: e.n, x: e.x});
+  if (ideen.size > MAX) ideen.delete(sortiert()[0][0]);
+  planen();
+}
+const sortiert = () => [...ideen].sort((a, b) => a[1].t - b[1].t);
+
+function angekommen(id) {
+  if (!meine.has(id) || bestaetigt.has(id)) return;
+  bestaetigt.add(id);
+  merke('ideen_bestaetigt', [...bestaetigt]);
+  planen();
+}
+
+/* ================= Speicher: öffentliche MQTT-Server ================= */
+class MqttSpeicher {
+  constructor(url) { this.url = url; this.bereit = false; this.gesehen = new Set(); this.warte = 5000; this.start(); }
+  start() {
+    this.puffer = new Uint8Array(0);
+    this.gesehen.clear();
+    let ws;
+    try { ws = this.ws = new WebSocket(this.url, ['mqtt']); } catch { return; }
+    ws.binaryType = 'arraybuffer';
+    const frist = setTimeout(() => ws.close(), 8000);
+    ws.onopen = () => this.paket(0x10, this.str('MQTT'), [4, 2, 0, 60], this.str('ideen' + Math.random().toString(36).slice(2, 12)));
+    ws.onmessage = ev => this.lesen(new Uint8Array(ev.data), () => {
+      clearTimeout(frist);
+      this.warte = 5000;
+      this.paket(0x82, [0, 1], this.str(THEMA + '/+'), [0]);
+      this.takt = setInterval(() => this.paket(0xC0), 25000);
+      // Erst alles Gespeicherte empfangen, dann ergänzen, was diesem Server fehlt
+      this.fuellen = setTimeout(() => { this.bereit = true; nachfuellen(this); planen(); }, 3000);
+    });
+    ws.onclose = () => {
+      clearTimeout(frist); clearInterval(this.takt); clearTimeout(this.fuellen);
+      this.bereit = false; this.aus = true; planen();
+      setTimeout(() => this.start(), this.warte);
+      this.warte = Math.min(this.warte * 2, 120000);
+    };
+  }
+  str(s) { const b = new TextEncoder().encode(s); return [b.length >> 8, b.length & 255, ...b]; }
+  paket(typ, ...teile) {
+    const inhalt = teile.flat(), kopf = [typ];
+    let n = inhalt.length;
+    do { const rest = n >> 7; kopf.push(n & 127 | (rest ? 128 : 0)); n = rest; } while (n);
+    if (this.ws.readyState === 1) this.ws.send(new Uint8Array([...kopf, ...inhalt]));
+  }
+  lesen(neu, verbunden) {
+    const b = new Uint8Array(this.puffer.length + neu.length);
+    b.set(this.puffer); b.set(neu, this.puffer.length);
+    let o = 0;
+    while (o + 2 <= b.length) {
+      let laenge = 0, i = o + 1, schub = 0, d;
+      do {
+        if (i >= b.length) { this.puffer = b.slice(o); return; }
+        d = b[i++]; laenge += (d & 127) << schub; schub += 7;
+      } while (d & 128 && schub < 28);
+      if (laenge > 65536) { this.ws.close(); return; }
+      if (i + laenge > b.length) break;
+      const inhalt = b.subarray(i, i + laenge), typ = b[o] >> 4;
+      if (typ === 2) { if (inhalt[1] === 0) verbunden(); else this.ws.close(); }
+      if (typ === 3) this.nachricht(inhalt, b[o] >> 1 & 3);
+      o = i + laenge;
+    }
+    this.puffer = b.slice(o);
+  }
+  nachricht(p, qos) {
+    const tl = p[0] << 8 | p[1], text = new TextDecoder();
+    const id = text.decode(p.subarray(2, 2 + tl)).slice(THEMA.length + 1);
+    const roh = p.subarray(2 + tl + (qos ? 2 : 0));
+    if (!roh.length) { this.gesehen.delete(id); return; }
+    let e;
+    try { e = JSON.parse(text.decode(roh)); } catch { return; }
+    pruefen(this, id, e);
+  }
+  senden(id, e) { this.paket(0x31, this.str(THEMA + '/' + id), [...new TextEncoder().encode(JSON.stringify(e))]); }
+}
+
+/* ================= Speicher: Firebase Realtime Database ================= */
+class FirebaseSpeicher {
+  constructor(url) {
+    this.url = url.replace(/\/+$/, '') + '/ideen';
+    this.bereit = false; this.gesehen = new Set();
+    this.start();
+  }
+  start() {
+    const q = this.quelle = new EventSource(`${this.url}.json?orderBy=%22t%22&limitToLast=${MAX}`);
+    q.addEventListener('put', async ev => {
+      const {path, data} = JSON.parse(ev.data);
+      if (path === '/') {
+        this.gesehen.clear();
+        await Promise.all(Object.entries(data ?? {}).map(([id, e]) => pruefen(this, id, e)));
+        this.bereit = true; nachfuellen(this); planen();
+      } else if (data && path.lastIndexOf('/') === 0) pruefen(this, path.slice(1), data);
+    });
+    q.onerror = () => {
+      this.bereit = false; this.aus = true; planen();
+      if (q.readyState === 2) setTimeout(() => this.start(), 30000);
+    };
+  }
+  senden(id, e) {
+    fetch(`${this.url}/${id}.json`, {method: 'PUT', body: JSON.stringify(e)}).then(r => { if (r.ok) angekommen(id); }).catch(() => {});
+  }
+}
+
+// Nur unveränderte Ideen gelten als vorhanden, beschädigte werden wieder ergänzt
+async function pruefen(speicher, id, e) {
+  if (!gueltig(e) || await kennung(e) !== id) return;
+  speicher.gesehen.add(id);
+  angekommen(id);
+  await aufnehmen(id, e);
+}
+function nachfuellen(speicher) {
+  const alle = sortiert();
+  alle.forEach(([id, e], i) => {
+    if (!speicher.gesehen.has(id) && (i >= alle.length - 100 || meine.has(id))) speicher.senden(id, e);
+  });
+}
+
+/* ================= Anzeige ================= */
+const zeigeKennung = new URLSearchParams(location.search).has('kennung');
+const tagText = new Intl.DateTimeFormat('de-AT', {day: 'numeric', month: 'long', year: 'numeric'});
+const uhrText = new Intl.DateTimeFormat('de-AT', {hour: '2-digit', minute: '2-digit'});
+function wann(t) {
+  const d = new Date(t), heute = new Date(), gestern = new Date();
+  gestern.setDate(heute.getDate() - 1);
+  if (d.toDateString() === heute.toDateString()) return 'heute, ' + uhrText.format(d);
+  if (d.toDateString() === gestern.toDateString()) return 'gestern, ' + uhrText.format(d);
+  return tagText.format(d);
+}
+const el = (tag, klasse, text) => { const n = document.createElement(tag); if (klasse) n.className = klasse; if (text) n.textContent = text; return n; };
+
+let geplant = false, speicher = [], nachUnten = true;
+function planen() {
+  if (geplant) return;
+  geplant = true;
+  setTimeout(() => { geplant = false; zeigen(); }, 60);
+}
+function zeigen() {
+  const s = $('scroll'), unten = nachUnten || s.scrollHeight - s.scrollTop - s.clientHeight < 80;
+  nachUnten = false;
+  const alle = sortiert();
+  merke('ideen_liste', alle);
+  $('liste').replaceChildren(...alle.map(([id, e]) => {
+    const li = el('li', meine.has(id) ? 'idee ich' : 'idee'), kopf = el('div', 'kopf');
+    kopf.append(el('b', '', e.n || 'Gast'), el('span', '', ARTEN[e.a]), el('span', '', wann(e.t)));
+    li.append(kopf, el('p', 'txt', e.x));
+    if (meine.has(id) && !bestaetigt.has(id)) li.append(el('p', 'offen', 'Wird noch gesendet …'));
+    if (zeigeKennung) li.append(el('p', 'kennung', id));
+    return li;
+  }));
+  const an = speicher.some(q => q.bereit), aus = !an && speicher.every(q => q.aus);
+  $('leer').hidden = alle.length > 0 || !an;
+  $('status').textContent = an ? (alle.length === 1 ? '1 Idee' : alle.length + ' Ideen')
+    : aus ? 'Keine Verbindung. Neuer Versuch läuft.' : 'Ideen werden geladen …';
+  if (unten) s.scrollTop = s.scrollHeight;
+}
+
+/* ================= Schreiben ================= */
+function hinweis(text, fehler) { $('hinweis').textContent = text; $('hinweis').classList.toggle('fehler', !!fehler); }
+function hoehe() { const t = $('text'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+$('text').addEventListener('input', () => { hoehe(); hinweis(HINWEIS); });
+$('text').addEventListener('keydown', ev => {
+  // Am Computer sendet Enter, am Handy macht Enter eine neue Zeile
+  if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    ev.preventDefault(); $('form').requestSubmit();
+  }
+});
+$('form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if ($('senden').disabled) return;
+  const e = {t: Date.now(), a: $('art').value, n: putzName($('name').value), x: putzText($('text').value)};
+  if (e.x.length < 3) { hinweis('Schreib zuerst deine Idee in das Feld.', true); $('text').focus(); return; }
+  if (LINK.test(e.x) || LINK.test(e.n)) { hinweis('Links sind hier nicht erlaubt. Beschreib deine Idee mit Worten.', true); return; }
+  const rest = Math.ceil((lies('ideen_zuletzt', 0) + PAUSE - Date.now()) / 1000);
+  if (rest > 0 && rest <= PAUSE / 1000) { hinweis(`Warte noch ${rest} Sekunden bis zur nächsten Idee.`, true); return; }
+  $('senden').disabled = true;
+  try {
+    const id = await kennung(e);
+    meine.add(id);
+    merke('ideen_meine', [...meine]);
+    merke('ideen_name', e.n);
+    merke('ideen_zuletzt', e.t);
+    nachUnten = true;
+    await aufnehmen(id, e);
+    for (const q of speicher) if (q.bereit) q.senden(id, e);
+    $('text').value = ''; hoehe();
+    hinweis('Danke für deine Idee!');
+  } catch {
+    hinweis('Das hat nicht geklappt. Versuch es noch einmal.', true);
+  } finally { $('senden').disabled = false; }
+});
+
+/* ================= Start ================= */
+(async () => {
+  $('name').value = lies('ideen_name', '');
+  hinweis(HINWEIS);
+  const alt = lies('ideen_liste', []);
+  if (Array.isArray(alt)) for (const z of alt) if (Array.isArray(z)) await aufnehmen(z[0], z[1]);
+  speicher = FIREBASE_URL ? [new FirebaseSpeicher(FIREBASE_URL)] : SERVER.map(u => new MqttSpeicher(u));
+  planen();
+})();
+</script>
+</body>
+</html>

@@ -29,6 +29,7 @@ $spiele = [ordered]@{
   'HTML_Einzelprogramme\vulkan-flitzer.html'        = 'spiele\vulkan-flitzer\normal.html'
   'HTML_Einzelprogramme\vulkan-flitzer-items.html'  = 'spiele\vulkan-flitzer\items.html'
   'HTML_Einzelprogramme\vulkan-flitzer-online.html' = 'spiele\vulkan-flitzer\online.html'
+  'HTML_Einzelprogramme\vulkan-flitzer-touch.html'  = 'spiele\vulkan-flitzer\touch.html'
   'HTML_Einzelprogramme\MyLittleAlchemy1.html'    = 'spiele\elemente-kueche.html'
   'CalcFight\calcfight.html'                      = 'spiele\calcfight.html'
   'Minecraft_2D\minecraft2d.html'                 = 'spiele\blockwelt-2d.html'

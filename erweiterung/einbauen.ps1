@@ -30,10 +30,23 @@ function Get-Woerter([string]$text) {
   return (@([regex]::Split($t, '[^a-z0-9]+') | Where-Object { $_ } | Sort-Object -Unique) -join ' ')
 }
 
-# Alle Namen, unter denen ein Spiel in der Nachricht stehen darf (Datei, Ordner, beides zusammen)
+# Sichtbare Spielnamen aus der Spieleliste der Startseite: Pfad (Datei oder Ordner mit / am Ende) -> Name
+$titel = @{}
+$startseite = Join-Path $site 'index.html'
+if (Test-Path -LiteralPath $startseite) {
+  $muster = '\{\s*t:\s*''([^'']+)''\s*,\s*f:\s*''(spiele/[^'']+)'''
+  foreach ($m in [regex]::Matches([IO.File]::ReadAllText($startseite, $utf8), $muster)) {
+    $titel[$m.Groups[2].Value] = $m.Groups[1].Value
+  }
+}
+
+# Alle Namen, unter denen ein Spiel in der Nachricht stehen darf (Datei, Ordner, beides zusammen, Name auf der Startseite)
 function Get-Namen([string]$schluessel) {
   $teile = @(($schluessel -replace '^spiele/', '' -replace '\.html$', '') -split '/')
   $namen = @($teile | Where-Object { $_ -ne 'index' }) + @($teile -join ' ')
+  foreach ($pfad in $titel.Keys) {
+    if ($schluessel -eq $pfad -or ($pfad.EndsWith('/') -and $schluessel.StartsWith($pfad))) { $namen += $titel[$pfad] }
+  }
   return @($namen | ForEach-Object { Get-Woerter $_ } | Select-Object -Unique)
 }
 

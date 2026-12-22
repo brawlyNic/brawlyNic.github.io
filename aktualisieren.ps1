@@ -71,7 +71,7 @@ Copy-Item -Path (Join-Path $privat 'Kisten-Logik\assets\*') -Destination $assets
 
 # Neue Spielnamen: sichtbare Titel in den kopierten Dateien ersetzen
 # (Speicherstaende bleiben erhalten, interne Schluessel werden nicht angefasst)
-$d = [char]0x2013; $oq = [char]0x201E; $cq = [char]0x201C
+$d = [char]0x2013; $oq = [char]0x201E; $cq = [char]0x201C; $mp = [char]0x00B7
 # Bei nur einem Paar muss ein Komma davor stehen, sonst ersetzt PowerShell einzelne Buchstaben
 $umbenennen = [ordered]@{
   'spiele\blockwelt-2d.html' = @(
@@ -79,7 +79,21 @@ $umbenennen = [ordered]@{
     @("2D Minecraft $d Hilfe", "Blockwelt 2D $d Hilfe"),
     @('<h1>2D Minecraft</h1>', '<h1>Blockwelt 2D</h1>'))
   'spiele\zahlenband.html' = @(
-    ,@('<title>Beltmatic</title>', '<title>Zahlenband</title>'))
+    @('<title>Beltmatic</title>', '<title>Zahlenfabrik</title>'),
+    @('Belt<span>matic</span>', 'Zahlen<span>fabrik</span>'),
+    @('`beltmatic-level', '`zahlenfabrik-level'))
+  'spiele\neon-sammler.html' = @(
+    @('<title>Neon Sammler</title>', '<title>Neon-Jagd</title>'),
+    @('<h1>NEON SAMMLER</h1>', '<h1>NEON-JAGD</h1>'))
+  'spiele\kisten-logik\index.html' = @(
+    @('<title>Kisten-Logik</title>', '<title>Kisten-Chaos</title>'),
+    @("KISTEN<span>$mp</span>LOGIK", "KISTEN<span>$mp</span>CHAOS"),
+    @("Kisten${mp}Logik", "Kisten${mp}Chaos"))
+  'spiele\labyrinth-3d.html' = @(
+    @('<title>3D Labyrinth</title>', '<title>Kristall-Labyrinth</title>'),
+    @('<h1 id="title">3D Labyrinth</h1>', '<h1 id="title">Kristall-Labyrinth</h1>'))
+  'spiele\merge-village.html' = @(
+    ,@('Merge Village', 'Zauberdorf'))
   'spiele\sprungheld.html' = @(
     @('<title>Super Klempner Bros - 2D Parcours</title>', "<title>Sprungheld $d 2D Parcours</title>"),
     @('<h1>SUPER KLEMPNER BROS</h1>', '<h1>SPRUNGHELD</h1>'))

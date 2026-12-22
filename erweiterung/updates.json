@@ -10,12 +10,20 @@
     "spiele/htl-labyrinth/drohne.html": {"stand": "550622c850df23bb", "updates": []},
     "spiele/htl-labyrinth/drohnenflug.html": {"stand": "5103438d7ec1b7b7", "updates": []},
     "spiele/ki-flugschule.html": {"stand": "f1c1858267c98528", "updates": []},
-    "spiele/kisten-logik/index.html": {"stand": "64502f097f47763e", "updates": []},
+    "spiele/kisten-logik/index.html": {"stand": "cf4346d732cc3b55", "updates": [
+      {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Kisten-Chaos"]}
+    ]},
     "spiele/kristall-tiefen.html": {"stand": "f4d53088386037cf", "updates": []},
-    "spiele/labyrinth-3d.html": {"stand": "de0215510a23697d", "updates": []},
+    "spiele/labyrinth-3d.html": {"stand": "001d02c0a650253a", "updates": [
+      {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Kristall-Labyrinth"]}
+    ]},
     "spiele/makro-rollt.html": {"stand": "3bd6162d6c100172", "updates": []},
-    "spiele/merge-village.html": {"stand": "97cdca77230da64f", "updates": []},
-    "spiele/neon-sammler.html": {"stand": "34d6aba5141fb220", "updates": []},
+    "spiele/merge-village.html": {"stand": "19b79aefc7ba23cc", "updates": [
+      {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Zauberdorf"]}
+    ]},
+    "spiele/neon-sammler.html": {"stand": "1900e7742cca3050", "updates": [
+      {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Neon-Jagd"]}
+    ]},
     "spiele/neon-wuerfel.html": {"stand": "92ddd70056bd2f27", "updates": []},
     "spiele/nur-hoch.html": {"stand": "ed8696eb57fce31b", "updates": []},
     "spiele/schach-ki.html": {"stand": "1dbdfc821764be26", "updates": []},
@@ -36,6 +44,8 @@
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
     "spiele/vulkan-flitzer/touch.html": {"stand": "cf57d38a4848ec2b", "updates": []},
-    "spiele/zahlenband.html": {"stand": "6bb9afba64646027", "updates": []}
+    "spiele/zahlenband.html": {"stand": "eba79a29333fe0e2", "updates": [
+      {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Zahlenfabrik"]}
+    ]}
   }
 }

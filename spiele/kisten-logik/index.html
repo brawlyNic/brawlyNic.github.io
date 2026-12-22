@@ -3,7 +3,7 @@
 <head><script src="../../erweiterung/update-dialog.js" data-spiel="spiele/kisten-logik/index.html"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kisten-Logik</title>
+<title>Kisten-Chaos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -119,7 +119,7 @@
 </head>
 <body>
 <header>
-  <div class="logo" id="logo"><img data-asset="crate_02" alt="">KISTEN<span>·</span>LOGIK</div>
+  <div class="logo" id="logo"><img data-asset="crate_02" alt="">KISTEN<span>·</span>CHAOS</div>
   <div class="lvl" id="lvLabel"></div>
   <div class="stats">
     <div class="stat"><small>Schritte</small><b id="sMoves">0</b></div>
@@ -145,7 +145,7 @@
 <!-- Hauptmenü -->
 <div class="overlay show" id="ovMenu">
   <div class="card wide">
-    <h2>Kisten·Logik</h2>
+    <h2>Kisten·Chaos</h2>
     <p>Schiebe jede Kiste auf das Feld ihrer Farbe. Klingt einfach – ist es nicht.</p>
     <div class="modes">
       <div class="mode" id="mCampaign">
@@ -787,7 +787,7 @@ function showWin(){
   else txt+=` Für 3 Sterne brauchst du ${par} Schübe.`;
   $("winText").textContent=txt;
   const head=level.mode==="daily"?`📅 Tagesrätsel ${fmtDate(level.date)}`:level.mode==="campaign"?`Level ${level.idx+1} „${level.name}“`:`Zufallsrätsel (${DIFFS[level.diff].label})`;
-  lastResult=`Kisten·Logik – ${head}: ${"★".repeat(st)}${"☆".repeat(3-st)} · ${pushes} Schübe (Par ${par}) · ${fmtTime(sec)}`;
+  lastResult=`Kisten·Chaos – ${head}: ${"★".repeat(st)}${"☆".repeat(3-st)} · ${pushes} Schübe (Par ${par}) · ${fmtTime(sec)}`;
   const nb=$("bNext");
   if(level.mode==="campaign"){ nb.textContent="Weiter ▶"; nb.style.display=level.idx<LEVELS.length-1?"":"none"; }
   else if(level.mode==="endless"){ nb.textContent="Nächstes Rätsel ▶"; nb.style.display=""; }

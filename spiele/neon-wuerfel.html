@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><script src="../erweiterung/update-dialog.js" data-spiel="spiele/neon-wuerfel.html"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Würfel – KI lernt springen</title>
+<style>
+:root{--bg:#0b0418;--panel:#150a29;--line:#311a5a;--txt:#ece6ff;--dim:#9d8fc6;--cyan:#00f0ff;--pink:#ff2bd6;--orange:#ff8a00;--gold:#ffd23f;--green:#3dffa8}
+*{box-sizing:border-box}
+html,body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#2a0b4d 0%,#0b0418 60%) fixed,#0b0418;color:var(--txt);font-family:"Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1260px;margin:0 auto;padding:14px 16px 28px}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+h1{margin:0;font-size:24px;letter-spacing:.5px;text-shadow:0 0 12px #ff2bd677}
+h1 span{color:var(--cyan);text-shadow:0 0 12px #00f0ff88}
+.sub{color:var(--dim);font-size:13px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.spacer{flex:1}
+.btn{background:#23113f;border:1px solid var(--line);color:var(--txt);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-family:inherit;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--pink)}
+.btn.mode.active{background:linear-gradient(135deg,#3b0f6b,#6a0f62);border-color:var(--cyan);box-shadow:0 0 12px #00f0ff44}
+select{background:#23113f;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-family:inherit;font-size:13px}
+#stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 0 40px #ff2bd622,0 0 2px #00f0ff55}
+#game{display:block;width:100%;height:auto;cursor:pointer;touch-action:none}
+#banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:34px;font-weight:800;letter-spacing:1px;color:#fff;text-shadow:0 0 18px var(--pink),0 0 4px #000;pointer-events:none;opacity:0;transition:opacity .25s;text-align:center;white-space:nowrap}
+#banner.show{opacity:1}
+.grid{display:grid;grid-template-columns:310px 1fr 380px;gap:12px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.card h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:var(--dim)}
+label.row{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:7px 0;gap:8px}
+label.row output{min-width:44px;text-align:right;color:var(--cyan);font-variant-numeric:tabular-nums}
+label.row .ctl{display:flex;align-items:center;gap:6px}
+input[type=range]{width:120px;accent-color:var(--pink)}
+input[type=checkbox]{accent-color:var(--pink);width:16px;height:16px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:#0d0520;border:1px solid #23124080;border-radius:9px;padding:6px 9px}
+.stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--dim)}
+#chart{width:100%;height:170px;display:block}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--dim);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+#net{width:100%;max-width:420px;height:auto;display:block;margin:0 auto}
+.help{font-size:12.5px;color:var(--dim);line-height:1.55}
+.help b{color:var(--txt)}
+.info{margin-top:12px}
+.info p{margin:6px 0}
+kbd{background:#2a1648;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:11px;color:var(--txt)}
+#msg{font-size:12px;color:var(--gold);min-height:16px;margin-top:8px}
+@media (max-width:1100px){.grid{grid-template-columns:1fr 1fr}.grid .card:last-child{grid-column:1/-1}}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>NEON <span>WÜRFEL</span></h1>
+    <div class="sub">Rhythmus-Runner · Ein neuronales Netz lernt durch Evolution, die Hindernisse zu überspringen</div>
+  </header>
+
+  <div class="bar">
+    <button class="btn mode active" data-mode="train">🧠 KI trainieren</button>
+    <button class="btn mode" data-mode="watch">🏆 Champion ansehen</button>
+    <button class="btn mode" data-mode="play">🎮 Selbst spielen</button>
+    <span class="spacer"></span>
+    <select id="levelSel" title="Level">
+      <option value="l1">Level 1 – Aufwärmen</option>
+      <option value="l2">Level 2 – Neonturm</option>
+      <option value="rnd">Zufall – jede Generation neu</option>
+      <option value="endless">♾ Endlos – wird immer schwerer</option>
+    </select>
+    <button class="btn" id="pauseBtn">⏸ Pause</button>
+  </div>
+
+  <div id="stage">
+    <canvas id="game" width="960" height="420"></canvas>
+    <div id="banner"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Training</h3>
+      <label class="row">Geschwindigkeit <span class="ctl"><input type="range" id="speed" min="0" max="9" step="1" value="3"><output id="speedOut">1×</output></span></label>
+      <label class="row">Population <span class="ctl"><select id="popSel"><option>50</option><option>100</option><option selected>150</option><option>250</option><option>400</option></select></span></label>
+      <label class="row">Mutationsrate <span class="ctl"><input type="range" id="mutRate" min="0.01" max="0.4" step="0.01" value="0.1"><output id="mutRateOut">10%</output></span></label>
+      <label class="row">Mutationsstärke <span class="ctl"><input type="range" id="mutStr" min="0.05" max="1.5" step="0.05" value="0.5"><output id="mutStrOut">0.50</output></span></label>
+      <label class="row" title="Wie weit die KI ihre nächsten Sprünge im Kopf durchspielt">Vorausdenken <span class="ctl"><select id="thinkSel"><option value="0">aus</option><option value="30">0,5 s</option><option value="60" selected>1 s</option><option value="120">2 s</option></select></span></label>
+      <label class="row">Sensoren anzeigen <input type="checkbox" id="showSensors" checked></label>
+      <label class="row">Alle Würfel anzeigen <input type="checkbox" id="showAll" checked></label>
+      <label class="row">Ton (beim Spielen) <input type="checkbox" id="sound" checked></label>
+      <div class="btns">
+        <button class="btn" id="resetBtn">↺ Training neu starten</button>
+        <button class="btn" id="saveBtn">💾 Champion speichern</button>
+        <button class="btn" id="loadBtn">📂 Champion laden</button>
+      </div>
+      <div id="msg"></div>
+    </div>
+
+    <div class="card">
+      <h3>Fortschritt</h3>
+      <div class="stats">
+        <div class="stat"><b id="sGen">1</b><span>Generation</span></div>
+        <div class="stat"><b id="sAlive">0</b><span>Würfel am Leben</span></div>
+        <div class="stat"><b id="sNow">0%</b><span>Strecke jetzt</span></div>
+        <div class="stat"><b id="sBest">0%</b><span>Rekord</span></div>
+        <div class="stat"><b id="sChamp">–</b><span>Champion aus Gen.</span></div>
+        <div class="stat"><b id="sSolved">–</b><span id="sSolvedLbl">Level geschafft in Gen.</span></div>
+      </div>
+      <canvas id="chart" width="600" height="170"></canvas>
+      <div class="legend"><span><i style="background:var(--cyan)"></i>Bester der Generation</span><span><i style="background:var(--pink)"></i>Durchschnitt</span><span><i style="background:var(--gold)"></i>Level geschafft</span></div>
+    </div>
+
+    <div class="card">
+      <h3 id="netTitle">Gehirn des Anführers</h3>
+      <canvas id="net" width="380" height="330"></canvas>
+      <div class="help" id="netHelp">Links: was der Würfel „sieht“ (0 = nichts, 1 = direkt davor). Cyan = positive, Pink = negative Verbindung. Rechts: die Entscheidung „springen“.</div>
+    </div>
+  </div>
+
+  <div class="card info help">
+    <h3>So funktioniert's</h3>
+    <p><b>Spiel:</b> Der Würfel läuft automatisch nach rechts. Springen mit <kbd>Leertaste</kbd>, <kbd>↑</kbd>, <kbd>W</kbd> oder Mausklick – gedrückt halten springt immer wieder. Auf Blöcken kann man landen, seitlich dagegen oder von unten an die Decke zu stoßen ist tödlich, genauso wie Stacheln. Grüne Sprungpads schleudern dich hoch. <kbd>P</kbd> pausiert.</p>
+    <p><b>♾ Endlos-Modus:</b> Die Strecke wird laufend weitergebaut und ist in Stufen zu je 60 m unterteilt (Neon-Tor). Mit jeder Stufe wird der Würfel 4 % schneller (bis +40 %), die Pausen zwischen Hindernissen werden kürzer und schwerere Bausteine kommen dazu – ab Stufe 8 auch Kombinationen, die es nur hier gibt. Jeder neue Abschnitt wird beim Bauen zusammen mit den drei Bausteinen davor geprüft: Selbst wenn du bei jedem Sprung bis zu zwei Frames zu spät drückst, gibt es noch einen sicheren Weg hindurch – kein Abschnitt verlangt pixelgenaues Timing. Dein Meter-Rekord wird gespeichert – kannst du die KI schlagen?</p>
+    <p><b>KI (Neuroevolution):</b> Jeder Würfel einer Generation besitzt ein eigenes kleines neuronales Netz (22 Eingänge → 12 versteckte Neuronen → 1 Ausgang). Die Eingänge sind Sensor-„Strahlen“ auf fünf Höhen, die den Abstand zum nächsten Block bzw. Stachel messen, dazu wo die Stachelreihe endet und wo der nächste Stachel kommt, Sprungpad, Kante der Plattform, Fallgeschwindigkeit, Bodenkontakt, Höhe und Lauftempo. Dazu kommt eine <b>Sprung-Vorschau</b>: Der Würfel rechnet aus, ob ein Sprung genau jetzt sicher landen würde und wie nah danach der nächste Stachel ist (im Bild als gestrichelte Flugbahn – grün = sicher, rot = tödlich). Mit <b>Vorausdenken</b> spielt sie außerdem die nächsten 0,5–2 Sekunden im Kopf durch: Wie lange könnte ich höchstens überleben, wenn ich jetzt warte – und wenn ich jetzt springe? (Balken über dem Würfel.) So erkennt sie Sackgassen, die erst mehrere Sprünge später zuschnappen. Was sie daraus macht, muss sie trotzdem selbst lernen. Ist der Ausgang &gt; 0,5, springt der Würfel.</p>
+    <p><b>Lernen:</b> Am Ende einer Generation zählt, wie weit jeder Würfel gekommen ist (Fitness). Die Besten überleben unverändert (Elite, gold), der Rest entsteht aus Turnier-Auswahl, Kreuzung und zufälligen Mutationen der Gewichte. Kommt die Population nicht weiter, erhöht sich die Mutation automatisch („Mutationsschub“). Im Modus <b>Zufall</b> bekommt jede Generation ein neues Level – so lernt die KI allgemein zu springen statt ein Level auswendig.</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+// =====================================================================
+//  Konstanten & Physik
+// =====================================================================
+const T = 40;            // Kachelgröße (px)
+const SPEED = 6;         // horizontale Geschwindigkeit (px/Frame)
+const GRAV = 0.9;        // Schwerkraft
+const JUMP = 14.4;       // Sprungimpuls
+const PADV = 19;         // Sprungpad-Impuls
+const MAXF = 22;         // maximale Fallgeschwindigkeit
+const SNAP = 12;         // Toleranz beim Landen auf Blöcken
+const PSH = 4;           // Würfel-Hitbox gegen Stacheln etwas kleiner
+const VIEW = 10 * T;     // Sichtweite der Sensoren
+const BLK = 0, SPK = 1, PAD = 2;
+
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height, GROUND = 352, PX = 220;
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const $ = id => document.getElementById(id);
+
+// erster Index mit o.x >= x (Hindernisse sind nach x sortiert)
+function lowerIdx(obs, x){let lo=0,hi=obs.length;while(lo<hi){const m=(lo+hi)>>1;if(obs[m].x<x)lo=m+1;else hi=m;}return lo;}
+
+// Ein Physik-Schritt. s = {y, vy, g, alive, j}; x = linke Kante des Würfels NACH der Bewegung
+// mg > 0 = „strenge“ Physik für den Level-Prüfer: Würfel ist zum Sterben um mg px größer,
+// zum Stehen um mg px kleiner. Was streng schaffbar ist, hat im echten Spiel Spielraum beim Timing.
+function physStep(s, x, hold, lv, i0, mg){
+  mg = mg || 0; const my = mg ? 6 : 0;
+  if (s.g && hold){ s.vy = JUMP; s.g = false; s.j++; }
+  s.vy -= GRAV; if (s.vy < -MAXF) s.vy = -MAXF;
+  const py = s.y; let ny = py + s.vy, g = false;
+  if (ny <= 0){ ny = 0; s.vy = 0; g = true; }
+  const obs = lv.obs; if (i0 === undefined) i0 = lowerIdx(obs, x - 2*T);
+  const xr = x + T;
+  // 1) Landen auf Blöcken
+  for (let i=i0;i<obs.length;i++){
+    const o = obs[i]; if (o.x >= xr) break;
+    if (o.t !== BLK || o.x + o.w <= x + mg || o.x >= xr - mg) continue;
+    const top = o.y + o.h;
+    if (ny < top && ny + T > o.y && s.vy <= 0 && py >= top - SNAP + my){ ny = top; s.vy = 0; g = true; }
+  }
+  // 2) Kollisionen & Pads
+  for (let i=i0;i<obs.length;i++){
+    const o = obs[i]; if (o.x >= xr + mg) break;
+    if (o.x + o.w <= x - mg) continue;
+    if (o.t === BLK){
+      if (ny < o.y + o.h - 0.01 && ny + T + my > o.y + 0.01){ s.alive = false; break; }
+    } else if (o.t === SPK){
+      const hx = o.x + 0.3*T, ps = PSH - mg, pv = PSH - my;
+      if (hx < xr - ps && hx + 0.4*T > x + ps && ny + pv < o.y + 0.55*T && ny + T - pv > o.y){ s.alive = false; break; }
+    } else if (o.x < xr && o.x + o.w > x && ny <= o.y + o.h && s.vy <= 0){ s.vy = PADV; g = false; s.pad = true; }
+  }
+  s.y = ny; s.g = g;
+}
+
+// =====================================================================
+//  Level-Generator (aus handgebauten, geprüften Bausteinen)
+// =====================================================================
+// [typ, x, y] in Kacheln: s = Stachel, b = Block, p = Sprungpad
+const CHUNKS = [
+  {d:1,w:1,o:[['s',0,0]]},
+  {d:1,w:2,o:[['s',0,0],['s',1,0]]},
+  {d:1,w:1,o:[['b',0,0]]},
+  {d:1,w:3,o:[['b',0,0],['b',1,0],['b',2,0]]},
+  {d:2,w:3,o:[['s',0,0],['s',1,0],['s',2,0]]},
+  {d:2,w:5,o:[['b',0,0],['b',1,0],['b',2,0],['s',3,0],['s',4,0]]},
+  {d:2,w:6,o:[['b',0,0],['b',1,0],['b',2,0],['b',2,1],['b',3,0],['b',3,1],['b',4,0],['b',4,1],['b',4,2],['b',5,0],['b',5,1],['b',5,2]]},
+  {d:2,w:6,o:[['b',0,0],['b',1,0],['b',2,0],['b',3,0],['b',4,0],['b',5,0],['s',3,1]]},
+  {d:2,w:5,o:[['p',0,0],['s',1,0],['s',2,0],['s',3,0],['s',4,0]]},
+  {d:2,w:6,o:[['s',0,0],['s',1,0],['b',2,0],['b',3,0],['s',4,0],['s',5,0]]},
+  {d:3,w:7,o:[['s',0,0],['s',1,0],['s',2,0],['b',3,0],['s',4,0],['s',5,0],['s',6,0]]},
+  {d:3,w:10,o:[['s',0,0],['b',5,2],['b',6,2],['b',7,2],['b',8,2],['b',9,2]]},
+  {d:3,w:7,o:[['s',0,0],['s',3,0],['s',6,0]]},
+  {d:3,w:6,o:[['s',0,0],['s',1,0],['s',2,0],['s',3,0],['s',4,0],['s',5,0],['b',2,1],['b',3,1],['b',4,1]]},
+  // Stufe 4: nur im Endlos-Modus
+  {d:4,w:8,o:[['s',0,0],['s',1,0],['b',2,0],['s',3,0],['s',4,0],['b',5,0],['s',6,0],['s',7,0]]},
+  {d:4,w:10,o:[['p',0,0],['s',1,0],['s',2,0],['s',3,0],['s',4,0],['p',5,0],['s',6,0],['s',7,0],['s',8,0],['s',9,0]]},
+  {d:4,w:9,o:[['s',0,0],['s',1,0],['b',2,0],['b',3,0],['b',4,0],['b',5,0],['b',6,0],['s',4,1],['s',7,0],['s',8,0]]},
+  {d:4,w:7,o:[['b',0,0],['b',1,0],['b',2,0],['b',2,1],['b',3,0],['b',3,1],['s',4,0],['s',5,0],['s',6,0]]},
+  {d:4,w:12,o:[['s',0,0],['s',1,0],['s',2,0],['b',6,2],['b',7,2],['b',8,2],['b',9,2],['b',10,2],['b',11,2]]},
+];
+const constSpeed = () => SPEED;
+const LEVELS = {
+  l1:  {name:'Level 1 – Aufwärmen', seed:11,  n:24, maxD:2, gapMin:6, gapMax:9},
+  l2:  {name:'Level 2 – Neonturm',  seed:202, n:30, maxD:3, gapMin:5, gapMax:8},
+  rnd: {name:'Zufallslevel',        seed:0,   n:22, maxD:3, gapMin:5, gapMax:8},
+};
+function makeObs(t,x,y){
+  if (t==='b') return {t:BLK,x,y,w:T,h:T};
+  if (t==='s') return {t:SPK,x,y,w:T,h:T};
+  return {t:PAD,x,y,w:T,h:T*0.25};
+}
+function buildLevel(cfg, seed){
+  for (let attempt=0; attempt<60; attempt++){
+    const sd = seed + attempt*7919, rnd = mulberry32(sd);
+    const obs = []; let tx = 14, last = -1;
+    for (let i=0;i<cfg.n;i++){
+      const p = i/cfg.n, maxD = Math.min(cfg.maxD, p<0.2 ? 1 : p<0.5 ? 2 : 3);
+      const pool = CHUNKS.map((c,k)=>k).filter(k=>CHUNKS[k].d<=maxD && k!==last);
+      const k = pool[Math.floor(rnd()*pool.length)], c = CHUNKS[k]; last = k;
+      for (const [t,ox,oy] of c.o) obs.push(makeObs(t,(tx+ox)*T,oy*T));
+      tx += c.w + cfg.gapMin + Math.floor(rnd()*(cfg.gapMax-cfg.gapMin+1));
+    }
+    obs.sort((a,b)=>a.x-b.x||a.y-b.y);
+    const lv = {obs, finish:(tx+3)*T, seed:sd, name:cfg.name, spd:constSpeed};
+    if (solve(lv).ok){ oracleInit(lv); oracleBuild(lv, lv.finish + 3*T); return lv; }
+  }
+  throw new Error('Kein lösbares Level gefunden');
+}
+// Zahl als Schlüssel für einen Zustand (schneller als Text)
+const stateKey = n => (Math.round(n.y*100)*100003 + Math.round(n.vy*100) + 50000)*2 + (n.g?1:0);
+// Ein Schritt der Breitensuche: alle erreichbaren Zustände bei x -> x1
+function bfsStep(lv, cur, x1, mg){
+  const i0 = lowerIdx(lv.obs, x1-2*T), next = new Map();
+  for (const s of cur){
+    for (const h of (s.g ? [false,true] : [false])){
+      const n = {y:s.y,vy:s.vy,g:s.g,alive:true,j:0};
+      physStep(n,x1,h,lv,i0,mg); if (!n.alive) continue;
+      const key = stateKey(n);
+      if (!next.has(key)) next.set(key,n);
+    }
+  }
+  return [...next.values()];
+}
+// Prüft per Breitensuche über alle Sprung-Entscheidungen, ob das Level überhaupt schaffbar ist
+function solve(lv){
+  let cur = [{y:0,vy:0,g:true,alive:true,j:0}], x = 0;
+  while (x < lv.finish){
+    const x1 = x + lv.spd(x);
+    cur = bfsStep(lv, cur, x1);
+    if (!cur.length) return {ok:false, x:x1};
+    x = x1;
+  }
+  return {ok:true};
+}
+
+// =====================================================================
+//  Endlos-Modus: Strecke wird laufend weitergebaut und immer schwerer
+// =====================================================================
+const STAGE = 60*T;                                   // Länge einer Stufe
+const stageOf = x => Math.max(0, Math.floor(x/STAGE));
+// Sicherheitsabstand des Prüfers in Frames (pro Seite): so viel darf man zu früh/zu spät springen
+let STRICT_F = 1.5;
+const speedMult = st => 1 + Math.min(0.4, st*0.04);   // +4 % Tempo pro Stufe, max. +40 %
+const STAGE_MAXD = [1,2,2,3,3,3,3,4];
+function stageRules(st){
+  return {
+    maxD: st < STAGE_MAXD.length ? STAGE_MAXD[st] : 4,
+    gapMin: Math.max(3, 6 - Math.floor(st/2)),
+    gapMax: Math.max(5, 10 - Math.floor(st*0.6)),
+  };
+}
+function makeEndless(seed){
+  const lv = {obs:[], finish:Infinity, seed, name:'♾ Endlos-Modus', endless:true,
+              rnd:mulberry32(seed), genX:14*T, last:-1, prevChain:[], empty:0,
+              front:{x:0, states:[{y:0,vy:0,g:true,alive:true,j:0}]}};
+  lv.spd = x => SPEED*speedMult(stageOf(x));
+  oracleInit(lv);
+  extendLevel(lv, 300*T);   // 300 m sofort vorbauen, der Rest entsteht im Hintergrund
+  return lv;
+}
+// Breitensuche von der aktuellen Front bis kurz vor xLimit weiterführen (null = nicht schaffbar)
+function advanceFront(lv, front, xLimit){
+  let x = front.x, cur = front.states;
+  for (;;){
+    const x1 = x + lv.spd(x);
+    if (x1 + T > xLimit) break;
+    cur = bfsStep(lv, cur, x1, STRICT_F*lv.spd(x));
+    if (!cur.length) return null;
+    x = x1;
+  }
+  return {x, states:cur};
+}
+// Reaktions-Test: Gibt es eine Strategie, die überlebt, auch wenn jeder Sprung 0..D Frames
+// zu spät kommt? (Vorwärts alle Zustände aufbauen, dann rückwärts „sicher schaffbar“ markieren)
+let ROBUST_D = 3, ROBUST_CHAIN = 3;   // Toleranz in Frames, geprüfte Vorgänger-Bausteine
+function robustFrom(lv, x0, xEnd, D){
+  const layers = [[{y:0,vy:0,g:true,alive:true,j:0}]], trans = []; let x = x0;
+  while (x < xEnd){
+    const x1 = x + lv.spd(x), cur = layers[layers.length-1], map = new Map(), arr = [], tr = [];
+    const i0 = lowerIdx(lv.obs, x1-2*T);
+    for (const s of cur){
+      const t = [-1,-1];
+      for (const h of (s.g ? [0,1] : [0])){
+        const n = {y:s.y,vy:s.vy,g:s.g,alive:true,j:0};
+        physStep(n, x1, !!h, lv, i0); if (!n.alive) continue;
+        const key = stateKey(n);
+        let id = map.get(key); if (id === undefined){ id = arr.length; map.set(key,id); arr.push(n); }
+        t[h] = id;
+      }
+      tr.push(t);
+    }
+    if (!arr.length) return false;
+    trans.push(tr); layers.push(arr); x = x1;
+  }
+  const N = layers.length, V = new Array(N);
+  V[N-1] = layers[N-1].map(()=>true);
+  for (let f=N-2; f>=0; f--){
+    const v = new Array(layers[f].length);
+    for (let id=0; id<v.length; id++){
+      const t = trans[f][id]; let ok = t[0]>=0 && V[f+1][t[0]];
+      if (!ok && layers[f][id].g && t[1]>=0){
+        let all = true, cid = id, cf = f;
+        for (let d=0; d<=D; d++){
+          if (cf >= N-1) break;
+          const tt = trans[cf][cid];
+          if (layers[cf][cid].g){ if (tt[1]<0 || !V[cf+1][tt[1]]){ all=false; break; } }
+          else { if (tt[0]<0 || !V[cf+1][tt[0]]) all=false; break; }
+          if (d < D){ if (tt[0]<0){ all=false; break; } cid = tt[0]; cf++; }
+        }
+        ok = all;
+      }
+      v[id] = ok;
+    }
+    V[f] = v;
+  }
+  return V[0][0];
+}
+function extendLevel(lv, untilX){
+  while (lv.genX < untilX){
+    const st = stageOf(lv.genX), R = stageRules(st), rnd = lv.rnd;
+    let ok = false;
+    for (let tr=0; tr<30 && !ok; tr++){
+      // schwerste erlaubte Bausteine werden bevorzugt
+      const pool = [];
+      CHUNKS.forEach((c,k)=>{ if (c.d<=R.maxD && k!==lv.last){ const wgt = c.d===R.maxD ? 3 : c.d===R.maxD-1 ? 2 : 1; for (let q=0;q<wgt;q++) pool.push(k); } });
+      const k = pool[Math.floor(rnd()*pool.length)], c = CHUNKS[k];
+      const gap = R.gapMin + Math.floor(rnd()*(R.gapMax-R.gapMin+1)) + Math.floor(tr/5);
+      const objs = c.o.map(([t,ox,oy])=>makeObs(t, lv.genX+ox*T, oy*T)).sort((a,b)=>a.x-b.x||a.y-b.y);
+      const end = lv.genX + (c.w + gap)*T;
+      // 1) Reaktions-Test: letzte Bausteine + neuer Baustein, mit Anlauf auf flachem Boden
+      const prevAll = [].concat(...lv.prevChain), pair = {obs: prevAll.concat(objs), spd: lv.spd};
+      const x0 = (prevAll.length ? prevAll[0].x : lv.genX) - 8*T;
+      if (!robustFrom(pair, Math.max(0, x0), end, ROBUST_D)) continue;
+      // 2) strenge Gesamtprüfung über die ganze bisherige Strecke
+      const test = {obs: lv.obs.concat(objs), spd: lv.spd};
+      const nf = advanceFront(test, lv.front, end);
+      if (nf){ for (const o of objs) lv.obs.push(o); lv.front = nf; lv.genX = end; lv.last = k; lv.prevChain.push(objs); if (lv.prevChain.length > ROBUST_CHAIN) lv.prevChain.shift(); ok = true; }
+    }
+    if (!ok){ lv.genX += 8*T; lv.front = advanceFront(lv, lv.front, lv.genX) || lv.front; lv.prevChain = []; lv.empty = (lv.empty||0) + 1; }
+  }
+  if (lv.or) oracleBuild(lv, lv.genX);
+}
+// sorgt dafür, dass vor dem Würfel immer genug Strecke existiert
+// Notbremse: falls der Würfel (z. B. im Max-Training) den Bau einholt, sofort weiterbauen
+function ensureAhead(lv, x){ if (lv.endless && lv.genX < x + 40*T) extendLevel(lv, x + 60*T); }
+// Hintergrund-Bau in kleinen Zeitscheiben; beim Selberspielen nur in Pausen (kein Ruckeln)
+setInterval(()=>{
+  const lv = S.level; if (!lv || !lv.endless) return;
+  const want = S.x + 400*T;
+  const playing = S.mode === "play" && S.pa && S.pa.alive && lv.genX > S.x + 150*T;
+  if (playing || lv.genX >= want) return;
+  const t0 = performance.now();
+  do { extendLevel(lv, lv.genX + 1); } while (lv.genX < want && performance.now() - t0 < 6);
+}, 30);
+const ENDLESS_CAP = 5000*T;  // Sicherheitsgrenze für eine Trainings-Generation
+
+// =====================================================================
+//  Vorausdenken: Tabelle aller erreichbaren Zustände je Frame + wie lange
+//  man von dort höchstens überleben kann (D, gedeckelt auf THINK_MAX Frames).
+//  Wird einmal pro Strecke berechnet und von allen Würfeln gemeinsam genutzt.
+// =====================================================================
+const THINK_MAX = 120;
+const TMP = {y:0, vy:0, g:true, alive:true, j:0, pad:false};
+function oracleInit(lv){
+  lv.or = {xs:[0], L:[{y:new Float64Array([0]), vy:new Float64Array([0]), g:new Uint8Array([1]), tw:null, tj:null, D:new Uint8Array([THINK_MAX])}]};
+}
+function oracleBuild(lv, xLimit){
+  const O = lv.or; if (!O) return;
+  let f = O.L.length - 1, x = O.xs[f];
+  const startF = f;
+  for (;;){
+    const x1 = x + lv.spd(x); if (x1 + T > xLimit) break;
+    const cur = O.L[f], n = cur.y.length, i0 = lowerIdx(lv.obs, x1-2*T);
+    const map = new Map(), ys = [], vys = [], gs = [];
+    const tw = new Int32Array(n).fill(-1), tj = new Int32Array(n).fill(-1);
+    for (let i=0;i<n;i++){
+      for (let h=0; h<=cur.g[i]; h++){
+        TMP.y = cur.y[i]; TMP.vy = cur.vy[i]; TMP.g = !!cur.g[i]; TMP.alive = true; TMP.j = 0; TMP.pad = false;
+        physStep(TMP, x1, h === 1, lv, i0); if (!TMP.alive) continue;
+        const k = stateKey(TMP); let id = map.get(k);
+        if (id === undefined){ id = ys.length; map.set(k, id); ys.push(TMP.y); vys.push(TMP.vy); gs.push(TMP.g?1:0); }
+        if (h) tj[i] = id; else tw[i] = id;
+      }
+    }
+    cur.tw = tw; cur.tj = tj;
+    O.L.push({y:Float64Array.from(ys), vy:Float64Array.from(vys), g:Uint8Array.from(gs), tw:null, tj:null, D:new Uint8Array(ys.length).fill(THINK_MAX)});
+    O.xs.push(x1); f++; x = x1;
+    if (!ys.length) break;
+  }
+  // Überlebensdauer rückwärts neu berechnen (nur der Bereich, den die neuen Frames beeinflussen)
+  const last = O.L.length - 1;
+  O.L[last].D.fill(THINK_MAX);
+  for (let k=last-1; k>=Math.max(0, startF-THINK_MAX-1); k--){
+    const Lk = O.L[k], Ln = O.L[k+1];
+    for (let i=0;i<Lk.D.length;i++){
+      let b = 0; const a = Lk.tw[i], c = Lk.tj[i];
+      if (a >= 0) b = Math.max(b, Ln.D[a] + 1);
+      if (c >= 0) b = Math.max(b, Ln.D[c] + 1);
+      Lk.D[i] = Math.min(THINK_MAX, b);
+    }
+  }
+}
+// liefert für einen Würfel: [Überleben bei Warten, Überleben bei Sprung] in Frames
+const THINK = [THINK_MAX, THINK_MAX];
+function think(lv, x, a){
+  THINK[0] = THINK[1] = THINK_MAX;
+  const O = lv.or; if (!O) return THINK;
+  let lo = 0, hi = O.xs.length - 1;
+  while (lo < hi){ const m = (lo+hi)>>1; if (O.xs[m] < x) lo = m+1; else hi = m; }
+  const f = lo; if (O.xs[f] !== x || f >= O.L.length - 1) return THINK;
+  const L = O.L[f], Ln = O.L[f+1], gg = a.g ? 1 : 0;
+  let id = -1, bd = 1;
+  for (let i=0;i<L.y.length;i++){
+    if (L.g[i] !== gg) continue;
+    const d = Math.abs(L.y[i]-a.y) + Math.abs(L.vy[i]-a.vy);
+    if (d < bd){ bd = d; id = i; if (d === 0) break; }
+  }
+  if (id < 0) return THINK;
+  THINK[0] = L.tw[id] >= 0 ? Ln.D[L.tw[id]] + 1 : 0;
+  THINK[1] = gg ? (L.tj[id] >= 0 ? Ln.D[L.tj[id]] + 1 : 0) : THINK[0];
+  return THINK;
+}
+
+// =====================================================================
+//  Neuronales Netz
+// =====================================================================
+const NIN = 22, NH = 12;
+const NW = NIN*NH + NH + NH + 1;
+const IN_LABELS = ['Block ↓','Block 0','Block +1','Block +2','Block +3','Stachel ↓','Stachel 0','Stachel +1','Stachel +2','Stachel +3','Sprungpad','Kante','Tempo ↕','am Boden','Höhe','Stachel-Ende','Stachel danach','Lauftempo','Sprung sicher?','Stachel n. Landung','Zukunft: warten','Zukunft: springen'];
+function randWeights(){const w=new Float32Array(NW);for(let i=0;i<NW;i++)w[i]=Math.random()*2-1;return w;}
+function forward(w, inp, act){
+  let o = w[NW-1];
+  const hb = NIN*NH, ho = hb+NH;
+  for (let h=0; h<NH; h++){
+    let s = w[hb+h]; const base = h*NIN;
+    for (let i=0;i<NIN;i++) s += w[base+i]*inp[i];
+    const a = Math.tanh(s); if (act) act[h] = a;
+    o += w[ho+h]*a;
+  }
+  return 1/(1+Math.exp(-o));
+}
+
+// Sensoren: Strahlen auf 5 Höhen (relativ zum Würfel), Abstand zu Block / Stachel
+const BANDS = [-1,0,1,2,3];
+const SB = new Float32Array(5), SS = new Float32Array(5); // letzte Messung (für Anzeige)
+let SPADD = VIEW, SEDGE = VIEW, SCEND = -1, SNEXT = -1;
+const near = d => d >= VIEW ? 0 : Math.exp(-d/(2.5*T));
+// Sprung-Vorschau: „Was passiert, wenn ich genau jetzt springe?“ – simuliert die Flugbahn bis zur Landung.
+// PREV.state: 1 = landet sicher, -1 = tödlich, 0 = gerade in der Luft (kein Sprung möglich)
+// PREV.after: Abstand von der Landestelle zum nächsten Stachel auf Landehöhe
+const PREV = {state:0, after:VIEW, n:0, px:new Float32Array(90), py:new Float32Array(90)};
+const PV = {y:0, vy:0, g:true, alive:true, j:0, pad:false};
+function jumpPreview(a, x, lv){
+  PREV.n = 0; PREV.after = VIEW;
+  if (!a.g){ PREV.state = 0; return; }
+  PV.y = a.y; PV.vy = a.vy; PV.g = true; PV.alive = true; PV.j = 0; PV.pad = false;
+  let xx = x;
+  for (let k=0; k<88; k++){
+    const x1 = xx + lv.spd(xx);
+    physStep(PV, x1, k === 0, lv);
+    xx = x1; PREV.px[PREV.n] = xx; PREV.py[PREV.n] = PV.y; PREV.n++;
+    if (!PV.alive){ PREV.state = -1; return; }
+    if (PV.g && k > 0) break;
+  }
+  PREV.state = 1;
+  const obs = lv.obs, xr = xx + T;
+  for (let i=lowerIdx(obs, xx-2*T); i<obs.length; i++){
+    const o = obs[i]; if (o.x > xx + VIEW) break;
+    if (o.t !== SPK) continue;
+    const hx = o.x + 0.3*T; if (hx + 0.4*T <= xx) continue;
+    if (o.y < PV.y + T && o.y + 0.55*T > PV.y){ PREV.after = Math.max(0, hx - xr); break; }
+  }
+}
+function sense(a, x, lv, out, i0){
+  const obs = lv.obs, xr = x + T;
+  for (let k=0;k<5;k++){ SB[k]=VIEW; SS[k]=VIEW; }
+  let pad = VIEW, cur = x, cS = -1, cE = 0, nS = -1; const onBlock = a.y > 0.5;
+  if (i0 === undefined) i0 = lowerIdx(obs, x-2*T);
+  for (let i=i0;i<obs.length;i++){
+    const o = obs[i]; if (o.x > x + VIEW + T) break;
+    if (o.t === BLK){
+      if (o.x + o.w <= x) continue;
+      const d = Math.max(0, o.x - xr);
+      for (let k=0;k<5;k++){ const lo = a.y + BANDS[k]*T; if (o.y < lo+T && o.y+o.h > lo && d < SB[k]) SB[k] = d; }
+      if (onBlock && o.y < a.y && o.y+o.h > a.y - T && o.x <= cur+1 && o.x+o.w > cur) cur = o.x + o.w;
+    } else if (o.t === SPK){
+      const hx = o.x + 0.3*T; if (hx + 0.4*T <= x) continue;
+      const d = Math.max(0, hx - xr), top = o.y + 0.55*T;
+      for (let k=0;k<5;k++){ const lo = a.y + BANDS[k]*T; if (o.y < lo+T && top > lo && d < SS[k]) SS[k] = d; }
+      // Stachelgruppe auf Würfelhöhe: wo endet sie, wo kommt der nächste Stachel?
+      if (o.y < a.y + T && top > a.y){
+        if (cS < 0){ cS = o.x; cE = o.x + T; }
+        else if (nS < 0){ if (o.x <= cE + 1) cE = Math.max(cE, o.x + T); else nS = o.x; }
+      }
+    } else {
+      if (o.x + o.w <= x) continue;
+      const d = Math.max(0, o.x - xr);
+      if (d < pad && o.y < a.y + T && o.y + o.h > a.y - T) pad = d;
+    }
+  }
+  SPADD = pad; SEDGE = onBlock ? cur - x : VIEW;
+  SCEND = cS < 0 ? -1 : cE - xr; SNEXT = nS < 0 ? -1 : nS - xr;
+  // exponentielle Skalierung: im Nahbereich sehr fein, weit weg -> 0
+  out[15] = cS < 0 ? 0 : near(Math.max(0, cE - xr));
+  out[16] = nS < 0 ? 0 : near(Math.max(0, nS - xr));
+  out[17] = (lv.spd(x)/SPEED - 1)*2;
+  jumpPreview(a, x, lv);
+  out[18] = PREV.state;
+  out[19] = PREV.state > 0 ? near(PREV.after) : 0;
+  // Vorausdenken: wie lange überlebe ich höchstens, wenn ich warte bzw. jetzt springe?
+  const H = S.think;
+  if (H > 0){ think(lv, x, a); out[20] = Math.min(THINK[0], H)/H; out[21] = Math.min(THINK[1], H)/H; }
+  else { out[20] = 0; out[21] = 0; }
+  for (let k=0;k<5;k++){ out[k] = near(SB[k]); out[5+k] = near(SS[k]); }
+  out[10] = near(pad);
+  out[11] = onBlock ? Math.min(1, (cur - x)/(4*T)) : 1;
+  out[12] = a.vy/20;
+  out[13] = a.g ? 1 : 0;
+  out[14] = a.y/(4*T);
+}
+
+// =====================================================================
+//  Zustand
+// =====================================================================
+const SPEEDS = [0.1,0.25,0.5,1,2,4,10,25,100,'max'];
+const fmtSpeed = v => v==='max' ? 'Max' : String(v).replace('.', ',') + '×';
+// aktuelle Geschwindigkeit je Modus: Training alles, Champion max. 4×, Selbst spielen max. 1× (Zeitlupe zum Üben)
+function modeSpeed(){ const v = SPEEDS[S.speedIdx]; if (S.mode==='train') return v; if (S.mode==='watch') return v==='max' ? 4 : Math.min(4, v); return v==='max' ? 1 : Math.min(1, v); }
+const S = {mode:'train', levelKey:'l1', level:null, frame:0, x:0, paused:false, speedIdx:3,
+           showSensors:true, showAll:true, sound:true, timer:0, acc:0, trail:[], think:60,
+           play:{attempts:1, best:0, record:0}, wa:null, pa:null};
+const POP = {size:150, agents:[], gen:1, hist:[], bestFrac:0, champ:null, champGen:0, solvedGen:0, maxStage:0,
+             stagn:0, mutRate:0.1, mutStr:0.5, alive:0, levelMarks:[]};
+const INP = new Float32Array(NIN), ACT = new Float32Array(NH);
+let particles = [];
+const PLAY_REC = 'neonWuerfel.endlosRekord';
+try{ S.play.record = +localStorage.getItem(PLAY_REC) || 0; }catch(e){}
+
+function makeAgent(w, i, elite){
+  return {w, y:0, vy:0, g:true, alive:true, fin:false, fit:0, rot:0, j:0, pad:false,
+          hue:(i*137.5)%360, elite:!!elite};
+}
+function resetAgent(a){ a.y=0; a.vy=0; a.g=true; a.alive=true; a.fin=false; a.fit=0; a.rot=0; a.j=0; }
+function resetRun(){ S.frame = 0; S.x = 0; S.trail = []; }
+function spin(a){
+  if (a.g){ const q=Math.PI/2, t=Math.round(a.rot/q)*q; a.rot += (t-a.rot)*0.45; }
+  else a.rot += 0.098;
+}
+const isEndless = () => !!(S.level && S.level.endless);
+const meters = x => Math.floor(x/T);
+// Wertung: normale Level in Anteil (0..1), Endlos-Modus in Metern (Kacheln)
+function scoreOf(a){
+  const lv = S.level;
+  if (lv.endless) return Math.max(0, a.fit)/T;
+  return a.fin ? 1 : Math.min(1, Math.max(0, a.fit)/lv.finish);
+}
+const fmtScore = v => isEndless() ? Math.floor(v) + ' m' : Math.floor(v*100) + '%';
+
+function newLevel(){
+  if (S.levelKey === 'endless'){ S.level = makeEndless((Math.random()*1e9)|0); return; }
+  const cfg = LEVELS[S.levelKey];
+  const seed = S.levelKey==='rnd' ? (Math.random()*1e9)|0 : cfg.seed;
+  S.level = buildLevel(cfg, seed);
+}
+// gemeinsamer Bewegungsschritt: liefert die neue x-Position (Tempo hängt im Endlos-Modus von der Stufe ab)
+function advanceX(){ const lv = S.level; ensureAhead(lv, S.x); return S.x + lv.spd(S.x); }
+function stageCrossed(x0, x1){ return isEndless() && stageOf(x1) > stageOf(x0) ? stageOf(x1) : 0; }
+
+// =====================================================================
+//  Training (Neuroevolution)
+// =====================================================================
+function initPopulation(){
+  POP.agents = []; POP.gen = 1; POP.hist = []; POP.bestFrac = 0; POP.champGen = 0;
+  POP.solvedGen = 0; POP.maxStage = 0; POP.stagn = 0; POP.levelMarks = [];
+  for (let i=0;i<POP.size;i++) POP.agents.push(makeAgent(randWeights(), i, false));
+  resetRun();
+}
+function startGeneration(){ resetRun(); for (const a of POP.agents) resetAgent(a); POP.alive = POP.agents.length; }
+
+function trainStep(){
+  const lv = S.level, x0 = S.x, x1 = advanceX();
+  const iS = lowerIdx(lv.obs, x0-2*T), iP = lowerIdx(lv.obs, x1-2*T);
+  const fx = SPEEDS[S.speedIdx] !== 'max' && SPEEDS[S.speedIdx] <= 2;
+  let alive = 0;
+  for (const a of POP.agents){
+    if (!a.alive) continue;
+    sense(a, x0, lv, INP, iS);
+    physStep(a, x1, forward(a.w, INP, null) > 0.5, lv, iP);
+    if (!a.alive){ a.fit = x1 - a.j*0.5; if (fx) explode(a.y, `hsl(${a.hue},90%,60%)`, 5); }
+    else { alive++; spin(a); }
+  }
+  S.frame++; S.x = x1;
+  const st = stageCrossed(x0, x1);
+  if (st && alive && st > POP.maxStage){ POP.maxStage = st; banner(`⚡ Stufe ${st+1} erreicht – Generation ${POP.gen}`); }
+  const end = lv.endless ? ENDLESS_CAP : lv.finish;
+  if (x1 >= end && alive){
+    for (const a of POP.agents) if (a.alive){ a.alive=false; a.fin=true; a.fit = end + 2000 - a.j*0.5; }
+    if (!lv.endless && !POP.solvedGen){ POP.solvedGen = POP.gen; banner(`🎉 Level geschafft in Generation ${POP.gen}!`); }
+    alive = 0;
+  }
+  POP.alive = alive;
+  if (!alive) evolve();
+}
+
+function evolve(){
+  const A = POP.agents, n = A.length;
+  A.sort((a,b)=>b.fit-a.fit);
+  const bestF = scoreOf(A[0]);
+  let avg = 0; for (const a of A) avg += scoreOf(a); avg /= n;
+  POP.hist.push({best:bestF, avg, solved: A[0].fin && !isEndless(), m: isEndless()});
+  if (bestF > POP.bestFrac + 1e-4 || (bestF === 1 && S.levelKey === 'rnd')){
+    if (bestF > POP.bestFrac + 1e-4) POP.stagn = 0; else POP.stagn++;
+    POP.bestFrac = bestF; POP.champ = A[0].w.slice(); POP.champGen = POP.gen;
+  } else POP.stagn++;
+
+  const boost = 1 + Math.min(3, Math.floor(POP.stagn/6))*0.6;
+  const rate = Math.min(0.6, POP.mutRate*boost), str = POP.mutStr*boost;
+  const ne = Math.max(2, Math.round(n*0.05));
+  const tour = () => { let b = n; for (let k=0;k<3;k++){ const i=(Math.random()*n)|0; if (i<b) b=i; } return A[b]; };
+  const next = [];
+  for (let i=0;i<ne;i++) next.push(makeAgent(A[i].w, i, true));
+  // Steckt die Population lange fest: ein Teil wird stark mutiert neu ausprobiert (Diversität)
+  if (POP.stagn >= 12 && POP.stagn % 4 === 0){
+    const k = Math.round(n*0.35);
+    for (let i=0; i<k && next.length<n; i++){
+      const p = A[i % ne].w, c = new Float32Array(NW);
+      for (let q=0;q<NW;q++) c[q] = p[q] + (Math.random()<0.35 ? gauss()*1.2 : 0);
+      next.push(makeAgent(c, next.length, false));
+    }
+  }
+  while (next.length < n){
+    const p1 = tour(), p2 = Math.random() < 0.3 ? tour() : null;
+    const c = new Float32Array(NW);
+    for (let k=0;k<NW;k++){
+      let v = (p2 && Math.random()<0.5) ? p2.w[k] : p1.w[k];
+      if (Math.random() < rate) v += gauss()*str;
+      if (Math.random() < 0.004) v = Math.random()*4-2;
+      c[k] = v;
+    }
+    next.push(makeAgent(c, next.length, false));
+  }
+  // Population-Größe angepasst?
+  while (next.length > POP.size) next.pop();
+  while (next.length < POP.size) next.push(makeAgent(randWeights(), next.length, false));
+  POP.agents = next; POP.gen++;
+  if (S.levelKey === 'rnd') newLevel();
+  startGeneration();
+}
+
+// =====================================================================
+//  Champion ansehen / Selbst spielen
+// =====================================================================
+function startWatch(){
+  if (!POP.champ){ banner('Noch kein Champion – erst trainieren!'); setMode('train'); return false; }
+  S.wa = makeAgent(POP.champ, 0, true); resetRun(); return true;
+}
+function watchStep(){
+  const a = S.wa, lv = S.level;
+  if (a.alive){
+    const x0 = S.x, x1 = advanceX();
+    sense(a, x0, lv, INP);
+    physStep(a, x1, forward(a.w, INP, null) > 0.5, lv);
+    spin(a); S.frame++; S.x = x1; pushTrail(a);
+    const st = stageCrossed(x0, x1); if (st) banner(`⚡ Stufe ${st+1} – schneller!`);
+    if (!a.alive){ explode(a.y, '#ffd23f', 34); S.timer = 70; if (lv.endless) banner(`Champion: ${meters(x1)} m`); }
+    else if (x1 >= lv.finish){ a.alive=false; a.fin=true; S.timer=120; confetti(); banner('🏆 Champion hat es geschafft!'); }
+  } else if (--S.timer <= 0){
+    if (a.fin && S.levelKey === 'rnd') newLevel();
+    resetAgent(a); resetRun();
+  }
+}
+function startPlay(){ S.pa = makeAgent(null, 0, false); S.pa.hue = 185; resetRun(); S.play.attempts = 1; S.play.best = 0; }
+function playStep(){
+  const a = S.pa, lv = S.level;
+  if (a.alive){
+    const x0 = S.x, x1 = advanceX(), j = a.j;
+    physStep(a, x1, keyHold || mouseHold, lv);
+    if (a.j > j) sfx('jump'); if (a.pad){ a.pad=false; sfx('pad'); }
+    spin(a); S.frame++; S.x = x1; pushTrail(a);
+    const st = stageCrossed(x0, x1); if (st && a.alive){ banner(`⚡ Stufe ${st+1} – schneller!`); sfx('stage'); }
+    S.play.best = Math.max(S.play.best, lv.endless ? x1/T : Math.min(1, x1/lv.finish));
+    if (!a.alive){
+      explode(a.y, '#00f0ff', 40); sfx('die'); S.timer = 55;
+      if (lv.endless && modeSpeed() >= 1 && S.play.best > S.play.record){
+        S.play.record = Math.floor(S.play.best); banner(`🏅 Neuer Rekord: ${S.play.record} m`);
+        try{ localStorage.setItem(PLAY_REC, S.play.record); }catch(e){}
+      }
+    }
+    else if (x1 >= lv.finish){ a.alive=false; a.fin=true; S.timer=150; confetti(); sfx('win'); banner('🎉 Level geschafft!'); }
+  } else if (--S.timer <= 0){
+    if (a.fin && S.levelKey === 'rnd') newLevel();
+    if (!a.fin) S.play.attempts++;
+    resetAgent(a); resetRun();
+  }
+}
+function pushTrail(a){ S.trail.unshift(a.y); if (S.trail.length > 14) S.trail.pop(); }
+
+// =====================================================================
+//  Effekte & Sound
+// =====================================================================
+function explode(y, col, n){
+  if (particles.length > 400) return;
+  const cx = PX + T/2, cy = GROUND - y - T/2;
+  for (let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, v=1+Math.random()*6;
+    particles.push({x:cx,y:cy,vx:Math.cos(a)*v-2,vy:Math.sin(a)*v-2,life:30+Math.random()*25,col,s:3+Math.random()*5}); }
+}
+function confetti(){
+  const cols = ['#00f0ff','#ff2bd6','#ffd23f','#3dffa8'];
+  for (let i=0;i<90;i++) particles.push({x:Math.random()*W,y:-10-Math.random()*80,vx:(Math.random()-0.5)*3,vy:Math.random()*3,life:120,col:cols[i%4],s:4+Math.random()*4,g:0.06});
+}
+function updParticles(){
+  for (const p of particles){ p.x+=p.vx; p.y+=p.vy; p.vy+=p.g||0.25; p.vx*=0.98; p.life--; }
+  particles = particles.filter(p=>p.life>0);
+}
+let AC = null;
+function sfx(kind){
+  if (!S.sound) return;
+  try{
+    if (!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.connect(g); g.connect(AC.destination);
+    if (kind==='jump'){ o.type='square'; o.frequency.setValueAtTime(440,t); o.frequency.exponentialRampToValueAtTime(880,t+0.08); g.gain.setValueAtTime(0.05,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.1); o.start(t); o.stop(t+0.11); }
+    else if (kind==='stage'){ o.type='square'; [392,523,659].forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*0.07)); g.gain.setValueAtTime(0.05,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.3); o.start(t); o.stop(t+0.31); }
+    else if (kind==='pad'){ o.type='sine'; o.frequency.setValueAtTime(300,t); o.frequency.exponentialRampToValueAtTime(1200,t+0.18); g.gain.setValueAtTime(0.08,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.2); o.start(t); o.stop(t+0.21); }
+    else if (kind==='die'){ o.type='sawtooth'; o.frequency.setValueAtTime(220,t); o.frequency.exponentialRampToValueAtTime(40,t+0.35); g.gain.setValueAtTime(0.09,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.4); o.start(t); o.stop(t+0.41); }
+    else { o.type='triangle'; [523,659,784,1046].forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*0.1)); g.gain.setValueAtTime(0.08,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.6); o.start(t); o.stop(t+0.62); }
+  }catch(e){}
+}
+let bannerTO = 0;
+function banner(txt){ const b=$('banner'); b.textContent=txt; b.classList.add('show'); clearTimeout(bannerTO); bannerTO=setTimeout(()=>b.classList.remove('show'),2600); }
+
+// =====================================================================
+//  Grafik
+// =====================================================================
+const bg = document.createElement('canvas'); bg.width = W; bg.height = GROUND;
+(function(){
+  const b = bg.getContext('2d');
+  const g = b.createLinearGradient(0,0,0,GROUND);
+  g.addColorStop(0,'#060117'); g.addColorStop(0.55,'#220845'); g.addColorStop(1,'#4b0d58');
+  b.fillStyle = g; b.fillRect(0,0,W,GROUND);
+  const r = mulberry32(5);
+  for (let i=0;i<110;i++){ b.fillStyle=`rgba(255,255,255,${0.15+r()*0.6})`; const s=r()<0.12?2:1; b.fillRect(r()*W, r()*GROUND*0.62, s, s); }
+  // gestreifte Neon-Sonne
+  const R = 92, sun = document.createElement('canvas'); sun.width = sun.height = 2*R;
+  const sc = sun.getContext('2d'), sg = sc.createLinearGradient(0,0,0,2*R);
+  sg.addColorStop(0,'#fff07a'); sg.addColorStop(0.45,'#ff7ab8'); sg.addColorStop(1,'#9a1fe8');
+  sc.fillStyle = sg; sc.beginPath(); sc.arc(R,R,R,0,Math.PI*2); sc.fill();
+  sc.globalCompositeOperation = 'destination-out';
+  for (let i=0;i<8;i++) sc.fillRect(0, R+6+i*11, 2*R, 1.5+i*0.9);
+  b.save(); b.shadowColor='#ff4fd0'; b.shadowBlur=40; b.drawImage(sun, 700-R, 232-R); b.restore();
+})();
+const CITY = (()=>{ const r=mulberry32(77), arr=[]; let x=0; while(x<2400){ const w=50+r()*90, h=40+r()*130; arr.push({x,w,h,win:r()}); x+=w+r()*12; } return {arr,len:x}; })();
+const HILLS = (()=>{ const r=mulberry32(9), pts=[]; for(let i=0;i<=40;i++) pts.push(40+r()*60); return pts; })();
+
+function drawBackground(cx){
+  ctx.drawImage(bg,0,0);
+  // ferne Hügel
+  ctx.fillStyle = '#2a0a4d';
+  ctx.beginPath(); ctx.moveTo(0,GROUND);
+  const ho = (cx*0.08) % 1200;
+  for (let i=0;i<=40;i++){ const x = i*60 - ho; ctx.lineTo(x, GROUND-HILLS[i%40]-30); }
+  ctx.lineTo(W*2,GROUND); ctx.fill();
+  // Stadt-Silhouette
+  const off = (cx*0.22) % CITY.len;
+  for (let rep=0; rep<2; rep++){
+    for (const b of CITY.arr){
+      const x = b.x - off + rep*CITY.len; if (x > W || x + b.w < 0) continue;
+      ctx.fillStyle = '#140430'; ctx.fillRect(x, GROUND-b.h, b.w, b.h);
+      ctx.fillStyle = '#ff2bd633'; ctx.fillRect(x, GROUND-b.h, b.w, 2);
+      if (b.win > 0.4){ ctx.fillStyle = '#00f0ff22'; for (let wy=GROUND-b.h+10; wy<GROUND-8; wy+=14) for (let wx=x+6; wx<x+b.w-8; wx+=12) ctx.fillRect(wx,wy,5,6); }
+    }
+  }
+  // Boden
+  const gg = ctx.createLinearGradient(0,GROUND,0,H); gg.addColorStop(0,'#1b0638'); gg.addColorStop(1,'#05010e');
+  ctx.fillStyle = gg; ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.strokeStyle = '#ff2bd640'; ctx.lineWidth = 1; ctx.beginPath();
+  const go = cx % (2*T);
+  for (let x=-go-4*T; x<W+4*T; x+=2*T){ ctx.moveTo(x,GROUND); ctx.lineTo(x+(x-W/2)*0.9, H); }
+  for (const yy of [10,24,44,70]){ ctx.moveTo(0,GROUND+yy); ctx.lineTo(W,GROUND+yy); }
+  ctx.stroke();
+  // Neonlinie wechselt im Endlos-Modus mit jeder Stufe die Farbe
+  const nc = isEndless() ? STAGE_COLS[stageOf(cx) % STAGE_COLS.length] : '#00f0ff';
+  ctx.save(); ctx.shadowColor=nc; ctx.shadowBlur=14; ctx.strokeStyle=nc; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(0,GROUND+1.5); ctx.lineTo(W,GROUND+1.5); ctx.stroke(); ctx.restore();
+}
+const STAGE_COLS = ['#00f0ff','#3dffa8','#ffd23f','#ff8a00','#ff2bd6','#a46bff'];
+
+function drawObstacles(cx){
+  const lv = S.level, off = PX - cx, obs = lv.obs;
+  for (let i=lowerIdx(obs, cx-PX-2*T); i<obs.length; i++){
+    const o = obs[i], sx = o.x + off; if (sx > W) break;
+    const sy = GROUND - o.y;
+    if (o.t === BLK){
+      ctx.fillStyle = '#1c0a3a'; ctx.fillRect(sx, sy-T, T, T);
+      ctx.strokeStyle = '#ff2bd6'; ctx.lineWidth = 2; ctx.strokeRect(sx+1, sy-T+1, T-2, T-2);
+      ctx.strokeStyle = '#ff2bd655'; ctx.lineWidth = 1; ctx.strokeRect(sx+8, sy-T+8, T-16, T-16);
+    } else if (o.t === SPK){
+      const gr = ctx.createLinearGradient(0,sy-T,0,sy); gr.addColorStop(0,'#ffd23f'); gr.addColorStop(1,'#ff4d00');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(sx+2,sy); ctx.lineTo(sx+T/2,sy-T+2); ctx.lineTo(sx+T-2,sy); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#fff3a0'; ctx.lineWidth = 1.5; ctx.stroke();
+    } else {
+      ctx.save(); ctx.shadowColor='#3dffa8'; ctx.shadowBlur=16; ctx.fillStyle='#3dffa8';
+      ctx.beginPath(); ctx.ellipse(sx+T/2, sy, T/2-3, o.h, 0, Math.PI, 0); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = '#3dffa855'; ctx.lineWidth = 2;
+      for (let k=1;k<=2;k++){ ctx.beginPath(); ctx.moveTo(sx+10, sy-10-k*10); ctx.lineTo(sx+T/2, sy-18-k*10); ctx.lineTo(sx+T-10, sy-10-k*10); ctx.stroke(); }
+    }
+  }
+  // Stufen-Tore im Endlos-Modus
+  if (lv.endless){
+    for (let k=Math.max(1, stageOf(cx-PX)); k*STAGE + off < W + 40; k++){
+      const gx = k*STAGE + off; if (gx < -40) continue;
+      const col = STAGE_COLS[k % STAGE_COLS.length];
+      const gr = ctx.createLinearGradient(gx-14,0,gx+14,0); gr.addColorStop(0,'transparent'); gr.addColorStop(0.5,col+'aa'); gr.addColorStop(1,'transparent');
+      ctx.fillStyle = gr; ctx.fillRect(gx-14, 60, 28, GROUND-60);
+      ctx.fillStyle = col; ctx.font = 'bold 15px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText(`STUFE ${k+1}`, gx, 54); ctx.font = '12px Segoe UI';
+      ctx.fillText(`Tempo ${speedMult(k).toFixed(2)}×`, gx, 72); ctx.textAlign = 'left';
+    }
+  }
+  // Ziel
+  const fx = lv.finish + off;
+  if (fx < W + 20){
+    for (let k=0;k<9;k++){ ctx.fillStyle = (k%2) ? '#ffffff' : '#00f0ff'; ctx.fillRect(fx, GROUND-(k+1)*30, 10, 30); ctx.fillStyle = (k%2) ? '#00f0ff' : '#ffffff'; ctx.fillRect(fx+10, GROUND-(k+1)*30, 10, 30); }
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Segoe UI'; ctx.fillText('ZIEL', fx-8, GROUND-280);
+  }
+}
+
+function drawCube(a, alpha, main, col){
+  const cx = PX + T/2, cy = GROUND - a.y - T/2;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(a.rot); ctx.globalAlpha = alpha;
+  if (main){ ctx.shadowColor = col; ctx.shadowBlur = 18; }
+  ctx.fillStyle = col; ctx.fillRect(-T/2, -T/2, T, T);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#0b0418'; ctx.fillRect(-T/2+6, -T/2+6, T-12, T-12);
+  ctx.fillStyle = col; ctx.fillRect(-7, -7, 14, 14);
+  if (main){ ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(-T/2+1, -T/2+1, T-2, T-2); }
+  ctx.restore();
+}
+function drawTrail(col){
+  for (let k=1;k<S.trail.length;k++){
+    const y = S.trail[k], s = T*0.55*(1-k/S.trail.length);
+    ctx.globalAlpha = 0.35*(1-k/S.trail.length); ctx.fillStyle = col;
+    ctx.fillRect(PX + T/2 - k*SPEED*1.4 - s/2, GROUND - y - T/2 - s/2, s, s);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawSensors(a, x){
+  sense(a, x, S.level, INP);
+  const y0 = GROUND - a.y, xs = PX + T;
+  ctx.save(); ctx.lineWidth = 2; ctx.font = '10px Segoe UI';
+  for (let k=0;k<5;k++){
+    const yy = y0 - (BANDS[k]+0.5)*T;
+    const db = SB[k], ds = SS[k];
+    ctx.setLineDash([4,5]); ctx.strokeStyle = '#ffffff22';
+    ctx.beginPath(); ctx.moveTo(xs, yy); ctx.lineTo(xs+VIEW, yy); ctx.stroke(); ctx.setLineDash([]);
+    if (ds < VIEW){ ctx.strokeStyle = '#ff8a00cc'; ctx.beginPath(); ctx.moveTo(xs, yy-2); ctx.lineTo(xs+ds, yy-2); ctx.stroke(); ctx.fillStyle='#ff8a00'; ctx.beginPath(); ctx.arc(xs+ds,yy-2,3.5,0,7); ctx.fill(); }
+    if (db < VIEW){ ctx.strokeStyle = '#ff2bd6cc'; ctx.beginPath(); ctx.moveTo(xs, yy+2); ctx.lineTo(xs+db, yy+2); ctx.stroke(); ctx.fillStyle='#ff2bd6'; ctx.beginPath(); ctx.arc(xs+db,yy+2,3.5,0,7); ctx.fill(); }
+  }
+  if (SPADD < VIEW){ ctx.strokeStyle='#3dffa8aa'; ctx.beginPath(); ctx.moveTo(xs, y0-4); ctx.lineTo(xs+SPADD, y0-4); ctx.stroke(); }
+  ctx.fillStyle = '#ff8a00';
+  if (SCEND >= 0 && SCEND < VIEW) ctx.fillRect(xs + SCEND - 2, y0 - T - 6, 4, T + 6);
+  if (SNEXT >= 0 && SNEXT < VIEW){ ctx.globalAlpha = 0.5; ctx.fillRect(xs + SNEXT - 2, y0 - T - 6, 4, T + 6); ctx.globalAlpha = 1; }
+  if (a.y > 0.5 && SEDGE < VIEW){ ctx.fillStyle='#00f0ff'; ctx.fillRect(PX + SEDGE + T - 2, y0-2, 4, 10); }
+  // Vorausdenken: zwei Balken über dem Würfel (wie lange überlebe ich bei Warten / Springen?)
+  if (S.think > 0 && a.g){
+    const bx = PX - 6, by = y0 - T - 30;
+    for (const [k, lbl] of [[0,'warten'],[1,'springen']]){
+      const v = Math.min(THINK[k], S.think)/S.think, yy = by + k*11;
+      ctx.fillStyle = '#00000088'; ctx.fillRect(bx, yy, 52, 8);
+      ctx.fillStyle = v >= 1 ? '#3dffa8' : v > 0.5 ? '#ffd23f' : '#ff3b5c'; ctx.fillRect(bx, yy, 52*v, 8);
+      ctx.fillStyle = '#e9e2ff'; ctx.font = '10px Segoe UI'; ctx.fillText(lbl, bx + 56, yy + 8);
+    }
+  }
+  // Sprung-Vorschau als gestrichelte Flugbahn (grün = sicher, rot = tödlich)
+  if (PREV.state !== 0 && PREV.n > 1){
+    const col = PREV.state > 0 ? '#3dffa8' : '#ff3b5c';
+    ctx.strokeStyle = col + 'bb'; ctx.lineWidth = 2; ctx.setLineDash([3,4]); ctx.beginPath();
+    ctx.moveTo(PX + T/2, y0 - T/2);
+    for (let k=0;k<PREV.n;k++) ctx.lineTo(PREV.px[k] - x + PX + T/2, GROUND - PREV.py[k] - T/2);
+    ctx.stroke(); ctx.setLineDash([]);
+    const lx = PREV.px[PREV.n-1] - x + PX, ly = GROUND - PREV.py[PREV.n-1];
+    ctx.strokeStyle = col; ctx.strokeRect(lx + 4, ly - T + 4, T - 8, T - 8);
+  }
+  ctx.restore();
+}
+
+function render(){
+  const cx = S.x;
+  drawBackground(cx);
+  drawObstacles(cx);
+  const lv = S.level;
+  let leader = null;
+  if (S.mode === 'train'){
+    for (const a of POP.agents) if (a.alive){ leader = a; break; }
+    if (S.showAll){
+      let drawn = 0;
+      for (let i=POP.agents.length-1; i>=0; i--){ const a = POP.agents[i];
+        if (!a.alive || a === leader) continue; if (++drawn > 300) break;
+        drawCube(a, 0.28, false, a.elite ? '#ffd23f' : `hsl(${a.hue},95%,62%)`); }
+    }
+    if (leader){ if (S.showSensors) drawSensors(leader, cx); drawCube(leader, 1, true, leader.elite ? '#ffd23f' : `hsl(${leader.hue},95%,62%)`); }
+  } else if (S.mode === 'watch'){
+    leader = S.wa;
+    if (leader.alive){ drawTrail('#ffd23f'); if (S.showSensors) drawSensors(leader, cx); drawCube(leader, 1, true, '#ffd23f'); }
+  } else {
+    const a = S.pa;
+    if (a.alive){ drawTrail('#00f0ff'); drawCube(a, 1, true, '#00f0ff'); }
+  }
+  for (const p of particles){ ctx.globalAlpha = Math.min(1, p.life/30); ctx.fillStyle = p.col; ctx.fillRect(p.x-p.s/2, p.y-p.s/2, p.s, p.s); }
+  ctx.globalAlpha = 1;
+
+  // HUD – im Endlos-Modus zeigt der Balken den Fortschritt innerhalb der aktuellen Stufe
+  const st = stageOf(cx);
+  const prog = lv.endless ? (cx - st*STAGE)/STAGE : Math.min(1, cx/lv.finish);
+  ctx.fillStyle = '#ffffff14'; ctx.fillRect(W/2-200, 14, 400, 8);
+  const pg = ctx.createLinearGradient(W/2-200,0,W/2+200,0); pg.addColorStop(0,'#00f0ff'); pg.addColorStop(1,'#ff2bd6');
+  ctx.fillStyle = pg; ctx.fillRect(W/2-200, 14, 400*prog, 8);
+  if (S.mode === 'play' && S.play.best > 0 && !lv.endless){ ctx.fillStyle='#ffd23f'; ctx.fillRect(W/2-200+400*S.play.best-1, 11, 3, 14); }
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 13px Segoe UI'; ctx.textAlign = 'center';
+  ctx.fillText(lv.endless ? `Stufe ${st+1}  ·  ${meters(cx)} m  ·  Tempo ${speedMult(st).toFixed(2)}×` : Math.floor(prog*100)+'%', W/2, 40);
+  ctx.textAlign = 'left'; ctx.font = '600 14px Segoe UI'; ctx.fillStyle = '#e9e2ff';
+  let hud;
+  if (S.mode === 'train') hud = `Generation ${POP.gen}  ·  ${POP.alive}/${POP.agents.length} am Leben  ·  ${fmtSpeed(SPEEDS[S.speedIdx])}`;
+  else if (S.mode === 'watch') hud = `Champion aus Generation ${POP.champGen}`;
+  else if (lv.endless) hud = `Versuch ${S.play.attempts}  ·  Bester: ${Math.floor(S.play.best)} m  ·  Rekord: ${S.play.record} m`;
+  else hud = `Versuch ${S.play.attempts}  ·  Bester: ${Math.floor(S.play.best*100)}%`;
+  if (S.mode === "play" && modeSpeed() < 1) hud += `  ·  🐢 Zeitlupe ${fmtSpeed(modeSpeed())}` + (lv.endless ? " (kein Rekord)" : "");
+  ctx.fillText(hud, 16, 24);
+  ctx.font = '12px Segoe UI'; ctx.fillStyle = '#9d8fc6'; ctx.fillText(lv.name + (S.levelKey==='rnd' ? ` #${lv.seed%10000}` : ''), 16, 42);
+  if (S.mode === 'train' && POP.stagn >= 6){ ctx.fillStyle = '#ffd23f'; ctx.fillText('⚡ Mutationsschub aktiv', 16, 60); }
+  if (S.mode === 'play' && S.frame < 90 && S.pa.alive){ ctx.globalAlpha = 1 - S.frame/90; ctx.font='bold 18px Segoe UI'; ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.fillText('Leertaste / Klick = springen', W/2, 120); ctx.textAlign='left'; ctx.globalAlpha=1; }
+  if (S.paused){ ctx.fillStyle='#000a'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#fff'; ctx.font='bold 34px Segoe UI'; ctx.textAlign='center'; ctx.fillText('PAUSE', W/2, H/2); ctx.textAlign='left'; }
+  return leader;
+}
+
+// ---------- Netz-Anzeige ----------
+const netCv = $('net'), nctx = netCv.getContext('2d');
+function drawNet(w, inp){
+  const NWd = netCv.width, NHd = netCv.height;
+  nctx.clearRect(0,0,NWd,NHd);
+  if (!w){ nctx.fillStyle='#9d8fc6'; nctx.font='13px Segoe UI'; nctx.fillText('Noch kein Netz vorhanden – trainiere zuerst die KI.', 12, 30); return; }
+  const out = forward(w, inp, ACT);
+  const xi = 92, xh = 245, xo = 335, yi = k => 16 + k*(NHd-32)/(NIN-1), yh = k => 34 + k*(NHd-68)/(NH-1), yo = NHd/2;
+  const hb = NIN*NH, ho = hb+NH;
+  nctx.lineCap = 'round';
+  for (let h=0;h<NH;h++) for (let i=0;i<NIN;i++){
+    const v = w[h*NIN+i], s = Math.abs(inp[i]); if (s < 0.02) continue;
+    nctx.strokeStyle = v>0 ? `rgba(0,240,255,${Math.min(0.85,0.08+s*Math.abs(v)*0.35)})` : `rgba(255,43,214,${Math.min(0.85,0.08+s*Math.abs(v)*0.35)})`;
+    nctx.lineWidth = Math.min(3, 0.4+Math.abs(v)*0.8);
+    nctx.beginPath(); nctx.moveTo(xi, yi(i)); nctx.lineTo(xh, yh(h)); nctx.stroke();
+  }
+  for (let h=0;h<NH;h++){
+    const v = w[ho+h], s = Math.abs(ACT[h]);
+    nctx.strokeStyle = v>0 ? `rgba(0,240,255,${0.15+s*0.7})` : `rgba(255,43,214,${0.15+s*0.7})`;
+    nctx.lineWidth = Math.min(4, 0.5+Math.abs(v)*0.9);
+    nctx.beginPath(); nctx.moveTo(xh, yh(h)); nctx.lineTo(xo, yo); nctx.stroke();
+  }
+  nctx.font = '10.5px Segoe UI'; nctx.textAlign = 'right';
+  for (let i=0;i<NIN;i++){
+    const v = Math.max(-1, Math.min(1, inp[i]));
+    nctx.fillStyle = '#9d8fc6'; nctx.fillText(IN_LABELS[i], xi-12, yi(i)+3.5);
+    nctx.fillStyle = `rgba(${v<0?255:0},${v<0?43:240},${v<0?214:255},${0.15+Math.abs(v)*0.85})`;
+    nctx.beginPath(); nctx.arc(xi, yi(i), 5, 0, 7); nctx.fill();
+  }
+  for (let h=0;h<NH;h++){
+    const a = ACT[h];
+    nctx.fillStyle = a>0 ? `rgba(0,240,255,${0.2+a*0.8})` : `rgba(255,43,214,${0.2-a*0.8})`;
+    nctx.beginPath(); nctx.arc(xh, yh(h), 7, 0, 7); nctx.fill();
+    nctx.strokeStyle = '#ffffff40'; nctx.lineWidth = 1; nctx.stroke();
+  }
+  const on = out > 0.5;
+  nctx.save(); if (on){ nctx.shadowColor='#ffd23f'; nctx.shadowBlur=18; }
+  nctx.fillStyle = on ? '#ffd23f' : '#3a2a5a'; nctx.beginPath(); nctx.arc(xo, yo, 15, 0, 7); nctx.fill(); nctx.restore();
+  nctx.textAlign = 'center'; nctx.fillStyle = on ? '#ffd23f' : '#9d8fc6'; nctx.font = 'bold 12px Segoe UI';
+  nctx.fillText(on ? 'SPRING!' : 'warten', xo, yo+32); nctx.font = '11px Segoe UI'; nctx.fillText(out.toFixed(2), xo, yo+47);
+  nctx.textAlign = 'left';
+}
+
+// ---------- Diagramm ----------
+const chCv = $('chart'), chx = chCv.getContext('2d');
+function fitCanvas(c){ const r = c.getBoundingClientRect(), d = window.devicePixelRatio||1; const w = Math.round(r.width*d), h = Math.round(r.height*d); if (c.width!==w||c.height!==h){ c.width=w; c.height=h; } return d; }
+function drawChart(){
+  const d = fitCanvas(chCv), w = chCv.width, h = chCv.height;
+  chx.setTransform(1,0,0,1,0,0); chx.clearRect(0,0,w,h); chx.scale(d,d);
+  const cw = w/d, chh = h/d, padL = 34, padB = 16, pw = cw-padL-6, ph = chh-padB-8;
+  chx.font = '10px Segoe UI'; chx.fillStyle = '#9d8fc6'; chx.strokeStyle = '#ffffff12'; chx.lineWidth = 1;
+  // Endlos-Einträge sind in Metern -> auf den größten Wert normieren
+  const raw = POP.hist.slice(-250), off = POP.hist.length - raw.length;
+  let maxM = 10; for (const e of raw) if (e.m) maxM = Math.max(maxM, e.best);
+  maxM = Math.ceil(maxM/40)*40;
+  const hist = raw.map(e => e.m ? {best:e.best/maxM, avg:e.avg/maxM, solved:false} : e);
+  const inM = isEndless();
+  for (let p=0;p<=4;p++){ const y = 8 + ph - p/4*ph; chx.beginPath(); chx.moveTo(padL,y); chx.lineTo(padL+pw,y); chx.stroke(); chx.fillText(inM ? Math.round(maxM*p/4)+'m' : p*25+'%', 2, y+3); }
+  if (!hist.length){ chx.fillText('Diagramm erscheint nach der ersten Generation', padL+10, 8+ph/2); return; }
+  const n = Math.max(hist.length, 10), X = i => padL + (i/(n-1))*pw, Y = v => 8 + ph - v*ph;
+  chx.fillText('Gen ' + (off+1), padL, chh-3); chx.textAlign='right'; chx.fillText('Gen ' + (off+hist.length), padL+pw, chh-3); chx.textAlign='left';
+  for (const [key,col] of [['avg','#ff2bd6'],['best','#00f0ff']]){
+    chx.strokeStyle = col; chx.lineWidth = key==='best'?2:1.5; chx.beginPath();
+    hist.forEach((e,i)=>{ const x=X(i), y=Y(e[key]); i?chx.lineTo(x,y):chx.moveTo(x,y); }); chx.stroke();
+  }
+  chx.fillStyle = '#ffd23f';
+  hist.forEach((e,i)=>{ if (e.solved){ chx.beginPath(); chx.arc(X(i), Y(1), 2.5, 0, 7); chx.fill(); } });
+  for (const m of POP.levelMarks){ const i = m - off - 1; if (i>=0 && i<hist.length){ chx.strokeStyle='#ffffff55'; chx.setLineDash([3,3]); chx.beginPath(); chx.moveTo(X(i),8); chx.lineTo(X(i),8+ph); chx.stroke(); chx.setLineDash([]); } }
+}
+
+// =====================================================================
+//  Steuerung / UI
+// =====================================================================
+let keyHold = false, mouseHold = false;
+addEventListener('keydown', e=>{
+  if (['Space','ArrowUp','KeyW'].includes(e.code)){ keyHold = true; if (e.target === document.body || e.target === cv) e.preventDefault(); }
+  if (e.code === 'KeyP') togglePause();
+});
+addEventListener('keyup', e=>{ if (['Space','ArrowUp','KeyW'].includes(e.code)) keyHold = false; });
+cv.addEventListener('pointerdown', e=>{ mouseHold = true; e.preventDefault(); });
+addEventListener('pointerup', ()=>mouseHold = false);
+addEventListener('pointercancel', ()=>mouseHold = false);
+addEventListener('blur', ()=>{ keyHold = false; mouseHold = false; });
+
+function setMode(m){
+  if (m === 'watch' && !POP.champ){ banner('Noch kein Champion – erst trainieren!'); return; }
+  S.mode = m; particles = []; S.acc = 0;
+  document.querySelectorAll('.btn.mode').forEach(b=>b.classList.toggle('active', b.dataset.mode===m));
+  if (m === 'train') startGeneration();
+  else if (m === 'watch') startWatch();
+  else startPlay();
+  $('netTitle').textContent = m==='train' ? 'Gehirn des Anführers' : m==='watch' ? 'Gehirn des Champions' : 'Was würde der Champion tun?';
+  document.activeElement && document.activeElement.blur();
+}
+document.querySelectorAll('.btn.mode').forEach(b=>b.addEventListener('click', ()=>setMode(b.dataset.mode)));
+function togglePause(){ S.paused = !S.paused; $('pauseBtn').textContent = S.paused ? '▶ Weiter' : '⏸ Pause'; }
+$('pauseBtn').onclick = ()=>{ togglePause(); $('pauseBtn').blur(); };
+$('levelSel').onchange = e=>{
+  S.levelKey = e.target.value; newLevel(); e.target.blur();
+  POP.bestFrac = 0; POP.solvedGen = 0; POP.maxStage = 0; POP.stagn = 0; POP.levelMarks.push(POP.gen);
+  setMode(S.mode);
+};
+$('speed').oninput = e=>{ S.speedIdx = +e.target.value; $('speedOut').textContent = fmtSpeed(SPEEDS[S.speedIdx]); };
+$('popSel').onchange = e=>{ POP.size = +e.target.value; note(`Population ab nächster Generation: ${POP.size}`); };
+$('mutRate').oninput = e=>{ POP.mutRate = +e.target.value; $('mutRateOut').textContent = Math.round(POP.mutRate*100)+'%'; };
+$('mutStr').oninput = e=>{ POP.mutStr = +e.target.value; $('mutStrOut').textContent = POP.mutStr.toFixed(2); };
+$('thinkSel').onchange = e=>{ S.think = +e.target.value; e.target.blur(); note(S.think ? `KI denkt ${S.think/60} s voraus.` : 'Vorausdenken aus – die KI reagiert nur auf das, was sie sieht.'); };
+$('showSensors').onchange = e=>S.showSensors = e.target.checked;
+$('showAll').onchange = e=>S.showAll = e.target.checked;
+$('sound').onchange = e=>S.sound = e.target.checked;
+$('resetBtn').onclick = ()=>{ if (S.levelKey==='rnd' || S.levelKey==='endless') newLevel(); initPopulation(); POP.champ = null; setMode('train'); note('Training neu gestartet – zufällige Gehirne.'); };
+const STORE = 'neonWuerfel.champion.v4';
+$('saveBtn').onclick = ()=>{
+  if (!POP.champ){ note('Noch kein Champion zum Speichern.'); return; }
+  try{ localStorage.setItem(STORE, JSON.stringify({w:Array.from(POP.champ), gen:POP.champGen, frac:POP.bestFrac, nin:NIN, nh:NH})); note(`Champion aus Gen. ${POP.champGen} gespeichert.`); }
+  catch(e){ note('Speichern nicht möglich: ' + e.message); }
+};
+$('loadBtn').onclick = ()=>{
+  try{
+    const d = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (!d || d.nin!==NIN || d.nh!==NH || d.w.length!==NW){ note('Kein gespeicherter Champion gefunden.'); return; }
+    const w = Float32Array.from(d.w); POP.champ = w; POP.champGen = d.gen;
+    // Champion in die Population einsetzen, damit das Training darauf aufbaut
+    POP.agents.forEach((a,i)=>{ if (i < Math.max(2, POP.agents.length*0.05)) { a.w = w.slice(); a.elite = true; } });
+    setMode('watch'); note(`Champion aus Gen. ${d.gen} geladen.`);
+  }catch(e){ note('Laden fehlgeschlagen: ' + e.message); }
+};
+let noteTO = 0;
+function note(t){ $('msg').textContent = t; clearTimeout(noteTO); noteTO = setTimeout(()=>$('msg').textContent='', 4000); }
+
+function updUI(leader){
+  $('sGen').textContent = POP.gen;
+  $('sAlive').textContent = S.mode==='train' ? `${POP.alive}/${POP.agents.length}` : '–';
+  const lv = S.level;
+  $('sNow').textContent = lv.endless ? meters(S.x) + ' m' : Math.floor(Math.min(1, S.x/lv.finish)*100) + '%';
+  $('sBest').textContent = fmtScore(POP.bestFrac);
+  $('sChamp').textContent = POP.champ ? POP.champGen : '–';
+  $('sSolvedLbl').textContent = lv.endless ? 'Höchste Stufe (KI)' : 'Level geschafft in Gen.';
+  $('sSolved').textContent = lv.endless ? (POP.maxStage + 1) : (POP.solvedGen || '–');
+}
+
+// =====================================================================
+//  Hauptschleife
+// =====================================================================
+let lastT = performance.now(), uiTick = 0, lastHistLen = -1;
+function loop(now){
+  const dt = Math.min(100, now - lastT); lastT = now;
+  if (!S.paused){
+    const t0 = performance.now();
+    if (S.mode === 'train'){
+      const sp = SPEEDS[S.speedIdx];
+      if (sp === 'max'){ do { for (let i=0;i<25;i++) trainStep(); } while (performance.now()-t0 < 13); }
+      else { S.acc += sp*dt/16.667; while (S.acc >= 1){ trainStep(); S.acc--; if (performance.now()-t0 > 14){ S.acc = 0; break; } } }
+    } else {
+      const sp = modeSpeed();
+      S.acc += sp*dt/16.667; let k = 0;
+      while (S.acc >= 1 && k++ < 8){ S.mode==='watch' ? watchStep() : playStep(); S.acc--; }
+      if (k >= 8) S.acc = 0;
+    }
+  }
+  updParticles();
+  const leader = render();
+  // Netz-Anzeige
+  if (S.mode === 'play'){
+    if (POP.champ){ sense(S.pa, S.x, S.level, INP); drawNet(POP.champ, INP); } else drawNet(null);
+  } else if (leader && leader.alive){ sense(leader, S.x, S.level, INP); drawNet(leader.w, INP); }
+  if (++uiTick % 6 === 0) updUI(leader);
+  if (POP.hist.length !== lastHistLen || uiTick % 60 === 0){ lastHistLen = POP.hist.length; drawChart(); }
+  requestAnimationFrame(loop);
+}
+
+newLevel();
+initPopulation();
+startGeneration();
+drawChart();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

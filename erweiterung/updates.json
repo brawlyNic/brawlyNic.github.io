@@ -1,0 +1,54 @@
+{
+  "spiele": {
+    "spiele/abgrund-schuerfer.html": {"stand": "b7352aa8610f6def", "updates": []},
+    "spiele/blockwelt-2d.html": {"stand": "893c81290b9a529b", "updates": []},
+    "spiele/calcfight.html": {"stand": "a04c69d734c0ce8c", "updates": []},
+    "spiele/dachlaeufer-parkour.html": {"stand": "0788db2d0fd5e1d7", "updates": []},
+    "spiele/fabrik-imperium.html": {"stand": "5fb4f6cbb2bc35e9", "updates": []},
+    "spiele/htl-labyrinth/3d-ansicht.html": {"stand": "ec06746c3b330fdf", "updates": []},
+    "spiele/htl-labyrinth/beitreten.html": {"stand": "314c186478506c74", "updates": []},
+    "spiele/htl-labyrinth/drohne.html": {"stand": "550622c850df23bb", "updates": []},
+    "spiele/htl-labyrinth/drohnenflug.html": {"stand": "5103438d7ec1b7b7", "updates": []},
+    "spiele/ki-flugschule.html": {"stand": "f1c1858267c98528", "updates": []},
+    "spiele/kisten-logik/index.html": {"stand": "cf4346d732cc3b55", "updates": [
+      {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Kisten-Chaos"]}
+    ]},
+    "spiele/kristall-tiefen.html": {"stand": "f4d53088386037cf", "updates": []},
+    "spiele/labyrinth-3d.html": {"stand": "001d02c0a650253a", "updates": [
+      {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Kristall-Labyrinth"]}
+    ]},
+    "spiele/makro-rollt.html": {"stand": "3bd6162d6c100172", "updates": []},
+    "spiele/merge-village.html": {"stand": "19b79aefc7ba23cc", "updates": [
+      {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Zauberdorf"]}
+    ]},
+    "spiele/neon-sammler.html": {"stand": "1900e7742cca3050", "updates": [
+      {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Neon-Jagd"]}
+    ]},
+    "spiele/neon-wuerfel.html": {"stand": "92ddd70056bd2f27", "updates": []},
+    "spiele/nur-hoch.html": {"stand": "ed8696eb57fce31b", "updates": []},
+    "spiele/schach-ki.html": {"stand": "1dbdfc821764be26", "updates": []},
+    "spiele/signum-clicker.html": {"stand": "66c9f30c60ccfe59", "updates": []},
+    "spiele/sprungheld.html": {"stand": "a878f15f05fe20a1", "updates": []},
+    "spiele/sternenfaenger.html": {"stand": "7c816973138a624b", "updates": []},
+    "spiele/ursuppe.html": {"stand": "87e8bc1143cbbb9e", "updates": []},
+    "spiele/vulkan-flitzer/items.html": {"stand": "dabc6a5b13101dfa", "updates": [
+      {"zeit": "2026-12-22 19:37:29", "neu": ["10 neue Items, mit Münzen verbessern", "Jeder Fahrer hat eine eigene Fähigkeit", "Fortschrittsleiste mit 40 Stufen: neue Autos, Fahrer, Strecken und Items freischalten", "Zwei zufällige Strecken zur Auswahl"]},
+      {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
+      {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
+    ]},
+    "spiele/vulkan-flitzer/normal.html": {"stand": "e3aaa267ee748a9a", "updates": [
+      {"zeit": "2026-12-22 19:37:29", "neu": ["Fortschrittsleiste mit 40 Stufen: neue Autos, Fahrer, Strecken und Items freischalten", "Zwei zufällige Strecken zur Auswahl", "Autos und Fahrer mit eigenen Stärken"]},
+      {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
+      {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
+    ]},
+    "spiele/vulkan-flitzer/online.html": {"stand": "3f9f386bbeb5ecb3", "updates": [
+      {"zeit": "2026-12-22 19:37:29", "neu": ["10 neue Items, mit Münzen verbessern", "Jeder Fahrer hat eine eigene Fähigkeit", "Fortschrittsleiste mit 40 Stufen: neue Autos, Fahrer, Strecken und Items freischalten", "Allein gegen Computer: Zwei zufällige Strecken zur Auswahl"]},
+      {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
+      {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
+    ]},
+    "spiele/vulkan-flitzer/touch.html": {"stand": "cf57d38a4848ec2b", "updates": []},
+    "spiele/zahlenband.html": {"stand": "eba79a29333fe0e2", "updates": [
+      {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Zahlenfabrik"]}
+    ]}
+  }
+}

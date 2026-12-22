@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="de">
-<head>
+<head><script src="../erweiterung/update-dialog.js" data-spiel="spiele/zahlenband.html"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zahlenband</title>
+<title>Zahlenfabrik</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #14161b; color: #e6e8ee;
@@ -169,7 +169,7 @@
 
 <div id="help" class="overlay">
   <div class="box panel">
-    <h2>Belt<span>matic</span></h2>
+    <h2>Zahlen<span>fabrik</span></h2>
     <p>Baue eine Fabrik aus Förderbändern und Rechenmaschinen. Fördere Zahlen aus den Vorkommen,
       kombiniere sie mit Rechnern und liefere die gesuchte Zahl zum <b>Hub</b> in der Mitte.</p>
     <ul>
@@ -1645,7 +1645,7 @@ function openSaveModal() {
   body.querySelector('#dlCode').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
-    a.download = `beltmatic-level${S.level}.txt`; a.click();
+    a.download = `zahlenfabrik-level${S.level}.txt`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   body.querySelector('#doImp').onclick = () => {

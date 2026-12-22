@@ -2,234 +2,289 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spielesammlung</title>
-<meta name="description" content="Alle meine Browserspiele an einem Ort – direkt im Browser spielbar.">
+<meta name="description" content="Kostenlose Browserspiele: Rennen, Parcours, Aufbau, Rätsel. Ohne Anmeldung sofort losspielen.">
+<meta name="theme-color" content="#101a3a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<link rel="preload" href="schrift/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"Lilita One";src:url(schrift/lilita-one.woff2) format("woff2");font-display:swap}
 :root{
-  --bg:#0b0b16; --panel:#15152a; --panel2:#1c1c38; --line:#2a2a4d;
-  --text:#ecebff; --muted:#9a98c4; --accent:#7c5cff; --accent2:#22d3ee;
+  color-scheme:dark;
+  --bg:#101a3a; --flaeche:#1a2750; --flaeche2:#24346a; --linie:#34467f;
+  --text:#f5f7ff; --leise:#b4c0e6; --gelb:#ffcb2e; --gelb-dunkel:#c98a00; --tinte:#1c1600;
+  --titel:"Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{
-  background:radial-gradient(1200px 600px at 10% -10%,#2a1a5e55,transparent 60%),
-             radial-gradient(900px 500px at 100% 0%,#0e4a5a55,transparent 60%),var(--bg);
-  color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  min-height:100vh;line-height:1.45;
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+a{color:inherit}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--gelb);outline-offset:3px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+
+/* Kopfzeile: bleibt beim Scrollen stehen, damit die Suche immer erreichbar ist */
+.kopf{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--linie)}
+.kopf .wrap{display:flex;align-items:center;gap:20px;padding-top:12px;padding-bottom:12px}
+.marke{font:400 26px/1 var(--titel);text-decoration:none;white-space:nowrap}
+.suche{flex:1;max-width:520px;margin-left:auto;position:relative}
+.suche svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--leise);pointer-events:none}
+.suche input{width:100%;height:46px;padding:0 14px 0 44px;border-radius:12px;border:2px solid var(--linie);background:var(--flaeche);color:var(--text)}
+.suche input::placeholder{color:var(--leise);opacity:1}
+.suche input:focus{outline:none;border-color:var(--gelb)}
+.ideen{display:flex;align-items:center;height:46px;padding:0 16px;border-radius:12px;border:2px solid var(--linie);text-decoration:none;font-weight:600;white-space:nowrap}
+.ideen:hover{border-color:var(--gelb)}
+
+/* Großes Spiel oben */
+.held{position:relative;display:flex;align-items:flex-end;margin-top:24px;min-height:430px;border-radius:22px;overflow:hidden;text-decoration:none;background:var(--flaeche);isolation:isolate}
+.held img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;z-index:-2}
+.held::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(75deg,#0b1230 0%,#0b1230f0 26%,#0b123080 44%,#0b123000 64%)}
+.held-text{padding:36px;max-width:500px}
+.held h1{font:400 clamp(42px,6vw,68px)/.98 var(--titel);text-wrap:balance}
+.held p{margin:12px 0 22px;font-size:18px}
+
+.knopf{display:inline-block;padding:12px 26px;border-radius:14px;background:var(--gelb);color:var(--tinte);font:400 20px/1.2 var(--titel);box-shadow:0 4px 0 var(--gelb-dunkel)}
+a:hover>.held-text .knopf{filter:brightness(1.07)}
+a:active>.held-text .knopf{transform:translateY(3px);box-shadow:0 1px 0 var(--gelb-dunkel)}
+
+.filter{display:flex;gap:8px;margin:28px 0 0;overflow-x:auto;scrollbar-width:none;padding:4px}
+.filter::-webkit-scrollbar{display:none}
+.filter button{flex:none;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--flaeche);color:var(--text);font-weight:600;cursor:pointer}
+.filter button:hover{background:var(--flaeche2)}
+.filter button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+
+.ueber{font:400 28px/1.1 var(--titel);margin:28px 0 16px}
+.gitter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 20px;list-style:none}
+.karte{display:block;text-decoration:none;border-radius:16px}
+.bild{display:block;position:relative;aspect-ratio:16/10;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.bild img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s}
+.bild .ersatz{position:absolute;inset:0;display:grid;place-items:center;font-size:64px}
+.karte:hover .bild{box-shadow:0 0 0 3px var(--gelb)}
+.karte:hover .bild img{transform:scale(1.05)}
+.karte b{display:block;font:400 22px/1.1 var(--titel);margin:12px 0 4px;overflow-wrap:break-word;hyphens:auto}
+.karte span.text{display:block;color:var(--leise);font-size:15px;line-height:1.4}
+.versionen{position:absolute;left:8px;bottom:8px;padding:3px 9px;border-radius:8px;background:#0b1230e0;font-size:13px;font-weight:600}
+
+.mehr{margin:44px 0 0;padding:22px 24px;border-radius:16px;background:var(--flaeche);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.mehr button{min-height:46px;padding:0 20px;border-radius:12px;border:2px solid var(--gelb);background:none;color:var(--gelb);font-weight:700;cursor:pointer}
+.mehr button:hover{background:var(--gelb);color:var(--tinte)}
+footer{color:var(--leise);font-size:14px;padding:36px 0 44px}
+
+dialog{margin:auto;border:0;border-radius:20px;background:var(--flaeche);color:var(--text);width:min(540px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
+dialog::backdrop{background:#060b20cc}
+.dkopf{display:flex;align-items:flex-start;gap:12px;padding:22px 22px 6px}
+.dkopf h2{font:400 28px/1.1 var(--titel)}
+.dkopf p{color:var(--leise)}
+.zu{margin-left:auto;flex:none;width:44px;height:44px;border:0;border-radius:12px;background:var(--flaeche2);color:var(--text);font-size:18px;cursor:pointer}
+.vliste{padding:14px 22px 22px;display:grid;gap:10px}
+.version{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;text-decoration:none;background:var(--flaeche2);border:2px solid transparent}
+.version:hover{border-color:var(--leise)}
+.version.haupt{border-color:var(--gelb)}
+.version i{font-style:normal;font-size:26px;width:34px;text-align:center;flex:none}
+.version b{display:block}
+.version small{display:block;color:var(--leise);font-size:14px;line-height:1.35}
+.version em{margin-left:auto;font-style:normal;font-size:13px;font-weight:700;color:var(--gelb)}
+
+@media (max-width:1000px){.gitter{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:720px){
+  .wrap{padding:0 16px}
+  .kopf .wrap{flex-wrap:wrap;gap:10px;padding-top:10px;padding-bottom:10px}
+  .marke{font-size:23px;margin-right:auto;line-height:40px}
+  .ideen{height:40px;padding:0 12px;font-size:15px}
+  .suche{order:3;flex:1 0 100%;max-width:none;margin:0}
+  .held{margin-top:16px;min-height:380px;border-radius:18px}
+  .held img{height:72%;object-position:58% 50%}
+  .held::after{background:linear-gradient(0deg,#0b1230 34%,#0b1230cc 50%,#0b123000 74%)}
+  .held-text{padding:20px}
+  .held p{font-size:16px;margin:8px 0 16px}
+  .filter{margin:20px -16px 0;padding:4px 16px}
+  .ueber{font-size:25px;margin:22px 0 14px}
+  .gitter{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
+  .karte b{font-size:19px;margin-top:9px}
+  .karte span.text{font-size:14px;line-height:1.35}
+  .mehr button{width:100%}
 }
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-header{padding:56px 0 28px;text-align:center}
-.logo{font-size:56px;display:inline-block;animation:bob 3s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-8px) rotate(-6deg)}}
-h1{font-size:clamp(34px,6vw,60px);font-weight:900;letter-spacing:-1px;margin-top:8px;
-   background:linear-gradient(90deg,#a78bfa,#22d3ee 50%,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--muted);font-size:18px;margin-top:8px}
-.count{display:inline-block;margin-top:14px;padding:4px 12px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:14px}
-
-.bar{position:sticky;top:0;z-index:5;padding:14px 0;background:linear-gradient(var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
-.bar .wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.search{flex:1 1 240px;background:var(--panel);border:1px solid var(--line);color:var(--text);
-  border-radius:12px;padding:11px 14px;font-size:15px;outline:none}
-.search:focus{border-color:var(--accent)}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:99px;
-  padding:8px 14px;font-size:14px;cursor:pointer;font:inherit;font-size:14px}
-.chip:hover{color:var(--text)}
-.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
-
-section{margin:26px 0 10px}
-section h2{font-size:20px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:10px}
-section h2 small{color:var(--muted);font-weight:500;font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
-
-.card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit;
-  background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
-  border-radius:18px;overflow:hidden;transition:transform .18s,border-color .18s,box-shadow .18s}
-.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--c1);
-  box-shadow:0 14px 40px -12px var(--c1);outline:none}
-.thumb{height:118px;display:grid;place-items:center;font-size:58px;
-  background:linear-gradient(135deg,var(--c1),var(--c2));position:relative}
-.thumb::after{content:"";position:absolute;inset:0;
-  background:repeating-linear-gradient(45deg,#ffffff10 0 10px,transparent 10px 20px)}
-.thumb span{position:relative;z-index:1;filter:drop-shadow(0 4px 8px #0006);transition:transform .25s}
-.card:hover .thumb span{transform:scale(1.15) rotate(-5deg)}
-.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
-.body h3{font-size:17px;font-weight:800}
-.body p{color:var(--muted);font-size:14px;flex:1}
-.meta{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
-.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 9px}
-.play{font-size:13px;font-weight:700;color:var(--c1)}
-.badge{position:absolute;top:10px;right:10px;z-index:2;background:#000a;color:#fff;font-size:11px;
-  font-weight:700;padding:3px 8px;border-radius:99px;letter-spacing:.5px}
-.empty{color:var(--muted);text-align:center;padding:40px 0;display:none}
-footer{color:var(--muted);text-align:center;font-size:13px;padding:40px 0 50px}
-dialog{margin:auto;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--text);
-  width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;overflow:auto}
-dialog::backdrop{background:#05050ccc;backdrop-filter:blur(4px)}
-dialog[open]{animation:pop .18s ease-out}
-@keyframes pop{from{transform:scale(.95);opacity:0}}
-.dhead{display:flex;align-items:center;gap:14px;padding:18px 20px;background:linear-gradient(135deg,var(--c1),var(--c2))}
-.dhead .em{font-size:40px;filter:drop-shadow(0 3px 6px #0006)}
-.dhead h2{font-size:22px;font-weight:900}
-.dhead p{font-size:14px;opacity:.9}
-.dhead .x{margin-left:auto;align-self:flex-start;background:#0004;border:0;color:#fff;width:34px;height:34px;
-  border-radius:50%;font-size:18px;cursor:pointer}
-.vlist{padding:14px;display:grid;gap:8px}
-.ver{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;text-decoration:none;color:inherit;
-  background:var(--panel2);border:1px solid var(--line);transition:border-color .15s,transform .15s}
-.ver:hover,.ver:focus-visible{border-color:var(--c1);transform:translateX(3px);outline:none}
-.ver .em{font-size:28px;width:36px;text-align:center}
-.ver b{display:block;font-size:16px}
-.ver small{color:var(--muted);font-size:13px}
-.ver .go{margin-left:auto;color:var(--c1);font-weight:700;font-size:13px;white-space:nowrap}
-.ver.haupt{border-color:var(--c1)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header class="wrap">
-  <div class="logo">🎮</div>
-  <h1>Spielesammlung</h1>
-  <p class="sub">Alle meine Browserspiele an einem Ort – einfach anklicken und losspielen.</p>
-  <span class="count" id="count"></span>
+<header class="kopf">
+  <div class="wrap">
+    <a class="marke" href="./">Spielesammlung</a>
+    <div class="suche" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <input id="q" type="search" placeholder="Spiel suchen" aria-label="Spiel suchen" autocomplete="off" enterkeyhint="search">
+    </div>
+    <a class="ideen" id="ideen" href="ideen.html" hidden>💡 Ideen</a>
+  </div>
 </header>
 
-<div class="bar">
-  <div class="wrap">
-    <input class="search" id="q" type="search" placeholder="🔍 Spiel suchen …" autocomplete="off">
-    <div class="chips" id="chips"></div>
-  </div>
-</div>
+<main class="wrap">
+  <div id="held"></div>
+  <div class="filter" id="filter" role="group" aria-label="Spiele filtern"></div>
+  <h2 class="ueber" id="ueber" aria-live="polite"></h2>
+  <ul class="gitter" id="gitter"></ul>
+  <div class="mehr" id="mehr"><p id="mehrText"></p><button type="button" id="mehrKnopf"></button></div>
+</main>
 
-<main class="wrap" id="main"></main>
-<p class="empty" id="empty">Kein Spiel gefunden 🤷</p>
+<dialog id="wahl" aria-labelledby="wahlTitel"></dialog>
 
-<dialog id="wahl"></dialog>
-
-<footer>Alle Spiele laufen direkt im Browser – Spielstände werden lokal gespeichert.</footer>
+<footer><div class="wrap">Alle Spiele laufen direkt im Browser. Dein Spielstand bleibt auf deinem Gerät gespeichert.</div></footer>
 
 <script>
+// ===== Hier änderst du, was auf der Startseite steht =====
+// Reihenfolge = Reihenfolge auf der Seite. Das erste Spiel bekommt das große Bild oben.
+// Alle Spiele, die hier fehlen, findet man nur über die Suche oder die Kategorien.
+const BELIEBT = ['vulkan-flitzer', 'htl-labyrinth', 'blockwelt-2d', 'makro-rollt', 'fabrik-imperium',
+                 'neon-wuerfel', 'nur-hoch', 'kisten-logik', 'schach-ki'];
+
 const KAT = {
-  aufbau:  {name:'Aufbau & Fabrik',   icon:'🏭'},
-  action:  {name:'Action & Parcours', icon:'🏃'},
-  denken:  {name:'Rätsel & Denken',   icon:'🧠'},
-  mix:     {name:'Kombinieren',       icon:'⚗️'},
+  action: 'Action & Parcours',
+  aufbau: 'Aufbau & Fabrik',
+  denken: 'Rätsel & Denken',
+  mix:    'Kombinieren',
 };
+
+// t = Name, f = Datei, e = Emoji (nur falls das Bild fehlt), k = Kategorie, c = Farben, d = Beschreibung,
+// s = weitere Suchwörter (z. B. der frühere Name), v = Versionen (haupt = empfohlen, touch = am Handy empfohlen)
+// Vorschaubild: bilder/<Dateiname>.webp (640×400), bei Ordnern bilder/<Ordnername>.webp
 const SPIELE = [
-  {t:'HTL Labyrinth',       f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl.html', e:'🏫', k:'action', c:['#2563eb','#0ea5e9'], d:'Die HTL als begehbares 3D-Modell – finde deinen Weg durchs Schulgebäude.', b:'7 Versionen',
+  {t:'HTL Labyrinth',       f:'spiele/htl-labyrinth/', e:'🏫', k:'action', c:['#2563eb','#0ea5e9'], d:'Nachts in der Schule: Aufgaben erledigen und den Lehrern entwischen.', s:'schule eisenstadt drohne online horror 3d',
    v:[
-     {n:'Normal',          f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl.html',          e:'🏫', d:'Die Hauptversion – Maus & Tastatur.', haupt:true},
-     {n:'Touch',           f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl-touch.html',    e:'📱', d:'Für Handy & Tablet mit Touch-Steuerung.'},
-     {n:'Analyse',         f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl-analyse.html',  e:'🗺️', d:'Map-Analyse: den Gebäudeplan genau untersuchen.'},
-     {n:'Drohne',          f:'spiele/htl-labyrinth/drohne.html',      e:'🚁', d:'Drohnen-Version mit wechselbaren Kameras (älterer Stand).'},
-     {n:'Drohnenflug',     f:'spiele/htl-labyrinth/drohnenflug.html', e:'✈️', d:'Frei mit der Drohne über die HTL fliegen – mit Kino-Modus.'},
-     {n:'Online beitreten',f:'spiele/htl-labyrinth/beitreten.html',   e:'🌐', d:'Mit Code bei einem Freund mitspielen – gespielt wird die Version des Hosts.'},
-     {n:'3D-Ansicht',      f:'spiele/htl-labyrinth/3d-ansicht.html',  e:'🏛️', d:'Das Bundesschulzentrum Eisenstadt als 3D-Modell ansehen.'},
+     {n:'Normal',          f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl.html',          e:'🏫', d:'Die Hauptversion mit Maus und Tastatur.', haupt:true},
+     {n:'Touch',           f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl-touch.html',    e:'📱', d:'Für Handy und Tablet mit Touch-Steuerung.', touch:true},
+     {n:'Analyse',         f:'https://brawlynic.github.io/htl-labyrinth/labyrinth-htl-analyse.html',  e:'🗺️', d:'Den Gebäudeplan genau untersuchen.'},
+     {n:'Drohne',          f:'spiele/htl-labyrinth/drohne.html',      e:'🚁', d:'Mit wechselbaren Kameras (älterer Stand).'},
+     {n:'Drohnenflug',     f:'spiele/htl-labyrinth/drohnenflug.html', e:'✈️', d:'Frei mit der Drohne durch die HTL fliegen.'},
+     {n:'Online beitreten',f:'spiele/htl-labyrinth/beitreten.html',   e:'🌐', d:'Mit Code bei einem Freund mitspielen. Gespielt wird die Version des Hosts.'},
+     {n:'3D-Ansicht',      f:'spiele/htl-labyrinth/3d-ansicht.html',  e:'🏛️', d:'Das Bundesschulzentrum Eisenstadt als 3D-Modell.'},
    ]},
-  {t:'Vulkan-Flitzer',      f:'spiele/vulkan-flitzer/online.html', e:'🌋', k:'action', c:['#f97316','#0d9488'], d:'3D-Rennen auf 5 Strecken: Vulkaninsel, Mars, Ägypten, Kuppelriff und Höllenschlund. Mit Items und Online-Rennen mit Freunden.', b:'4 Versionen',
+  {t:'Vulkan-Flitzer',      f:'spiele/vulkan-flitzer/', e:'🌋', k:'action', c:['#f97316','#0d9488'], d:'3D-Rennen auf fünf Strecken, vom Strand bis zum Mars. Allein oder online mit Freunden.', s:'auto rennspiel kart racing rennen multiplayer',
    v:[
      {n:'Online',    f:'spiele/vulkan-flitzer/online.html', e:'🌐', d:'Mit bis zu 6 Spielern: Raum erstellen, Code verschicken, losfahren.', haupt:true},
-     {n:'Touch',     f:'spiele/vulkan-flitzer/touch.html',  e:'📱', d:'Fürs Handy: mit den Fingern lenken oder das Handy kippen. Leichte Grafik, allein oder online.'},
-     {n:'Mit Items', f:'spiele/vulkan-flitzer/items.html',  e:'🥥', d:'Allein gegen 5 Computer-Fahrer, mit Kokosraketen, Quallen und Gewitter.'},
+     {n:'Touch',     f:'spiele/vulkan-flitzer/touch.html',  e:'📱', d:'Fürs Handy: mit den Fingern lenken oder kippen. Allein oder online.', touch:true},
+     {n:'Mit Items', f:'spiele/vulkan-flitzer/items.html',  e:'🥥', d:'Gegen 5 Computer-Fahrer, mit Kokosraketen, Quallen und Gewitter.'},
      {n:'Normal',    f:'spiele/vulkan-flitzer/normal.html', e:'🏁', d:'Nur fahren und driften, ohne Items.'},
    ]},
-  {t:'Fabrik-Imperium',     f:'spiele/fabrik-imperium.html',     e:'🏭', k:'aufbau', c:['#f97316','#b45309'], d:'Rohstoffe fördern, Anlagen verketten und Waren durch dein Imperium fließen lassen.'},
-  {t:'Zahlenband',          f:'spiele/zahlenband.html',           e:'🔢', k:'aufbau', c:['#0ea5e9','#6366f1'], d:'Baue eine Fabrik aus Förderbändern und Rechenmaschinen und fördere Zahlen.'},
-  {t:'Kristall-Tiefen',     f:'spiele/kristall-tiefen.html',     e:'💎', k:'aufbau', c:['#8b5cf6','#06b6d4'], d:'Grabe immer tiefer, kaufe Maschinen und sammle Sternenstaub.'},
-  {t:'Abgrund-Schürfer',    f:'spiele/abgrund-schuerfer.html',   e:'⛏️', k:'aufbau', c:['#78716c','#f59e0b'], d:'Schürfe dich Etage für Etage in den Abgrund – mit Pets und Ausrüstung.'},
-  {t:'Signum Clicker',      f:'spiele/signum-clicker.html',      e:'📐', k:'aufbau', c:['#1d4f8c','#facc15'], d:'Klick dich vom Bleistift zum Patentamt: Büro ausbauen, Blätter füllen und mit Prestige neu starten.'},
-  {t:'Blockwelt 2D',        f:'spiele/blockwelt-2d.html',        e:'🟫', k:'aufbau', c:['#16a34a','#854d0e'], d:'Block-Sandbox in 2D mit Crafting, Ofen, Inventar und Handel.'},
-  {t:'Dachläufer Parkour',  f:'spiele/dachlaeufer-parkour.html', e:'🏙️', k:'action', c:['#475569','#f43f5e'], d:'Klettere am Gerüst-Turm von den Dächern bis ins All – unten steigt der Smog!'},
-  {t:'NUR HOCH',            f:'spiele/nur-hoch.html',            e:'🧗', k:'action', c:['#0891b2','#a3e635'], d:'3D-Parcours: Spring und kletter immer weiter nach oben bis zum Gipfel.', b:'3D'},
-  {t:'Sprungheld',          f:'spiele/sprungheld.html',          e:'🦘', k:'action', c:['#dc2626','#2563eb'], d:'Klassisches 2D-Jump-’n’-Run: laufen, springen, ins Ziel kommen.'},
-  {t:'Makro rollt',         f:'spiele/makro-rollt.html',         e:'🟠', k:'action', c:['#ea580c','#db2777'], d:'Makro, der kugelrunde Slowake, rollt durch die Stadt und sucht seine große Liebe.'},
-  {t:'Neon Sammler',        f:'spiele/neon-sammler.html',        e:'✨', k:'action', c:['#d946ef','#22d3ee'], d:'Sammle Kristalle, baue Kombos auf, wähle Upgrades und überlebe so lange wie möglich.'},
-  {t:'Neon Würfel',         f:'spiele/neon-wuerfel.html',        e:'🟪', k:'action', c:['#7e22ce','#06b6d4'], d:'Spring im Takt über Stacheln und Blöcke – oder trainiere eine KI, die es für dich lernt.'},
-  {t:'Sternenfänger',       f:'spiele/sternenfaenger.html',      e:'⭐', k:'action', c:['#1e3a8a','#facc15'], d:'Steuere dein Raumschiff und fange so viele Sterne wie möglich.'},
-  {t:'CalcFight',           f:'spiele/calcfight.html',           e:'⚡', k:'denken', c:['#ef4444','#f59e0b'], d:'Taschenrechner · Kampf · Ruhm: kombiniere Attacken und Schilde, sammle Münzen und klettere im Leaderboard.'},
-  {t:'Schach-KI',           f:'spiele/schach-ki.html',           e:'♞', k:'denken', c:['#2f6f5e','#b08660'], d:'Spiele Schach gegen eine KI, die durch Partien gegen sich selbst immer besser wird.'},
-  {t:'Kisten-Logik',        f:'spiele/kisten-logik/',            e:'📦', k:'denken', c:['#ca8a04','#65a30d'], d:'Schiebe jede Kiste auf das Feld ihrer Farbe – 12 Level und ein tägliches Rätsel.'},
-  {t:'3D Labyrinth',        f:'spiele/labyrinth-3d.html',        e:'🧭', k:'denken', c:['#047857','#22c55e'], d:'Finde im 3D-Irrgarten den grün leuchtenden Ausgang.', b:'3D'},
-  {t:'KI-Flugschule',       f:'spiele/ki-flugschule.html',       e:'🤖', k:'denken', c:['#4f46e5','#14b8a6'], d:'Ein neuronales Netz lernt durch Evolution, durch die Tore zu fliegen.'},
-  {t:'Ursuppe',             f:'spiele/ursuppe.html',             e:'🧬', k:'mix',    c:['#059669','#0284c7'], d:'Aus vier Elementen wird alles – kombiniere und entdecke neue Dinge.'},
-  {t:'Merge Village',       f:'spiele/merge-village.html',       e:'🏡', k:'mix',    c:['#f472b6','#fb923c'], d:'Verschmelze Gegenstände und lass dein Dorf wachsen.'},
+  {t:'Fabrik-Imperium',     f:'spiele/fabrik-imperium.html',     e:'🏭', k:'aufbau', c:['#f97316','#b45309'], d:'Vom Holzfäller bis zur Dyson-Sphäre: Bau dein eigenes Imperium auf.', s:'idle tycoon geld manager'},
+  {t:'Zahlenfabrik',        f:'spiele/zahlenband.html',          e:'🔢', k:'aufbau', c:['#0ea5e9','#6366f1'], d:'Förderbänder und Rechenmaschinen verbinden, bis die Zielzahl herauskommt.', s:'zahlenband mathe rechnen'},
+  {t:'Kristall-Tiefen',     f:'spiele/kristall-tiefen.html',     e:'💎', k:'aufbau', c:['#8b5cf6','#06b6d4'], d:'Zerschlag Brocken für Brocken und grab dich bis zum Sternenkern.', s:'clicker idle bergbau mine'},
+  {t:'Abgrund-Schürfer',    f:'spiele/abgrund-schuerfer.html',   e:'⛏️', k:'aufbau', c:['#78716c','#f59e0b'], d:'Schürf dich Etage für Etage tiefer, mit Begleitern und besserer Ausrüstung.', s:'clicker idle bergbau mine pets'},
+  {t:'Signum Clicker',      f:'spiele/signum-clicker.html',      e:'📐', k:'aufbau', c:['#1d4f8c','#facc15'], d:'Klick dich vom Bleistift bis zum Patentamt und bau dein Zeichenbüro aus.', s:'idle geodreieck zeichnen'},
+  {t:'Blockwelt 2D',        f:'spiele/blockwelt-2d.html',        e:'🟫', k:'aufbau', c:['#16a34a','#854d0e'], d:'Abbauen, craften, Dörfer finden: eine endlose Welt aus Blöcken.', s:'minecraft sandbox crafting bauen'},
+  {t:'Dachläufer',          f:'spiele/dachlaeufer-parkour.html', e:'🏙️', k:'action', c:['#475569','#f43f5e'], d:'Kletter von den Dächern bis ins All, bevor dich der Smog einholt.', s:'parkour springen'},
+  {t:'Nur hoch!',           f:'spiele/nur-hoch.html',            e:'🧗', k:'action', c:['#0891b2','#a3e635'], d:'300 Meter 3D-Parcours in den Himmel. Ein falscher Sprung, und du fällst.', s:'parkour klettern 3d'},
+  {t:'Sprungheld',          f:'spiele/sprungheld.html',          e:'🦘', k:'action', c:['#dc2626','#2563eb'], d:'Laufen, springen, Münzen sammeln und die Flagge erreichen.', s:'mario jump n run plattform'},
+  {t:'Makro rollt',         f:'spiele/makro-rollt.html',         e:'🟠', k:'action', c:['#ea580c','#db2777'], d:'Makro frisst sich durch die Stadt und wird immer runder. Wo ist Annika?', s:'slowake stadt essen'},
+  {t:'Neon-Jagd',           f:'spiele/neon-sammler.html',        e:'✨', k:'action', c:['#d946ef','#22d3ee'], d:'Kristalle sammeln, Kombos bauen und den Stachelkugeln ausweichen.', s:'neon sammler ueberleben'},
+  {t:'Neon Würfel',         f:'spiele/neon-wuerfel.html',        e:'🟪', k:'action', c:['#7e22ce','#06b6d4'], d:'Spring im Takt über Stacheln, oder bring es einer KI bei.', s:'geometry dash rhythmus ki'},
+  {t:'Sternenfänger',       f:'spiele/sternenfaenger.html',      e:'⭐', k:'action', c:['#1e3a8a','#facc15'], d:'Fang mit deinem Raumschiff Sterne und weich den Meteoren aus.', s:'weltraum rakete'},
+  {t:'CalcFight',           f:'spiele/calcfight.html',           e:'⚡', k:'denken', c:['#ef4444','#f59e0b'], d:'Kämpfen mit dem Taschenrechner: Jede Tastenkombination ist eine Attacke.', s:'mathe rechnen kampf'},
+  {t:'Schach gegen die KI', f:'spiele/schach-ki.html',           e:'♞', k:'denken', c:['#2f6f5e','#b08660'], d:'Tritt gegen eine KI an, die mit jeder Partie gegen sich selbst besser wird.', s:'schach-ki chess brettspiel'},
+  {t:'Kisten-Chaos',        f:'spiele/kisten-logik/',            e:'📦', k:'denken', c:['#ca8a04','#65a30d'], d:'Schieb jede Kiste auf das Feld ihrer Farbe. Jeden Tag ein neues Rätsel.', s:'kisten-logik sokoban puzzle'},
+  {t:'Kristall-Labyrinth',  f:'spiele/labyrinth-3d.html',        e:'🧭', k:'denken', c:['#047857','#22c55e'], d:'Sammle im dunklen 3D-Irrgarten blaue Kristalle und finde den grünen Ausgang.', s:'3d labyrinth maze'},
+  {t:'KI-Flugschule',       f:'spiele/ki-flugschule.html',       e:'🤖', k:'denken', c:['#4f46e5','#14b8a6'], d:'Schau zu, wie eine KI fliegen lernt, oder flieg selbst durch die Tore.', s:'flappy bird neuronales netz'},
+  {t:'Ursuppe',             f:'spiele/ursuppe.html',             e:'🧬', k:'mix',    c:['#059669','#0284c7'], d:'Aus Wasser, Feuer, Erde und Luft wird alles. Was entdeckst du?', s:'alchemy elemente mischen'},
+  {t:'Zauberdorf',          f:'spiele/merge-village.html',       e:'🏡', k:'mix',    c:['#f472b6','#fb923c'], d:'Leg gleiche Dinge zusammen und erfüll die Aufträge deines Dorfes.', s:'merge village verschmelzen'},
 ];
+// ==========================================================
 
-const main = document.getElementById('main'), q = document.getElementById('q'),
-      chips = document.getElementById('chips'), empty = document.getElementById('empty');
-let aktiv = 'alle';
-document.getElementById('count').textContent = SPIELE.length + ' Spiele';
-
+const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Umlaute, Bindestriche und Großschreibung sollen beim Suchen egal sein
+const glatt = s => s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').trim();
 
-function chip(id, label){
-  const b = document.createElement('button');
-  b.className = 'chip' + (id === aktiv ? ' on' : '');
-  b.textContent = label;
-  b.onclick = () => { aktiv = id; [...chips.children].forEach(x => x.classList.toggle('on', x === b)); render(); };
-  chips.appendChild(b);
+for (const g of SPIELE) {
+  g.id = g.f.replace(/\/$/, '').split('/').pop().replace(/\.html$/, '');
+  g.such = glatt([g.t, g.d, g.s || '', KAT[g.k] || ''].join(' '));
 }
-chip('alle', 'Alle');
-for (const [id, k] of Object.entries(KAT)) chip(id, k.icon + ' ' + k.name);
+const beliebt = BELIEBT.map(id => SPIELE.find(g => g.id === id)).filter(Boolean);
+const [held, ...vorne] = beliebt;
+const amHandy = matchMedia('(pointer: coarse)').matches;
+const start = g => g.v ? (g.v.find(v => amHandy && v.touch) || g.v.find(v => v.haupt) || g.v[0]).f : g.f;
+const verweis = g => `href="${esc(start(g))}"${g.v ? ` data-wahl="${g.id}"` : ''}`;
 
-function render(){
-  const s = q.value.trim().toLowerCase();
-  main.innerHTML = '';
-  let n = 0;
-  for (const [id, k] of Object.entries(KAT)){
-    if (aktiv !== 'alle' && aktiv !== id) continue;
-    const liste = SPIELE.filter(g => g.k === id && (!s || (g.t + ' ' + g.d).toLowerCase().includes(s)));
-    if (!liste.length) continue;
-    n += liste.length;
-    const sec = document.createElement('section');
-    sec.innerHTML = `<h2>${k.icon} ${k.name} <small>${liste.length}</small></h2><div class="grid">` +
-      liste.map(g => `
-        <a class="card" href="${esc(g.f)}" ${g.v ? `data-wahl="${SPIELE.indexOf(g)}"` : ''} style="--c1:${g.c[0]};--c2:${g.c[1]}">
-          ${g.b ? `<span class="badge">${g.b}</span>` : ''}
-          <div class="thumb"><span>${g.e}</span></div>
-          <div class="body">
-            <h3>${esc(g.t)}</h3>
-            <p>${esc(g.d)}</p>
-            <div class="meta"><span class="tag">${k.name}</span><span class="play">${g.v ? 'Version wählen ▶' : 'Spielen ▶'}</span></div>
-          </div>
-        </a>`).join('') + '</div>';
-    main.appendChild(sec);
+let filter = 'beliebt';
+
+function karte(g) {
+  return `<li><a class="karte" ${verweis(g)} style="--c1:${g.c[0]};--c2:${g.c[1]}">
+    <span class="bild"><span class="ersatz" aria-hidden="true">${g.e}</span>
+      <img src="bilder/${g.id}.webp" alt="" width="640" height="400" loading="lazy" decoding="async" style="position:relative">
+      ${g.v ? `<span class="versionen">${g.v.length} Versionen</span>` : ''}</span>
+    <b>${esc(g.t)}</b><span class="text">${esc(g.d)}</span></a></li>`;
+}
+
+function zeigen() {
+  const woerter = glatt($('q').value).split(' ').filter(Boolean);
+  const sucht = woerter.length > 0, startseite = !sucht && filter === 'beliebt';
+  let liste, titel;
+  if (sucht) {
+    const name = g => woerter.every(w => glatt(g.t).includes(w)) ? 0 : 1;   // Treffer im Namen zuerst
+    liste = SPIELE.filter(g => woerter.every(w => g.such.includes(w))).sort((a, b) => name(a) - name(b));
+    titel = liste.length ? `${liste.length} ${liste.length === 1 ? 'Spiel' : 'Spiele'} gefunden` : 'Kein Spiel gefunden';
+  } else if (startseite) {
+    liste = vorne; titel = 'Beliebte Spiele';
+  } else {
+    liste = SPIELE.filter(g => g.k === filter); titel = KAT[filter];
   }
-  empty.style.display = n ? 'none' : 'block';
-}
-q.addEventListener('input', render);
+  $('held').hidden = !startseite;
+  $('ueber').textContent = titel;
+  $('gitter').innerHTML = liste.map(karte).join('');
+  for (const b of $('filter').children) b.setAttribute('aria-pressed', !sucht && b.dataset.k === filter);
 
-// Versionsauswahl (z. B. HTL Labyrinth)
-const wahl = document.getElementById('wahl');
-function zeigeVersionen(g){
-  wahl.style.cssText = `--c1:${g.c[0]};--c2:${g.c[1]}`;
-  wahl.innerHTML = `
-    <div class="dhead">
-      <span class="em">${g.e}</span>
-      <div><h2>${esc(g.t)}</h2><p>Welche Version willst du spielen?</p></div>
-      <button class="x" aria-label="Schließen">✕</button>
-    </div>
-    <div class="vlist">` + g.v.map(v => `
-      <a class="ver${v.haupt ? ' haupt' : ''}" href="${esc(v.f)}">
-        <span class="em">${v.e}</span>
-        <span><b>${esc(v.n)}</b><small>${esc(v.d)}</small></span>
-        <span class="go">${v.haupt ? 'Empfohlen ▶' : '▶'}</span>
-      </a>`).join('') + '</div>';
-  wahl.querySelector('.x').onclick = () => wahl.close();
+  $('mehr').hidden = !startseite && !(sucht && !liste.length);
+  $('mehrText').textContent = startseite
+    ? `Noch ${SPIELE.length - beliebt.length} weitere Spiele findest du über die Suche oder die Kategorien.`
+    : 'Probier ein anderes Wort, zum Beispiel „Rennen“ oder „Parkour“.';
+  $('mehrKnopf').textContent = startseite ? 'Spiel suchen' : 'Suche löschen';
+}
+
+// Fehlt ein Vorschaubild, bleibt das Emoji auf farbigem Grund stehen
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+
+if (held) $('held').innerHTML = `<a class="held" ${verweis(held)}>
+  <img src="bilder/${held.id}-gross.webp" alt="" fetchpriority="high">
+  <div class="held-text"><h1>${esc(held.t)}</h1><p>${esc(held.d)}</p><span class="knopf">Jetzt spielen</span></div></a>`;
+
+$('filter').innerHTML = Object.entries({beliebt: 'Beliebt', ...KAT})
+  .map(([k, n]) => `<button type="button" data-k="${k}">${esc(n)}</button>`).join('');
+$('filter').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  filter = b.dataset.k; $('q').value = ''; zeigen();
+});
+$('q').addEventListener('input', zeigen);
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') $('q').blur(); });   // Handytastatur schließen
+$('mehrKnopf').addEventListener('click', () => { $('q').value = ''; zeigen(); $('q').focus(); });
+
+// Versionsauswahl
+const wahl = $('wahl');
+function zeigeVersionen(g) {
+  const tipp = g.v.find(v => v.f === start(g));
+  const liste = [tipp, ...g.v.filter(v => v !== tipp)];
+  wahl.innerHTML = `<div class="dkopf"><div><h2 id="wahlTitel">${esc(g.t)}</h2><p>Welche Version willst du spielen?</p></div>
+      <button type="button" class="zu" aria-label="Schließen">✕</button></div>
+    <div class="vliste">` + liste.map(v => `<a class="version${v === tipp ? ' haupt' : ''}" href="${esc(v.f)}">
+      <i aria-hidden="true">${v.e}</i><span><b>${esc(v.n)}</b><small>${esc(v.d)}</small></span>${v === tipp ? '<em>Empfohlen</em>' : ''}</a>`).join('') + '</div>';
+  wahl.querySelector('.zu').onclick = () => wahl.close();
   wahl.showModal();
-  wahl.querySelector('.ver').focus({preventScroll:true});
+  wahl.querySelector('.version').focus({preventScroll: true});
   wahl.scrollTop = 0;
 }
-main.addEventListener('click', e => {
+document.querySelector('main').addEventListener('click', e => {
   const a = e.target.closest('a[data-wahl]');
   if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
-  zeigeVersionen(SPIELE[a.dataset.wahl]);
+  zeigeVersionen(SPIELE.find(g => g.id === a.dataset.wahl));
 });
 wahl.addEventListener('click', e => { if (e.target === wahl) wahl.close(); });
-render();
+
+// Der Link zur Ideenseite erscheint, sobald es die Seite gibt
+fetch('ideen.html', {method: 'HEAD'}).then(r => { $('ideen').hidden = !r.ok; }).catch(() => {});
+
+zeigen();
+addEventListener('pageshow', zeigen);   // Browser stellt nach "Zurück" den Suchtext wieder her
 </script>
 </body>
 </html>

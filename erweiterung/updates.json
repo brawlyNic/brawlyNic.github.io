@@ -37,7 +37,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/normal.html": {"stand": "2b6107fd3a342ea1", "updates": [
+    "spiele/vulkan-flitzer/normal.html": {"stand": "ddf890e6ba9b94ce", "updates": [
+      {"zeit": "2026-12-23 07:58:43", "neu": ["Einladungslinks öffnen gleich die Seite zum Beitreten"]},
       {"zeit": "2026-12-23 07:53:50", "neu": ["Alles in einer Version: allein, mit Freunden oder auf Zeit", "Items lassen sich an- und ausschalten", "Handy und PC können wieder zusammen fahren"]},
       {"zeit": "2026-12-22 19:37:29", "neu": ["Fortschrittsleiste mit 40 Stufen: neue Autos, Fahrer, Strecken und Items freischalten", "Zwei zufällige Strecken zur Auswahl", "Autos und Fahrer mit eigenen Stärken"]},
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
@@ -49,7 +50,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/touch.html": {"stand": "43fa2b9f69351ff2", "updates": [
+    "spiele/vulkan-flitzer/touch.html": {"stand": "271e902c602d8f81", "updates": [
+      {"zeit": "2026-12-23 07:58:43", "neu": ["Einladungslinks öffnen gleich die Seite zum Beitreten"]},
       {"zeit": "2026-12-23 07:53:50", "neu": ["Jetzt mit Stufen, Münzen und allen Items", "Neuer Knopf Spezial für die Fähigkeit des Fahrers", "Handy und PC können wieder zusammen fahren"]}
     ]},
     "spiele/zahlenband.html": {"stand": "eba79a29333fe0e2", "updates": [

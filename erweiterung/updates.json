@@ -31,22 +31,27 @@
     "spiele/sprungheld.html": {"stand": "a878f15f05fe20a1", "updates": []},
     "spiele/sternenfaenger.html": {"stand": "7c816973138a624b", "updates": []},
     "spiele/ursuppe.html": {"stand": "87e8bc1143cbbb9e", "updates": []},
-    "spiele/vulkan-flitzer/items.html": {"stand": "dabc6a5b13101dfa", "updates": [
+    "spiele/vulkan-flitzer/items.html": {"stand": "759ce6f42e0fe780", "updates": [
+      {"zeit": "2026-12-23 07:53:50", "neu": ["Kleine Verbesserungen und Fehlerbehebungen"]},
       {"zeit": "2026-12-22 19:37:29", "neu": ["10 neue Items, mit Münzen verbessern", "Jeder Fahrer hat eine eigene Fähigkeit", "Fortschrittsleiste mit 40 Stufen: neue Autos, Fahrer, Strecken und Items freischalten", "Zwei zufällige Strecken zur Auswahl"]},
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/normal.html": {"stand": "e3aaa267ee748a9a", "updates": [
+    "spiele/vulkan-flitzer/normal.html": {"stand": "2b6107fd3a342ea1", "updates": [
+      {"zeit": "2026-12-23 07:53:50", "neu": ["Alles in einer Version: allein, mit Freunden oder auf Zeit", "Items lassen sich an- und ausschalten", "Handy und PC können wieder zusammen fahren"]},
       {"zeit": "2026-12-22 19:37:29", "neu": ["Fortschrittsleiste mit 40 Stufen: neue Autos, Fahrer, Strecken und Items freischalten", "Zwei zufällige Strecken zur Auswahl", "Autos und Fahrer mit eigenen Stärken"]},
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/online.html": {"stand": "3f9f386bbeb5ecb3", "updates": [
+    "spiele/vulkan-flitzer/online.html": {"stand": "759ce6f42e0fe780", "updates": [
+      {"zeit": "2026-12-23 07:53:50", "neu": ["Kleine Verbesserungen und Fehlerbehebungen"]},
       {"zeit": "2026-12-22 19:37:29", "neu": ["10 neue Items, mit Münzen verbessern", "Jeder Fahrer hat eine eigene Fähigkeit", "Fortschrittsleiste mit 40 Stufen: neue Autos, Fahrer, Strecken und Items freischalten", "Allein gegen Computer: Zwei zufällige Strecken zur Auswahl"]},
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/touch.html": {"stand": "cf57d38a4848ec2b", "updates": []},
+    "spiele/vulkan-flitzer/touch.html": {"stand": "43fa2b9f69351ff2", "updates": [
+      {"zeit": "2026-12-23 07:53:50", "neu": ["Jetzt mit Stufen, Münzen und allen Items", "Neuer Knopf Spezial für die Fähigkeit des Fahrers", "Handy und PC können wieder zusammen fahren"]}
+    ]},
     "spiele/zahlenband.html": {"stand": "eba79a29333fe0e2", "updates": [
       {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Zahlenfabrik"]}
     ]}

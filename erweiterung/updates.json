@@ -37,7 +37,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/normal.html": {"stand": "9da09b16ac83b5a3", "updates": [
+    "spiele/vulkan-flitzer/normal.html": {"stand": "2a85f055832ff5a7", "updates": [
+      {"zeit": "2026-12-24 10:57:41", "neu": ["Fünf Strecken ganz neu verlegt: mit Brücken, Unterführungen und jedes Mal anderem Verlauf", "Viel Neues am Rand: Skischanze, Riesenroboter, Karussell, Winkekatze, Hexen, Geisterschiff und mehr", "Neue Bestenlisten für die fünf umgebauten Strecken"]},
       {"zeit": "2026-12-24 10:27:11", "neu": ["Fünf neue Strecken: Frostgipfel, Neonstadt, Zuckerland, Kirschblütental und Geisterwald", "Konto: Spiel auf jedem Gerät mit deinem Fortschritt weiter", "Strecken wechseln, ohne dass die Seite neu lädt"]},
       {"zeit": "2026-12-23 07:58:43", "neu": ["Einladungslinks öffnen gleich die Seite zum Beitreten"]},
       {"zeit": "2026-12-23 07:53:50", "neu": ["Alles in einer Version: allein, mit Freunden oder auf Zeit", "Items lassen sich an- und ausschalten", "Handy und PC können wieder zusammen fahren"]},
@@ -51,7 +52,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/touch.html": {"stand": "456100b24a292372", "updates": [
+    "spiele/vulkan-flitzer/touch.html": {"stand": "2605230ba7c96750", "updates": [
+      {"zeit": "2026-12-24 10:57:41", "neu": ["Fünf Strecken ganz neu verlegt: mit Brücken, Unterführungen und jedes Mal anderem Verlauf", "Viel Neues am Rand: Skischanze, Riesenroboter, Karussell, Winkekatze, Hexen, Geisterschiff und mehr", "Neue Bestenlisten für die fünf umgebauten Strecken"]},
       {"zeit": "2026-12-24 10:27:11", "neu": ["Fünf neue Strecken: Frostgipfel, Neonstadt, Zuckerland, Kirschblütental und Geisterwald", "Konto: Spiel auf jedem Gerät mit deinem Fortschritt weiter", "Strecken wechseln, ohne dass die Seite neu lädt"]},
       {"zeit": "2026-12-23 07:58:43", "neu": ["Einladungslinks öffnen gleich die Seite zum Beitreten"]},
       {"zeit": "2026-12-23 07:53:50", "neu": ["Jetzt mit Stufen, Münzen und allen Items", "Neuer Knopf Spezial für die Fähigkeit des Fahrers", "Handy und PC können wieder zusammen fahren"]}

@@ -37,7 +37,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/normal.html": {"stand": "2a85f055832ff5a7", "updates": [
+    "spiele/vulkan-flitzer/normal.html": {"stand": "ba65c29bdd12b18e", "updates": [
+      {"zeit": "2026-12-24 11:18:26", "neu": ["Vulkaninsel, Mars, Ägypten und Höllenschlund ganz neu verlegt: jetzt auch mit Brücken und Unterführungen", "Viel Neues am Rand: Dinosaurier, Riesenkrake, Raketenstart, Ufo, Riesenkobra, fliegende Teppiche, Feuerdrache und mehr", "Neue Bestenlisten für die vier umgebauten Strecken", "Bestzeiten der umgebauten Strecken werden jetzt auch im Konto gespeichert"]},
       {"zeit": "2026-12-24 10:57:41", "neu": ["Fünf Strecken ganz neu verlegt: mit Brücken, Unterführungen und jedes Mal anderem Verlauf", "Viel Neues am Rand: Skischanze, Riesenroboter, Karussell, Winkekatze, Hexen, Geisterschiff und mehr", "Neue Bestenlisten für die fünf umgebauten Strecken"]},
       {"zeit": "2026-12-24 10:27:11", "neu": ["Fünf neue Strecken: Frostgipfel, Neonstadt, Zuckerland, Kirschblütental und Geisterwald", "Konto: Spiel auf jedem Gerät mit deinem Fortschritt weiter", "Strecken wechseln, ohne dass die Seite neu lädt"]},
       {"zeit": "2026-12-23 07:58:43", "neu": ["Einladungslinks öffnen gleich die Seite zum Beitreten"]},
@@ -52,7 +53,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/touch.html": {"stand": "2605230ba7c96750", "updates": [
+    "spiele/vulkan-flitzer/touch.html": {"stand": "10e57d9e81c54d87", "updates": [
+      {"zeit": "2026-12-24 11:18:26", "neu": ["Vulkaninsel, Mars, Ägypten und Höllenschlund ganz neu verlegt: jetzt auch mit Brücken und Unterführungen", "Viel Neues am Rand: Dinosaurier, Riesenkrake, Raketenstart, Ufo, Riesenkobra, fliegende Teppiche, Feuerdrache und mehr", "Neue Bestenlisten für die vier umgebauten Strecken", "Bestzeiten der umgebauten Strecken werden jetzt auch im Konto gespeichert"]},
       {"zeit": "2026-12-24 10:57:41", "neu": ["Fünf Strecken ganz neu verlegt: mit Brücken, Unterführungen und jedes Mal anderem Verlauf", "Viel Neues am Rand: Skischanze, Riesenroboter, Karussell, Winkekatze, Hexen, Geisterschiff und mehr", "Neue Bestenlisten für die fünf umgebauten Strecken"]},
       {"zeit": "2026-12-24 10:27:11", "neu": ["Fünf neue Strecken: Frostgipfel, Neonstadt, Zuckerland, Kirschblütental und Geisterwald", "Konto: Spiel auf jedem Gerät mit deinem Fortschritt weiter", "Strecken wechseln, ohne dass die Seite neu lädt"]},
       {"zeit": "2026-12-23 07:58:43", "neu": ["Einladungslinks öffnen gleich die Seite zum Beitreten"]},

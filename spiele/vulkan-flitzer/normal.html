@@ -2361,7 +2361,9 @@ function proj(c){if(!c.mM)c.mM={i:0};if(c.pA===c.pB||!c.pA)c.pA={...AUS};
  if(!c.auf)lokal(MAIN,c.x,c.y,c.z,c.mM,c.mM.i,14);
  // Abkürzung in Reichweite?
  const s=c.mM.s;if(!c.kC){for(const C of CUTS){const d=wrapS(s-C.s0);if(d>-6&&d<34&&Math.abs(C.y[0]-c.y)<14&&MAIN.raum[c.mM.i]!=='hoehle'){lokal(C,c.x,c.y,c.z,c.pA,Math.max(0,Math.round(d/C.ds)),16);if(!c.pA.out)c.kC=C;break}}}
- if(c.kC){const C=c.kC,p=c.pA;lokal(C,c.x,c.y,c.z,p,clamp(p.i,0,C.n-1),12);const aufC=!p.out&&Math.abs(p.lat)<p.hw+C.mar[p.i]+1&&Math.abs(c.y-p.y)<9,aufM=Math.abs(c.mM.lat)<c.mM.hw+2&&Math.abs(c.y-c.mM.y)<5;
+ if(c.kC){const C=c.kC,p=c.pA;lokal(C,c.x,c.y,c.z,p,clamp(p.i,0,C.n-1),12);const aufC=!p.out&&Math.abs(p.lat)<p.hw+C.mar[p.i]+1&&c.y-p.y>-2.6&&c.y-p.y<8,aufM=Math.abs(c.mM.lat)<c.mM.hw+2&&Math.abs(c.y-c.mM.y)<5;
+  // liegt der Weg über uns und wir stehen auf der Hauptstrecke, gilt die Hauptstrecke
+  if(c.auf&&c.y<p.y-3.4){const u=lerp(C.s0,C.s1,clamp(p.s/C.L,0,1))%MAIN.L,q=lokal(MAIN,c.x,c.y,c.z,{},MAIN.id(Math.round(u/MAIN.ds)),30);if(Math.abs(q.lat)<q.hw+4&&Math.abs(c.y-q.y)<4){c.auf=null;c.kC=null;Object.assign(c.mM,q);c.ps=null}}
   if(c.auf){if(p.s>C.L-5||p.out&&p.i>C.n/2){c.auf=null;c.kC=null;lokal(MAIN,c.x,c.y,c.z,c.mM,MAIN.id(Math.round(C.s1/MAIN.ds)),20)}}
   else if(aufC&&!aufM&&p.s>4)c.auf=C;else if(!aufC&&wrapS(s-C.s0)>50||p.out&&p.i>2)c.kC=null}
  Object.assign(c.pM,c.mM);
@@ -2370,7 +2372,8 @@ function proj(c){if(!c.mM)c.mM={i:0};if(c.pA===c.pB||!c.pA)c.pA={...AUS};
 // am Rand entlang gleiten: nur der Anteil quer zur Kante geht weg, das Tempo bleibt fast erhalten
 function gleit(c,nx,nz,v,be=.997){const v0=Math.hypot(c.vx,c.vz);c.vx-=nx*v;c.vz-=nz*v;const v1=Math.hypot(c.vx,c.vz);if(v1>1.5){const z=Math.min(v0*be,v1+v*.9)/v1;c.vx*=z;c.vz*=z}}
 // weiche Leitplanke: je näher am Rand, desto stärker wird die Bewegung in Fahrtrichtung umgelenkt; nichts springt
-function limit(c){if(c.fl)return;const T=[],hh=c.air?22:6;if(c.mM.lat!=null&&!c.auf&&Math.abs(c.y-c.mM.y)<hh)T.push([MAIN,c.mM]);if(c.kC&&!c.pA.out&&Math.abs(c.y-c.pA.y)<hh)T.push([c.kC,c.pA]);if(c.route&&T.length===2&&c.route===c.kC&&c.pA.s>6&&Math.abs(c.pA.lat)<c.pA.hw+9)T.shift();let ex=1e9,b=null;for(const[P,p]of T){
+function limit(c){if(c.fl)return;const T=[],hh=c.air?22:6;if(c.mM.lat!=null&&!c.auf&&Math.abs(c.y-c.mM.y)<hh)T.push([MAIN,c.mM]);if(c.kC&&!c.pA.out&&c.y-c.pA.y<hh&&c.y-c.pA.y>(c.auf?-hh:-2.2))T.push
+([c.kC,c.pA]);if(c.route&&T.length===2&&c.route===c.kC&&c.pA.s>6&&Math.abs(c.pA.lat)<c.pA.hw+9)T.shift();let ex=1e9,b=null;for(const[P,p]of T){
 const e=Math.abs(p.lat)-(p.hw+P.mar[p.i]);if(e<ex){ex=e;b=[P,p]}}if(!b)return;const[P,p]=b,eng=P.mar[p.i]<2;if(c.air&&P.raum&&P.bel[p.i]&&P.bel[p.i]!=='burg'&&c.y>p.y+.8)c.vy-=P.bel[p.i]==='gang'?.55:.14;const
 W=eng?2.2:2.8;if(ex<-W||eng&&c.y<p.y-1.8&&!(P.raum&&P.raum[p.i]==='hoehle'))return;
  const s=Math.sign(p.lat)||1,nx=P.nx[p.i]*s,nz=P.nz[p.i]*s,k=clamp((ex+W)/W,0,1),v=c.vx*nx+c.vz*nz;
@@ -2386,7 +2389,7 @@ function boden(c,vm,gr,onRoad,onA){c.wet=0;const g=c.pM.i!=null&&MAIN.raum[c.pM.
  if(onRoad||onA){c.surf=g?'dirt':'wood';return[VMAX*(onA&&!onRoad?.96:1),onA&&c.kC===CUTS[3]?3.4:7.2]}c.surf=g?'off':'wood';return[VMAX*(g?.64+(c.W?.o||0)+(c.pas===3?.17:0):.80),g?5.4:6.6]}
 // nach dem Schritt: Fortschritt, sichere Stelle, Absturz
 function nach(c,dt){if(c.fl)return;const ps=c.pM.s;c.cutNow=c.auf||null;if(c.ps!=null)c.prog+=wrapS(ps-c.ps);c.ps=ps;const r=c.auf?c.pA:c.mM,P=c.auf||MAIN;
- if(c.auf&&c.auf.fl&&!c.air&&c.pA.s>=c.auf.fl[0]&&c.pA.s<c.auf.fl[1]-8){c.fl={C:c.auf,s:c.pA.s,l:c.pA.lat,v:Math.max(18,Math.hypot(c.vx,c.vz))};c.drift=0;c.charge=0;if(c===player){snd.boost();camS.sh=.3}return}
+ if(c.auf&&c.auf.fl&&(!c.air||Math.abs(c.y-c.pA.y)<3.5)&&c.pA.s>=c.auf.fl[0]&&c.pA.s<c.auf.fl[1]-8){c.fl={C:c.auf,s:c.pA.s,l:c.pA.lat,v:Math.max(18,Math.hypot(c.vx,c.vz))};c.drift=0;c.charge=0;if(c===player){snd.boost();camS.sh=.3}return}
  if(!c.air&&Math.abs(c.y-r.y)<1.8&&Math.abs(r.lat)<r.hw+3){if(!c.auf){c.sS=c.mM.s;c.sP=c.prog}c.lost=0}
  else if(!c.air&&(Math.abs(c.y-r.y)>4||P.mar[r.i]<1&&Math.abs(r.lat)>r.hw+6)){c.lost+=dt;if(c.lost>.55){
 c.lost=0;if(c===player)msg('Runtergefallen!',1.2);respawn(c)}}}
@@ -2396,10 +2399,16 @@ function flug(c,dt){const f=c.fl,C=f.C;f.v+=(C.fl[2]-f.v)*Math.min(1,dt*3);f.s+=
  const p=c.pA;p.i=clamp(Math.round(f.s/C.ds),0,C.n-1);p.s=f.s;p.lat=f.l;p.y=c.y;p.hw=C.hw[p.i];p.out=false;c.kC=c.auf=c.cutNow=C;const u=lerp(C.s0,C.s1,f.s/C.L)%MAIN.L;c.pM.s=u;c.pM.i=MAIN.id(Math.round(u/MAIN.ds));c.pM.lat=99;if(c.ps!=null)c.prog+=wrapS(u-c.ps);c.ps=u;
  if(f.s>=C.fl[1]){c.fl=null;const v=Math.min(f.v,34);c.vx=Math.sin(c.yaw)*v;c.vz=Math.cos(c.yaw)*v;c.vy=0;c.air=false}}
 // Kamera: bleibt über der Fahrbahn im freien Raum, schaut nie von unten durch die Bahn und zoomt weich statt zu springen
-let kK=1;const KO_={i:0};function kam(c,x,h,z){const ex=c.x,ey=c.y+2.4,ez=c.z;let f=1;if(c.fl&&c.fl.C.rohr){const a=at(c.fl.C,Math.max(0,c.fl.s-6.5));kK=1;return[a.x,a.y+1.9,a.z]}
- const P=c.auf||MAIN,i0=(c.auf?c.pA:c.mM||KO_).i;if(state!=='end'&&!c.fl&&i0!=null){const o=lokal(P,x,c.y,z,KO_,i0,10);if(!o.out){const w=o.hw+(P.raum&&P.bel[o.i]==='gang'?-2.6:Math.min(1.2,P.mar[o.i]-.5)),
-q=Math.abs(o.lat)-w;if(q>0&&q<11){const s=Math.sign(o.lat);x-=P.nx[o.i]*s*q;z-=P.nz[o.i]*s*q}if(Math.abs(c.y-o.y)<12)h=Math.max(h,o.y+2.5);if(P.raum&&P.bel[o.i]==='gang')h=Math.min(h,Math.max(o.y+6.6,c.y+2))}}
- for(let i=2;i<=10;i++){const t=i/10;if(drin(ex+(x-ex)*t,ey+(h-ey)*t,ez+(z-ez)*t,.5)){f=(i-1)/10;break}}kK=f<kK?kK+(f-kK)*.3:Math.min(f,kK+.014);const k=Math.max(.24,kK);const y=ey+(h-ey)*k+(1-k)*1.1;return[ex+(x-ex)*k,Math.max(y,flurH(x,z,c.y+1)+.9),ez+(z-ez)*k]}
+let kK=1;const KO_={i:0},KV={x:0,y:0,z:0,a:1e9,b:0,c:0,r:0};
+// Verschiebung der Kamera weich nachführen, nur nach dem Umsetzen sofort
+const weich=(c,x,h,z,x0,h0,z0)=>{const n=Math.abs(c.x-KV.a)+Math.abs(c.y-KV.b)+Math.abs(c.z-KV.c)>8?1:Math.max(.16,KV.r);KV.a=c.x;KV.b=c.y;KV.c=c.z;KV.x+=(x-x0-KV.x)*n;KV.y+=(h-h0-KV.y)*n;KV.z+=(z-z0-KV.z)*n;return[x0+KV.x,h0+KV.y,z0+KV.z]};
+function kam(c,x,h,z){const ex=c.x,ey=c.y+2.4,ez=c.z,x0=x,h0=h,z0=z;let f=1;if(c.fl&&c.fl.C.rohr){const a=at(c.fl.C,Math.max(0,c.fl.s-6.5));kK=1;KV.r+=(.95-KV.r)*.07;return weich(c,a.x,a.y+1.9,a.z,x0,h0,z0)}
+ const P=c.auf||MAIN,i0=(c.auf?c.pA:c.mM||KO_).i;if(state!=='end'&&!c.fl&&i0!=null){const o=lokal(P,x,c.y,z,KO_,i0,10);if(!o.out){const g_=P.raum&&P.bel[o.i]==='gang',w=g_?o.hw-2.6:Math.max(o.hw+Math.min(1.2,P.mar[o.i]-.5),Math.abs((c.auf?c.pA:c.mM||KO_).lat||0)),
+q0=Math.abs(o.lat)-w,q=q0*clamp((15-q0)/6,0,1);if(q>0){const s=Math.sign(o.lat);x-=P.nx[o.i]*s*q;z-=P.nz[o.i]*s*q}if(Math.abs(c.y-o.y)<12)h=Math.max(h,o.y+2.5);if(P.raum&&P.bel[o.i]==='gang')h=Math.min(h,Math.max(o.y+6.6,c.y+2))}}
+ KV.r=0;[x,h,z]=weich(c,x,h,z,x0,h0,z0);
+
+ for(let i=2;i<=10;i++){const t=i/10;if(drin(ex
++(x-ex)*t,ey+(h-ey)*t,ez+(z-ez)*t,.5)){f=(i-1)/10;break}}kK=f<kK?kK+(f-kK)*.3:Math.min(f,kK+.014);const k=Math.max(.24,kK);const y=ey+(h-ey)*k+(1-k)*1.1;return[ex+(x-ex)*k,Math.max(y,flurH(x,z,c.y+1)+.9),ez+(z-ez)*k]}
 // abgerundeter Quader; Bild wird von der jeweiligen Seite aufgelegt
 function RoundedBoxGeometry(w,h,d,s,r){const n=2*s+1,g=new THREE.BoxGeometry(2,2,2,n,n,n),p=g.attributes.position,q=g.attributes.normal,t=g.attributes.uv,H=[w/2,h/2,d/2];const lauf=v=>{const i=Math.round((v+1)/2*n);return i<=s?[-1,-Math.tan((1-i/s)*PI/4)]:[1,Math.tan((i-s-1)/s*PI/4)]};
  for(let i=0;i<p.count;i++){const P=[p.getX(i),p.getY(i),p.getZ(i)],N=[q.getX(i),q.getY(i),q.getZ(i)],k=N.findIndex(v=>Math.abs(v)>.5),D=[0,0,0],S=[0,0,0];for(let a=0;a<3;a++){if(a===k){D[a]=S[a]=Math.sign(N[a])}else[S[a],D[a]]=lauf(P[a])}const l=Math.hypot(...D);for(let a=0;a<3;a++){D[a]/=l;P[a]=S[a]*(H[a]-r)+D[a]*r}p.setXYZ(i,...P);q.setXYZ(i,...D);k===0?t.setXY(i,P[2]/40,P[1]/40):k===1?t.setXY(i,P[0]/40,P[2]/40):t.setXY(i,P[0]/40,P[1]/40)}return g}
@@ -3150,8 +3159,7 @@ let rZeit=0;function mapStep(dt){zugS=(zugS+dt*21)%TR.L;rZeit+=dt;const a=rZeit*
  for(const c of cars){if(c.off||c.rem||c.fl||c.y>500||c.y<-400)continue;
   if(Math.abs(c.y-OG)<5&&c.x<0&&c.z>-125)for(let k=0;k<W.length;k++){const w=W[k],dx=c.x-w.x,dz=c.z-w.z,l=dx*w.nx+dz*w.nz,f=dx*w.tx+dz*w.tz;if(Math.abs(l)>4.4||Math.abs(f)>8.2)continue;const s=Math.sign(l)||1,v=c.vx*w.tx+c.vz*w.tz;if(k===W.length-1&&f<-5.6||f>7&&k===0&&v>21){const q=Math.min(.36,(f<0?8.2+f:8.2-f)*.12+.02);c.x+=w.tx*Math.sign(f)*q;c.z+=w.tz*Math.sign(f)*q;if(f<0&&v>20.6){const e=(v-20.6)*Math.min(1,dt*14);c.vx-=w.tx*e;c.vz-=w.tz*e}continue}
     if(v>7){const q=Math.min(.3,4.4-Math.abs(l)),e=c.vx*w.nx*s+c.vz*w.nz*s;c.x+=w.nx*s*q;c.z+=w.nz*s*q;if(e<2){c.vx+=w.nx*s*(2-e)*.3;c.vz+=w.nz*s*(2-e)*.3}continue}
-    c.x+=w.nx*s*(4.4-Math.abs(l));c.z+=
-w.nz*s*(4.4-Math.abs(l));c.vx=w.tx*16+w.nx*s*13;c.vz=w.tz*16+w.nz*s*13;if(!(c.spinT>0)&&!(c.inv>0)&&!(c.ghost>0)&&state!=='menu'){c.spinT=c.spinM=.9;c.inv=2.2;c.spinD=s;c.air=true;c.airT=0;c.vy=6;c.hit=Math.max(c.hit,10);if(c===player)msg('Vom Zug erwischt!',1.3)}break}
+    {const q=Math.min(.55,4.4-Math.abs(l));c.x+=w.nx*s*q;c.z+=w.nz*s*q}c.vx=w.tx*16+w.nx*s*13;c.vz=w.tz*16+w.nz*s*13;if(!(c.spinT>0)&&!(c.inv>0)&&!(c.ghost>0)&&state!=='menu'){c.spinT=c.spinM=.9;c.inv=2.2;c.spinD=s;c.air=true;c.airT=0;c.vy=6;c.hit=Math.max(c.hit,10);if(c===player)msg('Vom Zug erwischt!',1.3)}break}
   if(c.y<2&&c.y>-1&&c.x<0){const dx=c.x-saugP.x,dz=c.z-saugP.z,d=Math.hypot(dx,dz);if(d<7.2&&d>.01){c.x+=dx/d*(7.2-d);c.z+=dz/d*(7.2-d);const v=c.vx*dx/d+c.vz*dz/d;if(v<0){c.vx-=dx/d*v*1.5;c.vz-=dz/d*v*1.5;c.hit=Math.max(c.hit,-v)}}}
   // auf der Hüpfburg auch im Hüpfen lenkbar bleiben, damit niemand stehen bleibt
   if(c.air&&!c.auf&&c.mM.i!=null&&MAIN.bel[c.mM.i]==='burg'&&state!=='menu'&&!(c.spinT>0)){const g=c.inp.gas-(c.inp.br||0)*.7,v=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw);if(g>0&&v<26||g<0&&v>-8){c.vx+=Math.sin(c.yaw)*g*30*dt;c.vz+=Math.cos(c.yaw)*g*30*dt}c.yaw-=(c.st||0)*1.1*dt}

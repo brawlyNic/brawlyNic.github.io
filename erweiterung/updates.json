@@ -37,7 +37,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/normal.html": {"stand": "ebdbff4a6f83bdf7", "updates": [
+    "spiele/vulkan-flitzer/normal.html": {"stand": "07bf6211ff1cb91f", "updates": [
+      {"zeit": "2026-12-25 13:31:04", "neu": ["Alle Shuttles (Papageien-Taxi, Ufo, Seilbahn und Co.) bringen einen jetzt viel weiter: Man ist doppelt so schnell am Absetzpunkt wie mit normaler Fahrt"]},
       {"zeit": "2026-12-25 13:15:03", "neu": ["Haus-Strecke: Auf den Treppen fährt man jetzt glatt hinunter, ohne zu hüpfen", "Alle Bestenlisten beim Zeitfahren starten wieder bei null"]},
       {"zeit": "2026-12-25 12:55:37", "neu": ["Haus-Strecke: Man wird in schnellen Kurven nicht mehr grundlos zurückgesetzt", "Die Kamera springt neben der Strecke nicht mehr", "Der Klötzchen-Zug schubst das Auto sanfter weg"]},
       {"zeit": "2026-12-25 10:58:33", "neu": ["Die Haus-Strecke ist neu gebaut: Jetzt fährt man über Bücher, Tische, Decken, Treppenteppiche und Klötzchen statt über Plastikbahnen", "Neu im Garten: eine unterirdische Höhle mit Sitzsäcken und Fernseher", "Das Auto bleibt viel besser auf der Strecke und hängt nicht mehr fest", "Schönere Räume mit Lichtflecken, Bildern und vielen kleinen Sachen am Fahrbahnrand", "Neue Bestenliste für die Haus-Strecke"]},
@@ -58,7 +59,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/touch.html": {"stand": "146ba2846ca42def", "updates": [
+    "spiele/vulkan-flitzer/touch.html": {"stand": "5de270e3d5e80c46", "updates": [
+      {"zeit": "2026-12-25 13:31:04", "neu": ["Alle Shuttles (Papageien-Taxi, Ufo, Seilbahn und Co.) bringen einen jetzt viel weiter: Man ist doppelt so schnell am Absetzpunkt wie mit normaler Fahrt"]},
       {"zeit": "2026-12-25 13:15:03", "neu": ["Haus-Strecke: Auf den Treppen fährt man jetzt glatt hinunter, ohne zu hüpfen", "Alle Bestenlisten beim Zeitfahren starten wieder bei null"]},
       {"zeit": "2026-12-25 12:55:37", "neu": ["Haus-Strecke: Man wird in schnellen Kurven nicht mehr grundlos zurückgesetzt", "Die Kamera springt neben der Strecke nicht mehr", "Der Klötzchen-Zug schubst das Auto sanfter weg"]},
       {"zeit": "2026-12-25 10:58:33", "neu": ["Die Haus-Strecke ist neu gebaut: Jetzt fährt man über Bücher, Tische, Decken, Treppenteppiche und Klötzchen statt über Plastikbahnen", "Neu im Garten: eine unterirdische Höhle mit Sitzsäcken und Fernseher", "Das Auto bleibt viel besser auf der Strecke und hängt nicht mehr fest", "Schönere Räume mit Bildern und vielen kleinen Sachen am Fahrbahnrand", "Neue Bestenliste für die Haus-Strecke"]},

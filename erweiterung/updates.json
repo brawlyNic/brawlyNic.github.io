@@ -37,7 +37,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/normal.html": {"stand": "e0feb7b027d15145", "updates": [
+    "spiele/vulkan-flitzer/normal.html": {"stand": "573873bbb3dc05b3", "updates": [
+      {"zeit": "2026-12-25 10:30:10", "neu": ["Auf neun Strecken gibt es jetzt ganz neue Abkürzungen: Mitflüge! Über das leuchtende Feld am Straßenrand fahren und abheben", "Mit dabei sind unter anderem Papagei, Drache, fliegender Teppich, Ufo, Seilbahn und Zuckerwatte-Wolke, zwei verschiedene je Strecke", "Auch die Computer-Fahrer fliegen manchmal mit"]},
       {"zeit": "2026-12-24 12:11:53", "neu": ["Neue Strecke Spielzeughaus: als Spielzeugauto quer durch ein ganzes Haus, etwa 5 Minuten je Runde", "Wohnzimmer mit Weihnachtsbaum, Küche, Bad, zwei Kinderzimmer, Keller, Garage und Finale im Garten", "Ein Klötzchen-Zug fährt über die Bahn, also Augen auf an den Schranken", "Viele neue, ganz andere Abkürzungen zum Entdecken", "Eigene Bestenliste und Karte je Stockwerk"]},
       {"zeit": "2026-12-24 11:18:26", "neu": ["Vulkaninsel, Mars, Ägypten und Höllenschlund ganz neu verlegt: jetzt auch mit Brücken und Unterführungen", "Viel Neues am Rand: Dinosaurier, Riesenkrake, Raketenstart, Ufo, Riesenkobra, fliegende Teppiche, Feuerdrache und mehr", "Neue Bestenlisten für die vier umgebauten Strecken", "Bestzeiten der umgebauten Strecken werden jetzt auch im Konto gespeichert"]},
       {"zeit": "2026-12-24 10:57:41", "neu": ["Fünf Strecken ganz neu verlegt: mit Brücken, Unterführungen und jedes Mal anderem Verlauf", "Viel Neues am Rand: Skischanze, Riesenroboter, Karussell, Winkekatze, Hexen, Geisterschiff und mehr", "Neue Bestenlisten für die fünf umgebauten Strecken"]},
@@ -54,7 +55,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/touch.html": {"stand": "1c056ddb9f0ec230", "updates": [
+    "spiele/vulkan-flitzer/touch.html": {"stand": "ec93843d69fec844", "updates": [
+      {"zeit": "2026-12-25 10:30:10", "neu": ["Auf neun Strecken gibt es jetzt ganz neue Abkürzungen: Mitflüge! Über das leuchtende Feld am Straßenrand fahren und abheben", "Mit dabei sind unter anderem Papagei, Drache, fliegender Teppich, Ufo, Seilbahn und Zuckerwatte-Wolke, zwei verschiedene je Strecke", "Auch die Computer-Fahrer fliegen manchmal mit"]},
       {"zeit": "2026-12-24 12:11:53", "neu": ["Neue Strecke Spielzeughaus: als Spielzeugauto quer durch ein ganzes Haus, etwa 5 Minuten je Runde", "Wohnzimmer mit Weihnachtsbaum, Küche, Bad, zwei Kinderzimmer, Keller, Garage und Finale im Garten", "Ein Klötzchen-Zug fährt über die Bahn, also Augen auf an den Schranken", "Viele neue, ganz andere Abkürzungen zum Entdecken", "Eigene Bestenliste und Karte je Stockwerk"]},
       {"zeit": "2026-12-24 11:18:26", "neu": ["Vulkaninsel, Mars, Ägypten und Höllenschlund ganz neu verlegt: jetzt auch mit Brücken und Unterführungen", "Viel Neues am Rand: Dinosaurier, Riesenkrake, Raketenstart, Ufo, Riesenkobra, fliegende Teppiche, Feuerdrache und mehr", "Neue Bestenlisten für die vier umgebauten Strecken", "Bestzeiten der umgebauten Strecken werden jetzt auch im Konto gespeichert"]},
       {"zeit": "2026-12-24 10:57:41", "neu": ["Fünf Strecken ganz neu verlegt: mit Brücken, Unterführungen und jedes Mal anderem Verlauf", "Viel Neues am Rand: Skischanze, Riesenroboter, Karussell, Winkekatze, Hexen, Geisterschiff und mehr", "Neue Bestenlisten für die fünf umgebauten Strecken"]},

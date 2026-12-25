@@ -2385,6 +2385,8 @@ W=eng?2.2:2.8;if(ex<-W||eng&&c.y<p.y-1.8&&!(P.raum&&P.raum[p.i]==='hoehle'))retu
 function stoss(c){const R_=1.2,p_=c.auf?c.pA:c.mM,P_=c.auf||MAIN,aus=p_.i!=null&&Math.abs(c.y-p_.y)<6&&Math.abs(p_.lat)>p_.hw+P_.mar[p_.i]-.5?Math.sign(p_.lat):0;for(const i of um(c.x,c.z)){const o=QU[i];if(c.y+1.3>=o.y1||c.y+2<=o.y0)continue;const dx=c.x-o.x,dz=c.z-o.z,u=dx*o.c-dz*o.s,v=dx*o.s+dz*o.c,qu=clamp(u,-o.hx,o.hx),qv=clamp(v,-o.hz,o.hz);let a=u-qu,b=v-qv,d=Math.hypot(a,b);if(d>=R_)continue;let t;if(d>1e-4){t=R_-d;a/=d;b/=d}else{const eu=o.hx-Math.abs(u),ev=o.hz-Math.abs(v);if(eu<ev){a=Math.sign(u)||1;b=0;t=eu+R_}else{a=0;b=Math.sign(v)||1;t=ev+R_}t=Math.min(t,2)}
   const nx=a*o.c+b*o.s,nz=-a*o.s+b*o.c;if(aus&&(nx*P_.nx[p_.i]+nz*P_.nz[p_.i])*aus>.2)continue;t=Math.min(t,.5);c.x+=nx*t;c.z+=nz*t;const w=c.vx*nx+c.vz*nz;if(w<0){gleit(c,-nx,-nz,-w,.94);c.tch=.4;if(w<-9)c.hit=Math.max(c.hit,-w*.5)}}}
 // Untergrund: Tempo und Griff
+// auf Treppen bleibt das Auto beim Hinunterfahren am Boden, statt von Stufe zu Stufe zu hüpfen
+function klebt(c){const p=c.mM;if(c.auf||p.i==null||Math.abs(p.lat)>p.hw+4||Math.abs(c.y-p.y)>5)return false;for(let k=-3;k<4;k++)if(MAIN.bel[MAIN.id(p.i+k)]==="treppe")return true;return false}
 function boden(c,vm,gr,onRoad,onA){c.wet=0;const g=c.pM.i!=null&&MAIN.raum[c.pM.i]==='garten';if(!c.air&&imPool(c.x,c.z)&&c.gy<POOL.y-1.5){c.surf='water';c.wet=1;return[VMAX*(c.pas===3?.6:.42),5]}
  if(onRoad||onA){c.surf=g?'dirt':'wood';return[VMAX*(onA&&!onRoad?.96:1),onA&&c.kC===CUTS[3]?3.4:7.2]}c.surf=g?'off':'wood';return[VMAX*(g?.64+(c.W?.o||0)+(c.pas===3?.17:0):.80),g?5.4:6.6]}
 // nach dem Schritt: Fortschritt, sichere Stelle, Absturz
@@ -3193,7 +3195,7 @@ const SN=700;let sk=0;const skP=new THREE.BufferAttribute(new Float32Array(SN*12
 function skid(a,b,nx,nz){const o=sk*4;sk=(sk+1)%SN;const w=.17;skP.setXYZ(o,a[0]-nx*w,a[1],a[2]-nz*w);skP.setXYZ(o+1,a[0]+nx*w,a[1],a[2]+nz*w);skP.setXYZ(o+2,b[0]-nx*w,b[1],b[2]-nz*w);skP.setXYZ(o+3,b[0]+nx*w,b[1],b[2]+nz*w);if(WC)for(let i=0;i<4;i++){const v=new V3().fromBufferAttribute(skP,o+i).applyMatrix4(WC);skP.setXYZ(o+i,v.x,v.y,v.z)}skP.needsUpdate=true}
 const gulls=[{m:FALT.l,i:0,cx:0,cz:0,r:0,y:-900,v:1,p:0}],nix=()=>{},NL=()=>-1e3;
 const wegKarte=(g,C)=>{const e=stock(player.y);let an=false;for(let i=0;i<C.n;i+=3){if(stock(C.y[i])===e){g[an?'lineTo':'moveTo'](mS(C.x[i])/3,mS(C.z[i])/3);an=true}else an=false}};
-const HAUS={wegKarte,proj,ground,limit,stoss,boden,nach,flug,kam,licht,fertig,boxen,karteVor,karteNach,fern:c=>stock(c.y)!==stock(player.y),lokal,flurH,oben,drin,zoneAt,blick(c){const C=c.fl.C,a=at(C,Math.min(C.L-.1,c.fl.s+7));camera.lookAt(a.x+Math.sin(c.yaw)*4,a.y+1,a.z+Math.cos(c.yaw)*4)},ZO,QU,WEGE,TEILE,PADS,KICKS,SICHT,TR,at,spr:s=>{zugS=s}};
+const HAUS={wegKarte,proj,ground,limit,stoss,boden,klebt,nach,flug,kam,licht,fertig,boxen,karteVor,karteNach,fern:c=>stock(c.y)!==stock(player.y),lokal,flurH,oben,drin,zoneAt,blick(c){const C=c.fl.C,a=at(C,Math.min(C.L-.1,c.fl.s+7));camera.lookAt(a.x+Math.sin(c.yaw)*4,a.y+1,a.z+Math.cos(c.yaw)*4)},ZO,QU,WEGE,TEILE,PADS,KICKS,SICHT,TR,at,spr:s=>{zugS=s}};
 await stage(95,'Batterien werden eingelegt …',L_);
 return{KARTE,envT,sph,tint,M,rod,box,cyl,puffT,ctex,scene,MAIN,CA,CB,at,WASSER,project,bil:NL,HP:null,DECKS:[],LAVAK:false,t0:1e9,t1:-1,chamber:()=>0,caveW:()=>0,HELL,CVM:null,MixA:[0,0,0,0],gI:()=>0,EGY,EISP:[],MARS,COLL,inDome:()=>false,puff,JM:0,JGAP:0,CUTS,GEH,mAt:()=>0,FL:0,forkD:nix,domAt:nix,PADW:[],cw:()=>null,canv,DOM:[],hR:NL,WL:-1e3,IB:[],Dc:[],Dm:[],NEU,X,PYR:[],greenAt:()=>0,seenE:()=>false,DOME:null,REK:'vulkanflitzer_online_runde_haus',mapStep,caveS0:0,CAVES:[],skid,FALL:{s:-1e6},wAnim:[],mists:[],VX:1e6,VZ:1e6,caveMid:0,mapDraw,stepParts,floats:[],gulls,hemi,HEMI,caveLight,sun,SUN,floraUpdate:nix,cull:[],FOG,FN,j0:0,gerS:gS,ribbon,GEY:[],LAVA:[],DROP:[],KICK:[],PADM:[],GEYS:[],skyMat,uS,sky,FOGD,JGAP_:0,UEB:Object.assign([],{orte:[]}),HAUS,RITT:[],b0:0,b1:0,j1:0,jm:0,GATES:[],FLO:[],LAND:[],terrMat:null,flQ:[1e9]}}
 
@@ -3558,8 +3560,8 @@ function step(c,dt){if(c.lavaT>0)return lavaStep(c,dt);if(WASSER)return stepW(c,
  // Hoehe
  c.dk=false;const hF=ground(c,c.x+fx*1.35,c.z+fz*1.35),hB=ground(c,c.x-fx*1.25,c.z-fz*1.25),hL=ground(c,c.x+fz*1.05,c.z-fx*1.05),hRt=ground(c,c.x-fz*1.05,c.z+fx*1.05),dk4=c.dk;c.dk=false;let gh=Math.max(ground(c,c.x,c.z),(hF+hB+hL+hRt)/4-.25);c.onDeck=c.dk;
  const gv=(gh-c.gy)/dt;
- if(c.air){c.airT+=dt;c.vy-=(MARS&&!inDome(c.x,c.z)?18:25)*dt;c.y+=c.vy*dt;if(c.y<=gh){const im=-c.vy;c.y=gh;c.air=false;c.susV-=clamp(im*.55,0,7);if(im>5)c.land=im;c.vy=0}}
- else{if(c.vy-gv>5.5&&gh<c.y-.02){c.air=true;c.airT=0;c.vy=clamp(c.vy,-4,11);c.y+=c.vy*dt}else{c.vy=lerp(c.vy,clamp(gv,-20,14),.35);c.y=gh}}
+ if(c.air){c.airT+=dt;c.vy-=(MARS&&!inDome(c.x,c.z)?18:25)*dt;c.y+=c.vy*dt;if(c.y<=gh){const im=-c.vy;c.y=gh;c.air=false;const auf=HAUS?im+clamp(gv,-30,0):im;c.susV-=clamp(auf*.55,0,7);if(auf>5)c.land=auf;c.vy=HAUS?clamp(gv,-30,0):0}}
+ else{const sanft=y=>{const q=.15+.75*Math.hypot(c.vx,c.vz)*dt;c.y=HAUS?c.y+clamp(y-c.y,-q-.1,q):y};if(HAUS&&gv<=0&&HAUS.klebt(c)){c.vy=Math.max(gv,-40);sanft(gh)}else if(c.vy-gv>5.5&&gh<c.y-.02){c.air=true;c.airT=0;c.vy=clamp(c.vy,-4,11);c.y+=c.vy*dt}else{c.vy=lerp(c.vy,clamp(gv,-20,14),.35);sanft(gh)}}
  c.gy=gh;
  let tp=c.air?clamp(c.vy*.035,-.35,.3):Math.atan2(hF-hB,2.6),tr=c.air?c.roll*.98:Math.atan2(hRt-hL,2.1);tp=clamp(tp,-.7,.7);tr=clamp(tr,-.5,.5);c.pitchG=c.air?0:tp;const f=1-Math.exp(-dt*(c.air?4:13));c.pitch+=(tp-c.pitch)*f;c.roll+=(tr-c.roll)*f;
  c.susV+=(-c.sus*160-c.susV*13)*dt;c.sus+=c.susV*dt;c.spin+=vF*dt;c.ghost=Math.max(0,c.ghost-dt);
@@ -4285,7 +4287,7 @@ let zName=zNick(zGet('vulkanflitzer_name',''));const zId=()=>zDev+'-'+zHash(zNam
 const zB=new Map,zOk=(id,e)=>/^[a-z0-9]{10}-[a-z0-9]{1,7}$/.test(id)&&e&&typeof e==='object'&&Number.isInteger(e.t)&&e.t>=zMin&&e.t<=zMax;
 function zPut(id,e){if(!zOk(id,e))return false;const o=zB.get(id);if(o&&o.t<=e.t)return false;zB.set(id,{n:zNick(e.n),t:e.t});return true}
 // Bestenliste der gewählten Strecke
-function zWahl(){const an=zCons.length;zClose();zB.clear();zTxt='';const s=(WAHL==='insel'?'':WAHL)+(LAGE2.includes(WAHL)?'2':'');zTopic=`vflitzer/${TEST?'test':'zeit'}1`+(s&&'-'+s);zKey='vulkanflitzer_bestenliste'+(TEST?'_test':'')+(s&&'_'+s);try{for(const[id,e]of JSON.parse(zGet(zKey,'[]')))zPut(id,e)}catch(e){}if(an)zNet()}
+function zWahl(){const an=zCons.length;zClose();zB.clear();zTxt='';const s=(WAHL==='insel'?'':WAHL)+(LAGE2.includes(WAHL)?'2':'');zTopic=`vflitzer/${TEST?'test':'zeit'}2`+(s&&'-'+s);zKey='vulkanflitzer_bestenliste2'+(TEST?'_test':'')+(s&&'_'+s);try{for(const[id,e]of JSON.parse(zGet(zKey,'[]')))zPut(id,e)}catch(e){}if(an)zNet()}
 const zList=()=>[...zB].map(([id,e])=>({id,...e})).sort((a,b)=>a.t-b.t),zSave=()=>zSet(zKey,JSON.stringify(zList().slice(0,150).map(e=>[e.id,{n:e.n,t:e.t}])));
 const zMine=()=>zB.get(zId())?.t||0,zFmt=ms=>{const c=Math.floor(ms/10),m=Math.floor(c/6000),s=c%6000;return m+':'+String(Math.floor(s/100)).padStart(2,'0')+'.'+String(s%100).padStart(2,'0')};
 const zSend=(r,id,e)=>r.pub(zTopic+'/'+id,{n:e.n,t:e.t},true);

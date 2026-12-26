@@ -73,14 +73,14 @@ p{margin:0 0 14px;line-height:1.45;font-size:16px}
 
 <div class="dialog" id="start"><div class="karte">
   <h1>Kippwetter</h1>
-  <p>Du bist Plitsch, die letzte Pfütze im alten Glashaus. Kipp dein Handy, werde Eis oder Dampf und bring die Blumen zum Blühen.</p>
+  <p>Du bist Plitsch, die letzte Pfütze im alten Glashaus. Kipp dein Handy, ruck es zum Hüpfen, schüttle dich zu Eis oder Dampf und bring die Blumen zum Blühen.</p>
   <div id="level"></div>
   <div class="reihe"><button class="gross" id="los">Spielen</button><button class="klein" id="steuer"></button><button class="klein" id="ton"></button></div>
 </div></div>
 <div class="dialog" id="pauseD" hidden><div class="karte">
   <h2>Pause</h2>
   <p>Halte das Handy bequem und tippe auf „Gerade stellen“, dann gilt diese Haltung als waagrecht.</p>
-  <div class="reihe"><button class="gross" id="weiter">Weiter</button><button class="klein" id="kal">Gerade stellen</button><button class="klein" id="empf"></button>
+  <div class="reihe"><button class="gross" id="weiter">Weiter</button><button class="klein" id="kal">Gerade stellen</button><button class="klein" id="empf"></button><button class="klein" id="schuett"></button>
   <button class="klein" id="neu">Level neu starten</button><button class="klein" id="menu">Zur Levelauswahl</button></div>
 </div></div>
 <div class="dialog" id="fertig" hidden><div class="karte">
@@ -98,19 +98,19 @@ const klemm=(v,a,b)=>v<a?a:v>b?b:v;
 const LEVEL=[
  {n:'Aufgewacht',w:40,h:14,f:1,start:[3,9],ziel:[36,10],samen:[[12,8],[20,11],[29,7]],
   bau(l){l.r(1,3,38,8);l.s(10,10,4,1);l.p('/',9,10);l.p('\\',14,10);l.r(18,11,5,1);l.s(28,9,3,2);l.p('W',25,10)},
-  t:[[0,'Kipp das Handy nach links oder rechts, dann fließt Plitsch.'],[15,'Mit „Hüpf“ kommst du über Stufen und aus Gruben.'],[31,'Fließ zur trockenen Blume!']]},
+  t:[[0,'Kipp das Handy nach links oder rechts, dann fließt Plitsch.'],[15,'Ruck das Handy kurz nach oben oder tippe auf „Hüpf“. So kommst du über Stufen und aus Gruben.'],[31,'Fließ zur trockenen Blume!']]},
  {n:'Durch die Ritze',w:44,h:20,f:1,start:[3,7],ziel:[41,17],samen:[[8,16],[19,7],[25,17]],
   bau(l){l.r(1,3,20,6);l.r(17,9,1,3);l.r(6,12,37,6);l.s(24,12,2,5);l.p('F',31,17);l.p('F',32,17);l.p('W',28,17);l.s(36,16,3,2)},
   t:[[0,'Wasser passt durch jede Ritze.'],[22,'Am Wasserhahn füllst du dich wieder auf.'],[29,'Feuer kannst du löschen. Das kostet ein paar Tropfen.']]},
  {n:'Kalt erwischt',w:46,h:14,f:2,start:[3,9],ziel:[42,10],samen:[[6,9],[21,9],[39,8]],
   bau(l){l.r(1,3,44,8);l.f('B',12,3,1,8);l.f('S',18,11,7,1);l.p('W',15,10);l.p('k',30,10);l.f('d',35,3,1,8);l.s(38,10,2,1)},
-  t:[[0,'Neu: Eis! Nimm als Eisblock Schwung und brich durch die morsche Wand.'],[13,'Trockener Sand saugt Wasser auf. Eis rutscht drüber.'],[25,'Nur Eis ist hart genug für den Schalter.'],[36,'Eis kann nicht hüpfen und keine Blumen gießen. Werde wieder Wasser.']]},
+  t:[[0,'Neu: Eis! Schüttle das Handy hin und her oder tippe auf „Eis“. Dann nimm Schwung und brich durch die morsche Wand.'],[13,'Trockener Sand saugt Wasser auf. Eis rutscht drüber.'],[25,'Nur Eis ist hart genug für den Schalter.'],[36,'Eis kann nicht hüpfen und keine Blumen gießen. Werde wieder Wasser.']]},
  {n:'Eisbrecher',w:50,h:25,f:2,start:[3,7],ziel:[45,19],samen:[[16,7],[20,21],[41,17]],
   bau(l){l.r(1,3,18,6);l.f('B',10,9,4,1);l.r(10,10,4,4);l.r(6,13,43,7);l.r(18,20,5,2);l.f('=',18,20,5,1);l.p('F',26,19);l.p('W',28,19);l.f('S',30,20,6,1);l.p('k',33,19);l.f('d',37,13,1,7);l.s(40,19,3,1)},
-  t:[[0,'Als Eis kannst du stampfen. Such den morschen Boden!'],[15,'Durch Gitter tropft Wasser, Eis bleibt oben liegen.'],[27,'Eis schmilzt im Feuer. Also erst löschen, dann gefrieren.']]},
+  t:[[0,'Als Eis kannst du mit einem Ruck stampfen. Such den morschen Boden!'],[15,'Durch Gitter tropft Wasser, Eis bleibt oben liegen.'],[27,'Eis schmilzt im Feuer. Also erst löschen, dann gefrieren.']]},
  {n:'Leicht wie Luft',w:30,h:30,f:3,start:[4,26],ziel:[6,9],samen:[[10,26],[19,17],[14,8]],
   bau(l){l.r(1,22,28,6);l.r(22,8,5,15);l.r(4,4,23,6);l.r(18,16,4,3);l.p('W',16,27)},
-  t:[[0,'Neu: Dampf! Er steigt nach oben, aber nur, solange er warm ist.'],[17,'Der Balken am Dampf-Knopf zeigt, wie lange du noch schwebst.']]},
+  t:[[0,'Neu: Dampf! Schüttle weiter, bis du schwebst. Das geht nur, solange du warm bist.'],[17,'Der Balken am Dampf-Knopf zeigt, wie lange du noch schwebst.']]},
  {n:'Das Windrad',w:48,h:18,f:3,start:[3,13],ziel:[43,14],samen:[[11,13],[23,13],[34,7]],
   bau(l){l.r(1,6,46,9);l.s(14,6,2,9);l.r(7,2,3,4);l.p('t',8,3);l.f('e',14,11,2,4);l.f('S',20,15,8,1);l.p('W',18,14);l.k(21,6,5,9);l.p('W',30,14);l.s(33,9,2,6)},
   t:[[0,'Dampf treibt das Windrad oben im Kamin an.'],[16,'In kalter Luft wird Dampf sofort zu Wasser. Hier hilft etwas anderes.'],[28,'Diese Mauer ist hoch. Schweb drüber!']]},
@@ -138,7 +138,7 @@ let L=null, nr=0, P=[], modus=WASSER, koerper=null, winkel=0, zielWinkel=0, waer
 let mx=0,my=0,mvx=0,mvy=0,boden=0,sprungPause=0,punkt=[0,0],zeit=0,sieg=0,laeuft=false,funken=[],takt=0,hinweisI=-1,meldungBis=0;
 let kamX=0,kamY=0,blinz=2;
 const lade=()=>{try{return JSON.parse(localStorage.getItem('kippwetter'))||{}}catch(e){return {}}};
-const stand=Object.assign({frei:0,samen:{},ton:true,empf:1,kippen:true},lade());
+const stand=Object.assign({frei:0,samen:{},ton:true,empf:1,kippen:true,schuettel:1},lade());
 const sichere=()=>{try{localStorage.setItem('kippwetter',JSON.stringify(stand))}catch(e){}};
 
 function fuelle(){
@@ -485,14 +485,41 @@ function lage(e){
   const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180,dx=Math.cos(b)*Math.sin(g),dy=-Math.sin(b);
   let w=screen.orientation&&screen.orientation.angle!=null?screen.orientation.angle:(window.orientation||0);w=(w+360)%360;
   roh=Math.asin(klemm(w===90?-dy:w===270?dy:w===180?-dx:dx,-1,1));sensor=true;
-  if(stand.kippen){let a=(roh-null0)*EMPF[stand.empf][1];if(Math.abs(a)<.025)a=0;zielWinkel=klemm(a,-.8,.8);}
+  if(stand.kippen&&performance.now()-ruckZeit>250){let a=(roh-null0)*EMPF[stand.empf][1];if(Math.abs(a)<.025)a=0;zielWinkel=klemm(a,-.8,.8);}
+}
+/* Schütteln: Ruck auf und ab = Aktion, mehrmals hin und her = nächste Form */
+const SCHUETTEL=[['Schütteln: aus',0],['Schütteln: normal',9],['Schütteln: nur fest',15],['Schütteln: leicht',6]];
+let schwere=[0,0,0],ruckSeite=0,ruckZahl=0,ruckZeit=-1e9,ruckPause=0;
+function naechsteForm(){
+  if(L.d.f<2){melde('Eis und Dampf lernst du in den nächsten Leveln.');return;}
+  for(let k=1;k<L.d.f;k++)if(wechsle((modus+k)%L.d.f)){try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}return;}
+}
+function bewegung(e){
+  const m=e.accelerationIncludingGravity,a=e.acceleration;if(!m||m.x==null)return;
+  const roh3=[m.x,m.y,m.z];
+  if(!schwere[0]&&!schwere[1]&&!schwere[2])schwere=roh3.slice();
+  schwere=schwere.map((v,i)=>v+(roh3[i]-v)*.06);
+  const b=a&&a.x!=null?[a.x,a.y,a.z]:roh3.map((v,i)=>v-schwere[i]);
+  const grenze=SCHUETTEL[stand.schuettel][1],t=performance.now();
+  if(!grenze||!laeuft||sieg)return;
+  const l=Math.hypot(...schwere)||1,w=(((screen.orientation&&screen.orientation.angle!=null?screen.orientation.angle:window.orientation||0)%360)+360)%360;
+  const seite=w%180===90?b[1]:b[0],hoch=(b[0]*schwere[0]+b[1]*schwere[1]+b[2]*schwere[2])/l;
+  if(t<ruckPause)return;
+  if(Math.abs(seite)>grenze&&Math.abs(seite)>Math.abs(hoch)){
+    const s=Math.sign(seite);
+    if(t-ruckZeit>450){ruckZahl=0;ruckSeite=0;}
+    if(s!==ruckSeite){ruckSeite=s;ruckZahl++;}
+    ruckZeit=t;
+    if(ruckZahl>=4){ruckZahl=0;ruckSeite=0;ruckPause=t+800;naechsteForm();}
+  }else if(Math.abs(hoch)>grenze&&Math.abs(hoch)>Math.abs(seite)*1.3&&t-ruckZeit>350){ruckPause=t+450;aktion();}
 }
 let horcht=false;
 async function sensorAn(){
-  if(!stand.kippen||horcht)return;
-  try{const D=window.DeviceOrientationEvent;if(D&&D.requestPermission&&await D.requestPermission()!=='granted'){stand.kippen=false;knoepfe();melde('Kein Zugriff auf den Kippsensor. Wische zum Steuern nach links und rechts.');return;}}catch(e){}
-  addEventListener('deviceorientation',lage);horcht=true;
-  setTimeout(()=>{if(!sensor)melde(matchMedia('(pointer:coarse)').matches?'Kein Kippsensor gefunden. Wische zum Steuern nach links und rechts.':'Am PC: Pfeiltasten kippen, Leertaste hüpft, 1 2 3 wechselt die Form.',6)},1500);
+  if((!stand.kippen&&!stand.schuettel)||horcht)return;
+  try{const f=[window.DeviceOrientationEvent,window.DeviceMotionEvent].filter(D=>D&&D.requestPermission).map(D=>D.requestPermission());
+    if((await Promise.all(f)).some(r=>r!=='granted')){stand.kippen=false;stand.schuettel=0;knoepfe();melde('Kein Zugriff auf den Kippsensor. Wische zum Steuern nach links und rechts.');return;}}catch(e){}
+  addEventListener('deviceorientation',lage);addEventListener('devicemotion',bewegung);horcht=true;
+  setTimeout(()=>{if(!sensor&&stand.kippen)melde(matchMedia('(pointer:coarse)').matches?'Kein Kippsensor gefunden. Wische zum Steuern nach links und rechts.':'Am PC: Pfeiltasten kippen, Leertaste hüpft, 1 2 3 wechselt die Form.',6)},1500);
 }
 let zieh=null;
 cv.addEventListener('pointerdown',e=>{if(!stand.kippen||!sensor)zieh={id:e.pointerId,x:e.clientX}});
@@ -520,7 +547,7 @@ function hud(){
 let hinweisAb=0;
 function zeig(id){for(const d of ['start','pauseD','fertig'])$(d).hidden=d!==id;$('hud').hidden=!!id;}
 function knoepfe(){
-  $('ton').textContent=stand.ton?'Ton: an':'Ton: aus';$('steuer').textContent=stand.kippen?'Steuerung: Kippen':'Steuerung: Wischen';$('empf').textContent=EMPF[stand.empf][0];
+  $('ton').textContent=stand.ton?'Ton: an':'Ton: aus';$('steuer').textContent=stand.kippen?'Steuerung: Kippen':'Steuerung: Wischen';$('empf').textContent=EMPF[stand.empf][0];$('schuett').textContent=SCHUETTEL[stand.schuettel][0];
   $('level').innerHTML=LEVEL.map((l,i)=>{const s=stand.samen[i];return `<button data-i="${i}" ${i>stand.frei?'disabled':''}><b>${i+1}</b>${l.n}<br><span>${s==null?'&nbsp;':'●'.repeat(s)+'○'.repeat(3-s)}</span></button>`}).join('');
   $('los').textContent=stand.frei?'Weiterspielen':'Spielen';
 }
@@ -547,6 +574,7 @@ $('level').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)spie
 $('ton').onclick=()=>{stand.ton=!stand.ton;sichere();tonAn();knoepfe()};
 $('steuer').onclick=()=>{stand.kippen=!stand.kippen;sichere();knoepfe()};
 $('empf').onclick=()=>{stand.empf=(stand.empf+1)%3;sichere();knoepfe()};
+$('schuett').onclick=()=>{stand.schuettel=(stand.schuettel+1)%4;sichere();knoepfe();sensorAn()};
 $('pause').onclick=pause;
 $('weiter').onclick=()=>{tonAn();laeuft=true;zeig(null)};
 $('kal').onclick=()=>{null0=roh;$('kal').textContent='Gerade gestellt ✓';setTimeout(()=>$('kal').textContent='Gerade stellen',1500)};

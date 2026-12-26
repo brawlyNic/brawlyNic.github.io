@@ -10,7 +10,9 @@
     "spiele/htl-labyrinth/drohne.html": {"stand": "550622c850df23bb", "updates": []},
     "spiele/htl-labyrinth/drohnenflug.html": {"stand": "5103438d7ec1b7b7", "updates": []},
     "spiele/ki-flugschule.html": {"stand": "f1c1858267c98528", "updates": []},
-    "spiele/kippwetter.html": {"stand": "4c86abb3cdcafd2b", "updates": []},
+    "spiele/kippwetter.html": {"stand": "0ae14ef0b6ab62b1", "updates": [
+      {"zeit": "2026-12-26 10:50:01", "neu": ["Schütteln wechselt zwischen Wasser, Eis und Dampf", "Ein Ruck nach oben lässt Plitsch hüpfen"]}
+    ]},
     "spiele/kisten-logik/index.html": {"stand": "cf4346d732cc3b55", "updates": [
       {"zeit": "2026-12-22 19:17:39", "neu": ["Neuer Name: Kisten-Chaos"]}
     ]},

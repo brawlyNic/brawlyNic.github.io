@@ -37,9 +37,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/normal.html": {"stand": "e111d4fef50f32b4", "updates": [
-      {"zeit": "2026-12-26 10:27:41", "neu": ["Zeitfahren: Woody besucht abends zwischen 18:30 und 20:30 eine Bestenliste nach der anderen und greift dort die Bestzeit an"]},
-      {"zeit": "2026-12-26 10:22:45", "neu": ["Zeitfahren: Jeden Abend zwischen 18:30 und 20:30 greift Woody auf allen Strecken die Bestzeit an", "Computerfahrer bleiben nicht mehr zwischen zwei Wegen stecken"]},
+    "spiele/vulkan-flitzer/normal.html": {"stand": "98bfdeeaa5dc9560", "updates": [
+      {"zeit": "2026-12-26 10:22:45", "neu": ["Computerfahrer bleiben nicht mehr zwischen zwei Wegen stecken"]},
       {"zeit": "2026-12-25 13:31:04", "neu": ["Alle Shuttles (Papageien-Taxi, Ufo, Seilbahn und Co.) bringen einen jetzt viel weiter: Man ist doppelt so schnell am Absetzpunkt wie mit normaler Fahrt"]},
       {"zeit": "2026-12-25 13:15:03", "neu": ["Haus-Strecke: Auf den Treppen fährt man jetzt glatt hinunter, ohne zu hüpfen", "Alle Bestenlisten beim Zeitfahren starten wieder bei null"]},
       {"zeit": "2026-12-25 12:55:37", "neu": ["Haus-Strecke: Man wird in schnellen Kurven nicht mehr grundlos zurückgesetzt", "Die Kamera springt neben der Strecke nicht mehr", "Der Klötzchen-Zug schubst das Auto sanfter weg"]},
@@ -61,9 +60,8 @@
       {"zeit": "2026-12-22 18:37:27", "neu": ["4 neue Strecken", "Neue Autos", "Neues Startmenü"]},
       {"zeit": "2026-12-22 17:30:18", "neu": ["Lava in der Höhle", "Zeitfahren mit Bestenliste"]}
     ]},
-    "spiele/vulkan-flitzer/touch.html": {"stand": "07b0d11a87660f16", "updates": [
-      {"zeit": "2026-12-26 10:27:41", "neu": ["Zeitfahren: Woody besucht abends zwischen 18:30 und 20:30 eine Bestenliste nach der anderen und greift dort die Bestzeit an"]},
-      {"zeit": "2026-12-26 10:22:45", "neu": ["Zeitfahren: Jeden Abend zwischen 18:30 und 20:30 greift Woody auf allen Strecken die Bestzeit an", "Computerfahrer bleiben nicht mehr zwischen zwei Wegen stecken"]},
+    "spiele/vulkan-flitzer/touch.html": {"stand": "38cc005130097f6f", "updates": [
+      {"zeit": "2026-12-26 10:22:45", "neu": ["Computerfahrer bleiben nicht mehr zwischen zwei Wegen stecken"]},
       {"zeit": "2026-12-25 13:31:04", "neu": ["Alle Shuttles (Papageien-Taxi, Ufo, Seilbahn und Co.) bringen einen jetzt viel weiter: Man ist doppelt so schnell am Absetzpunkt wie mit normaler Fahrt"]},
       {"zeit": "2026-12-25 13:15:03", "neu": ["Haus-Strecke: Auf den Treppen fährt man jetzt glatt hinunter, ohne zu hüpfen", "Alle Bestenlisten beim Zeitfahren starten wieder bei null"]},
       {"zeit": "2026-12-25 12:55:37", "neu": ["Haus-Strecke: Man wird in schnellen Kurven nicht mehr grundlos zurückgesetzt", "Die Kamera springt neben der Strecke nicht mehr", "Der Klötzchen-Zug schubst das Auto sanfter weg"]},

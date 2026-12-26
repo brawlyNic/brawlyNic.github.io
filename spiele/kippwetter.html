@@ -44,11 +44,14 @@ p{margin:0 0 14px;line-height:1.45;font-size:16px}
 .gross{background:#f58a4b;color:#2b1408;font-weight:800;font-size:18px;border-radius:16px;padding:14px 26px;min-height:50px}
 .klein{background:#ffffff1f;font-weight:700;border-radius:14px;padding:12px 17px;min-height:46px;font-size:15px}
 .reihe{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-#level{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:9px;margin:4px 0 16px}
-#level button{background:#ffffff1f;border-radius:14px;padding:9px 5px;min-height:70px;font-size:12.5px;font-weight:700;line-height:1.2}
-#level button b{display:block;font-size:20px}
-#level button:disabled{opacity:.35}
-#level span{color:#ffd45e;letter-spacing:2px}
+.breit{width:auto;padding:0 16px;border-radius:22px;font-size:15px;font-weight:700}
+#samen i.bl{border-radius:50%;background:#e8567a}
+#samen span{margin-right:6px}#samen span:last-child{margin:0}
+#stand:empty{display:none}#stand{color:#ffd45e;font-weight:700}
+#ort{position:absolute;left:0;right:0;top:34%;text-align:center;font-weight:900;font-size:clamp(26px,6vw,46px);color:#fffdf4;text-shadow:0 2px 0 #0b2221,0 0 18px #0b2221aa;opacity:0}
+#ort.da{animation:ort 2.6s ease-out}
+@keyframes ort{0%{opacity:0;transform:translateY(10px)}15%,65%{opacity:1;transform:none}100%{opacity:0}}
+.plan{margin:auto;text-align:center}.plan canvas{display:block;margin:0 auto 8px;background:#0b2221;border-radius:10px;touch-action:manipulation}.plan .reihe{align-items:center}
 </style>
 </head>
 <body>
@@ -56,10 +59,12 @@ p{margin:0 0 14px;line-height:1.45;font-size:16px}
 <div id="hud" hidden>
   <div class="oben">
     <button class="rund" id="pause" aria-label="Pause">❚❚</button>
-    <div id="samen" aria-label="Glühsamen"><i></i><i></i><i></i></div>
+    <div id="samen"><i class="bl"></i><span id="zB" aria-label="Blumen"></span><i class="da"></i><span id="zS" aria-label="Glühsamen"></span></div>
+    <button class="rund breit" id="karteB">Karte</button>
     <div class="platz"></div>
     <div id="menge" aria-label="Wassermenge"><b></b></div>
   </div>
+  <div id="ort"></div>
   <div id="hinweis"></div>
   <div class="unten">
     <div id="formen">
@@ -73,19 +78,20 @@ p{margin:0 0 14px;line-height:1.45;font-size:16px}
 
 <div class="dialog" id="start"><div class="karte">
   <h1>Kippwetter</h1>
-  <p>Du bist Plitsch, die letzte Pfütze im alten Glashaus. Kipp dein Handy, ruck es zum Hüpfen, schüttle dich zu Eis oder Dampf und bring die Blumen zum Blühen.</p>
-  <div id="level"></div>
-  <div class="reihe"><button class="gross" id="los">Spielen</button><button class="klein" id="steuer"></button><button class="klein" id="ton"></button></div>
+  <p>Du bist Plitsch, die letzte Pfütze im alten Glashaus. Erkunde eine große, zusammenhängende Welt, finde neue Formen und bring zwölf Blumen zum Blühen. Kippen lenkt, ein Ruck hüpft, Schütteln wechselt die Form.</p>
+  <p id="stand"></p>
+  <div class="reihe"><button class="gross" id="los">Spielen</button><button class="klein" id="frisch">Neu beginnen</button><button class="klein" id="steuer"></button><button class="klein" id="ton"></button></div>
 </div></div>
 <div class="dialog" id="pauseD" hidden><div class="karte">
   <h2>Pause</h2>
   <p>Halte das Handy bequem und tippe auf „Gerade stellen“, dann gilt diese Haltung als waagrecht.</p>
   <div class="reihe"><button class="gross" id="weiter">Weiter</button><button class="klein" id="kal">Gerade stellen</button><button class="klein" id="empf"></button><button class="klein" id="schuett"></button>
-  <button class="klein" id="neu">Level neu starten</button><button class="klein" id="menu">Zur Levelauswahl</button></div>
+  <button class="klein" id="neu">Zurück zum letzten Hahn</button><button class="klein" id="menu">Zum Hauptmenü</button></div>
 </div></div>
+<div class="dialog" id="karteD" hidden><div class="plan"><canvas id="plan"></canvas><div class="reihe"><span id="kText"></span><button class="klein" id="kZu">Schließen</button></div></div></div>
 <div class="dialog" id="fertig" hidden><div class="karte">
   <h2 id="fT"></h2><p id="fP"></p>
-  <div class="reihe"><button class="gross" id="naechst">Nächstes Level</button><button class="klein" id="nochmal">Nochmal</button><button class="klein" id="menu2">Levelauswahl</button></div>
+  <div class="reihe"><button class="gross" id="nochmal">Weiter erkunden</button><button class="klein" id="menu2">Hauptmenü</button></div>
 </div></div>
 
 <script>
@@ -94,73 +100,118 @@ const $=id=>document.getElementById(id), T=40, N=50, R=7, DT=1/120, G=1100;
 const WASSER=0, EIS=1, DAMPF=2, DAMPFZEIT=7;
 const klemm=(v,a,b)=>v<a?a:v>b?b:v;
 
-/* ---------- Level: alles ist Mauer, r() gräbt Räume, s() füllt, p() setzt Dinge ---------- */
-const LEVEL=[
- {n:'Aufgewacht',w:40,h:14,f:1,start:[3,9],ziel:[36,10],samen:[[12,8],[20,11],[29,7]],
-  bau(l){l.r(1,3,38,8);l.s(10,10,4,1);l.p('/',9,10);l.p('\\',14,10);l.r(18,11,5,1);l.s(28,9,3,2);l.p('W',25,10)},
-  t:[[0,'Kipp das Handy nach links oder rechts, dann fließt Plitsch.'],[15,'Ruck das Handy kurz nach oben oder tippe auf „Hüpf“. So kommst du über Stufen und aus Gruben.'],[31,'Fließ zur trockenen Blume!']]},
- {n:'Durch die Ritze',w:44,h:20,f:1,start:[3,7],ziel:[41,17],samen:[[8,16],[19,7],[25,17]],
-  bau(l){l.r(1,3,20,6);l.r(17,9,1,3);l.r(6,12,37,6);l.s(24,12,2,5);l.p('F',31,17);l.p('F',32,17);l.p('W',28,17);l.s(36,16,3,2)},
-  t:[[0,'Wasser passt durch jede Ritze.'],[22,'Am Wasserhahn füllst du dich wieder auf.'],[29,'Feuer kannst du löschen. Das kostet ein paar Tropfen.']]},
- {n:'Kalt erwischt',w:46,h:14,f:2,start:[3,9],ziel:[42,10],samen:[[6,9],[21,9],[39,8]],
-  bau(l){l.r(1,3,44,8);l.f('B',12,3,1,8);l.f('S',18,11,7,1);l.p('W',15,10);l.p('k',30,10);l.f('d',35,3,1,8);l.s(38,10,2,1)},
-  t:[[0,'Neu: Eis! Schüttle das Handy hin und her oder tippe auf „Eis“. Dann nimm Schwung und brich durch die morsche Wand.'],[13,'Trockener Sand saugt Wasser auf. Eis rutscht drüber.'],[25,'Nur Eis ist hart genug für den Schalter.'],[36,'Eis kann nicht hüpfen und keine Blumen gießen. Werde wieder Wasser.']]},
- {n:'Eisbrecher',w:50,h:25,f:2,start:[3,7],ziel:[45,19],samen:[[16,7],[20,21],[41,17]],
-  bau(l){l.r(1,3,18,6);l.f('B',10,9,4,1);l.r(10,10,4,4);l.r(6,13,43,7);l.r(18,20,5,2);l.f('=',18,20,5,1);l.p('F',26,19);l.p('W',28,19);l.f('S',30,20,6,1);l.p('k',33,19);l.f('d',37,13,1,7);l.s(40,19,3,1)},
-  t:[[0,'Als Eis kannst du mit einem Ruck stampfen. Such den morschen Boden!'],[15,'Durch Gitter tropft Wasser, Eis bleibt oben liegen.'],[27,'Eis schmilzt im Feuer. Also erst löschen, dann gefrieren.']]},
- {n:'Leicht wie Luft',w:30,h:30,f:3,start:[4,26],ziel:[6,9],samen:[[10,26],[19,17],[14,8]],
-  bau(l){l.r(1,22,28,6);l.r(22,8,5,15);l.r(4,4,23,6);l.r(18,16,4,3);l.p('W',16,27)},
-  t:[[0,'Neu: Dampf! Schüttle weiter, bis du schwebst. Das geht nur, solange du warm bist.'],[17,'Der Balken am Dampf-Knopf zeigt, wie lange du noch schwebst.']]},
- {n:'Das Windrad',w:48,h:18,f:3,start:[3,13],ziel:[43,14],samen:[[11,13],[23,13],[34,7]],
-  bau(l){l.r(1,6,46,9);l.s(14,6,2,9);l.r(7,2,3,4);l.p('t',8,3);l.f('e',14,11,2,4);l.f('S',20,15,8,1);l.p('W',18,14);l.k(21,6,5,9);l.p('W',30,14);l.s(33,9,2,6)},
-  t:[[0,'Dampf treibt das Windrad oben im Kamin an.'],[16,'In kalter Luft wird Dampf sofort zu Wasser. Hier hilft etwas anderes.'],[28,'Diese Mauer ist hoch. Schweb drüber!']]},
- {n:'Wechselbad',w:56,h:24,f:3,start:[3,18],ziel:[52,19],samen:[[10,18],[29,8],[30,18]],
-  bau(l){l.r(1,14,20,6);l.r(17,5,4,10);l.r(17,5,20,5);l.p('W',22,9);l.p('F',25,9);l.p('F',26,9);l.f('B',32,10,4,1);l.r(32,11,4,9);l.r(28,15,26,5);l.f('S',38,20,6,1);l.p('k',46,19);l.f('d',49,15,1,5)},
-  t:[[0,'Jetzt brauchst du alle drei Formen.'],[30,'Dieser Boden sieht morsch aus …']]},
- {n:'Nadelöhr',w:50,h:27,f:3,start:[3,7],ziel:[47,23],samen:[[8,16],[33,16],[43,22]],
-  bau(l){l.r(1,3,14,6);l.r(12,9,1,4);l.r(6,13,20,5);l.p('F',18,17);l.p('F',19,17);l.p('W',22,17);l.r(26,17,3,1);l.r(29,10,8,8);l.r(31,6,3,4);l.p('t',32,7);l.r(37,14,2,4);l.f('e',37,14,2,4);l.r(39,12,10,12);l.f('S',39,24,4,1)},
-  t:[[0,'Klein machen!'],[29,'Such den Kamin.'],[36,'Da unten liegt Sand. In welcher Form springst du?']]},
- {n:'Das große Blühen',w:64,h:30,f:3,start:[3,25],ziel:[50,25],samen:[[17,25],[29,15],[60,10]],
-  bau(l){l.r(1,20,24,7);l.f('S',8,27,4,1);l.f('B',14,20,1,7);l.p('k',20,26);l.f('d',24,20,1,7);l.r(25,20,8,7);l.p('W',31,26);l.r(27,6,4,15);l.r(27,6,20,6);l.p('F',34,11);l.p('F',35,11);l.p('W',38,11);l.r(42,3,3,3);l.p('t',43,4);l.r(47,8,1,4);l.f('e',47,8,1,4);l.r(48,6,14,6);l.r(55,12,1,5);l.r(46,17,17,9);l.p('F',53,25)},
-  t:[[0,'Das letzte Beet wartet. Du weißt, wie es geht!']]}
-];
-
-function baue(i){
-  const d=LEVEL[i], g=Array.from({length:d.h},()=>Array(d.w).fill('#')), dinge=[], kalt=[];
-  const setz=(z,x,y)=>{ if('FWkt'.includes(z)){g[y][x]='.';dinge.push({z,x,y,hp:z==='F'?6:0,an:false,dreh:0,tempo:0});} else g[y][x]=z; };
-  const f=(z,x,y,w,h)=>{for(let b=y;b<y+h;b++)for(let a=x;a<x+w;a++)setz(z,a,b)};
-  d.bau({r:(x,y,w,h)=>f('.',x,y,w,h),s:(x,y,w,h)=>f('#',x,y,w,h),f,p:setz,k:(x,y,w,h)=>kalt.push([x,y,w,h])});
-  return {d,g,dinge,kalt,samen:d.samen.map(([x,y])=>({x:(x+.5)*T,y:(y+.5)*T,da:false}))};
+/* ---------- Die Welt: eine große Karte. Alles ist Mauer, r() gräbt Räume, s() füllt, p()/f() setzt Dinge ---------- */
+const WB=172, WH=100;
+// Name, Himmel (oben, Mitte, unten), Mauerfarbe, Hintergrundmotiv
+const BEREICHE=[
+ ['Rosenhof',['#f7c9a0','#e0b7a0','#6f9a8a'],'#2a4542','bogen'],
+ ['Morgenbeet',['#f2c48a','#b9c9a4','#4f8f85'],'#24423f','bogen'],
+ ['Wurzelkeller',['#8a6a4c','#5f5340','#2d3b33'],'#2b2a22','wurzel'],
+ ['Sandkammer',['#f6d58e','#e3b878','#a9764e'],'#4a3528','bogen'],
+ ['Frostgang',['#cfe8ee','#8fbccb','#3d6b82'],'#223a4c','wurzel'],
+ ['Heizkeller',['#e58a4e','#a34d38','#4b2830'],'#2e1f27','rohr'],
+ ['Wolkenhaus',['#fdf0d8','#cfe3df','#8bb8bd'],'#355458','bogen'],
+ ['Windradhalle',['#f0d9a0','#c4b06e','#6d7a4e'],'#39402c','rohr'],
+ ['Orchideenhaus',['#f3bfd0','#c98fb0','#6a5a86'],'#3a2f4c','bogen'],
+ ['Tropfsteinloch',['#5aa39c','#33716f','#173c44'],'#132b33','wurzel'],
+ ['Nachtgarten',['#1f2b57','#3c3f74','#6b5a86'],'#151a35','stern'],
+ ['Dachgarten',['#8fd0e8','#c4e6dd','#e9e3b4'],'#3f5a4a','stern'],
+ ['Krähennest',['#f0a27c','#c97b86','#6f5c86'],'#3a2d40','rohr'],
+ ['Regenturm',['#7d95a8','#587186','#33495e'],'#22303d','rohr']];
+const ORT=[]; // Umrechnung Bereich -> Welt, auch für Tests
+function baue(){
+  const reihe=v=>Array.from({length:WH},()=>Array(WB).fill(v));
+  const g=reihe('#'),ber=reihe(-1),dinge=[],kalt=[],wind=[],samen=[],blumen=[],schilder=[];
+  const A=(nr,ox,oy,flip,bau)=>{
+    const X=(x,w=1)=>flip?ox-x-w+1:ox+x, um=z=>flip?(z==='/'?'\\':z==='\\'?'/':z):z;
+    ORT[nr]=(x,y)=>[X(x),y+oy];
+    const setz=(z,x,y)=>{if(z!=='#')ber[y][x]=nr;
+      if('FWktID'.includes(z)){g[y][x]='.';dinge.push({z,x,y,ber:nr,hp:z==='F'?6:0,an:false,dreh:0,tempo:0});}else g[y][x]=um(z);};
+    const f=(z,x,y,w=1,h=1)=>{const x0=X(x,w);for(let b=0;b<h;b++)for(let a=0;a<w;a++)setz(z,x0+a,y+oy+b);};
+    bau({f,r:(...a)=>f('.',...a),s:(...a)=>f('#',...a),p:(z,x,y)=>f(z,x,y),
+      k:(x,y,w,h)=>kalt.push([X(x,w),y+oy,w,h]),u:(x,y,w,h)=>wind.push([X(x,w),y+oy,w,h]),
+      samen:(...l)=>l.forEach(([x,y],i)=>samen.push({x:(X(x)+.5)*T,y:(y+oy+.5)*T,id:nr+'.'+i,ber:nr,da:false})),
+      blume:(x,y)=>blumen.push({x:X(x),y:y+oy,ber:nr,an:false,t:0}),
+      sag:(x,y,t)=>schilder.push([X(x),y+oy,t])});
+  };
+  A(6,0,0,0,l=>{l.r(70,24,30,10);l.r(82,34,5,6);l.r(91,11,4,13);l.s(96,27,4,1);l.p('W',98,26);l.p('W',79,33);
+    l.samen([72,26],[89,31],[98,32]);l.sag(79,31,'Links die Windradhalle, rechts das Orchideenhaus, oben durch den Schacht geht es aufs Dach.');});
+  A(0,0,0,0,l=>{l.r(70,40,30,14);l.s(90,46,10,1);l.r(75,54,1,4);l.f('=',94,54,3,1);l.p('W',87,53);l.p('W',97,45);
+    l.samen([72,44],[93,44],[98,51]);
+    l.sag(73,52,'Der Rosenhof. Wenn alle zwölf Blumen blühen, erwacht hier der große Rosenbaum. Eine Ritze führt nach unten.');
+    l.sag(91,52,'Der Wind unter dem Gitter trägt dich aus dem Keller wieder herauf.');});
+  A(1,31,43,0,l=>{l.r(1,3,38,8);l.s(10,10,4,1);l.p('/',9,10);l.p('\\',14,10);l.r(18,11,5,1);l.s(28,9,3,2);l.f('B',16,11);l.p('W',4,10);l.p('W',25,10);l.blume(36,10);
+    l.samen([12,8],[20,11],[29,7]);l.sag(3,9,'Kipp das Handy nach links oder rechts, dann fließt Plitsch.');l.sag(9,9,'Ruck das Handy kurz nach oben oder tippe auf „Hüpf“.');l.sag(34,9,'Fließ zur trockenen Blume, dann blüht sie auf!');});
+  A(2,58,46,0,l=>{l.r(6,12,37,6);l.r(36,9,3,3);l.s(24,12,2,5);l.p('F',31,17);l.p('F',30,17);l.p('W',28,17);l.p('W',14,17);l.p('I',34,17);l.u(36,5,3,13);l.blume(41,17);
+    l.samen([9,16],[25,17],[21,15]);l.sag(20,16,'Wasser passt durch jede Ritze.');l.sag(28,16,'Feuer kannst du löschen. Das kostet ein paar Tropfen, der Hahn füllt dich wieder auf.');});
+  A(3,99,43,0,l=>{l.r(1,3,44,8);l.f('B',12,3,1,8);l.f('S',18,11,7,1);l.p('W',15,10);l.p('k',30,10);l.f('d',33,3,1,8);l.blume(35,10);l.f('B',38,11,4,1);l.p('W',43,10);l.r(45,8,2,3);
+    l.samen([6,8],[21,9],[36,8]);l.sag(6,9,'Diese Wand ist morsch. Nimm als Eisblock Schwung!');l.sag(16,9,'Trockener Sand saugt Wasser auf. Eis rutscht drüber.');l.sag(28,9,'Nur Eis ist hart genug für den Schalter.');l.sag(39,9,'Morscher Boden: Als Eis kannst du ihn einstampfen. Rechts geht es zum Regenturm.');});
+  A(4,150,45,1,l=>{l.r(10,10,4,4);l.r(6,13,43,7);l.r(18,20,5,2);l.f('=',18,20,5,1);l.p('F',26,19);l.p('W',12,19);l.p('W',28,19);l.f('S',30,20,6,1);l.p('k',33,19);l.f('d',37,13,1,7);l.s(40,19,3,1);l.blume(45,19);l.r(49,16,1,3);
+    l.samen([8,18],[20,21],[41,17]);l.sag(16,18,'Durch Gitter tropft Wasser, Eis bleibt oben liegen.');l.sag(27,18,'Eis schmilzt im Feuer. Also erst löschen, dann gefrieren.');l.sag(45,18,'Die Ritze führt in den Heizkeller. Der Durchgang daneben bringt dich zurück in den Wurzelkeller.');});
+  A(5,0,0,0,l=>{l.r(60,70,49,9);l.r(103,65,1,5);l.f('S',90,79,7,1);l.p('F',86,78);l.p('F',85,78);l.p('W',100,78);l.p('W',82,78);l.p('W',74,78);l.s(78,70,2,8);l.r(60,58,3,12);l.r(60,58,4,6);l.p('D',66,78);l.blume(71,78);l.f('B',105,79,3,1);
+    l.samen([98,76],[88,76],[61,61]);l.sag(99,77,'Heiß hier! Rutsch als Eis über den Sand und werde vor dem Feuer wieder Wasser.');l.sag(62,77,'Als Dampf kommst du durch den Kamin wieder hinauf.');l.sag(106,77,'Unter diesem morschen Boden liegt der Nachtgarten.');});
+  A(7,70,19,1,l=>{l.r(1,6,46,9);l.s(14,6,2,9);l.r(7,2,3,4);l.p('t',8,3);l.f('e',14,11,2,4);l.f('S',20,15,8,1);l.p('W',4,14);l.p('W',18,14);l.k(21,6,5,9);l.p('W',30,14);l.s(33,9,2,6);l.p('W',38,14);l.blume(43,14);
+    l.samen([11,13],[23,13],[34,7]);l.sag(6,13,'Dampf treibt das Windrad im Kamin an.');l.sag(17,13,'In kalter Luft wird Dampf sofort zu Wasser. Hier hilft etwas anderes.');l.sag(30,13,'Diese Mauer ist hoch. Schweb drüber!');});
+  A(8,99,14,0,l=>{l.r(1,14,20,6);l.r(17,5,4,10);l.r(17,5,20,5);l.p('W',12,19);l.p('W',22,9);l.p('F',25,9);l.p('F',26,9);l.f('B',32,10,4,1);l.r(32,11,4,9);l.r(28,15,26,5);l.p('W',36,19);l.f('S',38,20,6,1);l.p('k',46,19);l.f('d',49,15,1,5);l.blume(52,19);
+    l.samen([8,18],[29,8],[30,18]);l.sag(16,18,'Der Schacht führt nach oben.');l.sag(30,8,'Dieser Boden sieht morsch aus …');});
+  A(9,53,57,1,l=>{l.r(1,3,14,6);l.r(6,-2,1,5);l.r(12,9,1,4);l.r(6,13,20,5);l.p('W',3,8);l.p('F',18,17);l.p('F',19,17);l.p('W',22,17);l.r(26,17,3,1);l.r(29,10,8,8);l.r(31,6,3,4);l.p('t',32,7);l.r(37,14,2,4);l.f('e',37,14,2,4);l.r(39,12,10,12);l.f('S',39,24,4,1);l.p('W',45,23);l.blume(47,23);
+    l.samen([8,16],[33,16],[43,22]);l.sag(9,7,'Es tropft immer tiefer hinein.');l.sag(30,16,'Such den Kamin.');l.sag(36,16,'Da unten liegt Sand. In welcher Form springst du?');});
+  A(10,100,70,0,l=>{l.r(5,10,3,10);l.r(1,20,24,7);l.p('W',3,26);l.f('S',8,27,4,1);l.f('B',14,20,1,7);l.p('k',20,26);l.f('d',24,20,1,7);l.r(25,20,8,7);l.p('W',31,26);l.r(27,6,4,15);l.r(27,6,20,6);l.p('F',34,11);l.p('F',35,11);l.p('W',38,11);l.r(42,3,3,3);l.p('t',43,4);l.f('e',47,8,1,4);l.r(48,6,14,6);l.r(55,12,1,5);l.r(46,17,17,9);l.p('F',53,25);l.p('W',58,25);l.blume(50,25);
+    l.samen([17,25],[29,15],[60,10]);l.sag(5,25,'Im Nachtgarten brauchst du alle drei Formen.');});
+  A(11,0,0,0,l=>{l.r(91,4,51,7);l.f('S',101,11,6,1);l.s(110,4,2,6);l.p('W',97,10);l.p('W',113,10);l.k(116,4,9,7);l.f('S',116,11,8,1);l.p('W',126,10);l.p('k',130,10);l.f('d',133,4,1,7);l.blume(138,10);
+    l.samen([103,9],[120,9],[140,6]);l.sag(96,9,'Der Dachgarten! Links geht es zum Krähennest.');});
+  A(12,0,0,0,l=>{l.r(44,4,47,7);l.p('W',88,10);l.p('F',84,10);l.p('F',83,10);l.f('B',76,4,1,7);l.p('W',73,10);l.s(67,9,3,2);l.r(58,11,4,2);l.f('=',58,11,4,1);l.r(52,1,3,3);l.p('t',53,2);l.f('e',49,4,1,7);l.p('W',56,10);l.blume(46,10);
+    l.samen([80,8],[60,12],[64,8]);l.sag(86,9,'Aus dem Nest pfeift der Wind. Dreht sich da noch ein Windrad?');});
+  A(13,0,0,0,l=>{l.r(146,38,16,28);l.s(146,54,6,1);l.s(146,43,11,1);l.u(157,40,3,26);l.p('W',148,53);l.p('W',152,65);l.blume(149,42);
+    l.samen([160,49],[154,63],[153,41]);l.sag(148,52,'Der Regenturm. Lass dich vom Aufwind tragen und steuere mit Kippen.');});
+  return {g,ber,dinge,kalt,wind,samen,blumen,schilder};
 }
 
 /* ---------- Zustand ---------- */
-let L=null, nr=0, P=[], modus=WASSER, koerper=null, winkel=0, zielWinkel=0, waerme=DAMPFZEIT;
-let mx=0,my=0,mvx=0,mvy=0,boden=0,sprungPause=0,punkt=[0,0],zeit=0,sieg=0,laeuft=false,funken=[],takt=0,hinweisI=-1,meldungBis=0;
+let L=null, P=[], modus=WASSER, koerper=null, winkel=0, zielWinkel=0, waerme=DAMPFZEIT;
+let mx=0,my=0,mvx=0,mvy=0,boden=0,sprungPause=0,wunsch=0,punkt=[0,0],zeit=0,sieg=0,laeuft=false,funken=[],takt=0,meldungBis=0,schild=null,ort=-1;
 let kamX=0,kamY=0,blinz=2;
-const lade=()=>{try{return JSON.parse(localStorage.getItem('kippwetter'))||{}}catch(e){return {}}};
-const stand=Object.assign({frei:0,samen:{},ton:true,empf:1,kippen:true,schuettel:1},lade());
+const lies=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};
+const stand=Object.assign({ton:true,empf:1,kippen:true,schuettel:1},lies('kippwetter'));
+const leer=()=>({blumen:[],samen:[],koennen:0,tore:[],bruch:[],haehne:[],punkt:null,sicht:[],zeit:0,ende:false});
+let W=Object.assign(leer(),lies('kippwetter-welt')), sicht=new Set(W.sicht);
 const sichere=()=>{try{localStorage.setItem('kippwetter',JSON.stringify(stand))}catch(e){}};
+const sichereWelt=()=>{W.sicht=[...sicht];try{localStorage.setItem('kippwetter-welt',JSON.stringify(W))}catch(e){}};
+const maxN=()=>N+Math.floor(W.samen.length/7)*2;
+const formen=()=>1+W.koennen;
 
 function fuelle(){
   P=[];modus=WASSER;koerper=null;waerme=DAMPFZEIT;
-  for(let i=0;i<N;i++)P.push(teil(punkt[0]+(i%7-3)*11,punkt[1]+16-(i/7|0)*11));
-  mx=punkt[0];my=punkt[1];
+  for(let i=0;i<maxN();i++)P.push(teil(punkt[0]+(i%7-3)*10,punkt[1]+14-(i/7|0)*11));
+  mx=punkt[0];my=punkt[1];mvx=mvy=0;
 }
 const teil=(x,y)=>({x,y,px:x,py:y,vx:0,vy:0,m:WASSER,haupt:true,allein:0,k:0});
-function starte(i){
-  nr=i;L=baue(i);punkt=[(L.d.start[0]+.5)*T,(L.d.start[1]+.5)*T];
-  fuelle();zeit=0;sieg=0;funken=[];hinweisI=-1;meldungBis=0;winkel=zielWinkel=0;kamX=mx;kamY=my;laeuft=true;
+function ladeWelt(){ // Karte bauen und den gespeicherten Fortschritt eintragen
+  L=baue();
+  for(const b of L.blumen)if(W.blumen.includes(b.ber)){b.an=true;b.t=1;}
+  for(const s of L.samen)s.da=W.samen.includes(s.id);
+  for(const t of W.tore)oeffne(t[0],+t.slice(1),true);
+  for(const [x,y] of W.bruch)bruch(x,y,true);
+  for(const o of L.dinge){
+    if(o.z==='I')o.an=W.koennen>0;if(o.z==='D')o.an=W.koennen>1;
+    if(o.z==='k')o.an=W.tore.includes('d'+o.ber);if(o.z==='t')o.an=W.tore.includes('e'+o.ber);
+    if(o.z==='W')o.da=W.haehne.includes(o.x+','+o.y);
+  }
+  punkt=W.punkt||[34.5*T,52.5*T];
+  fuelle();sieg=0;funken=[];meldungBis=0;schild=null;ort=-1;winkel=zielWinkel=0;kamX=mx;kamY=my;laeuft=true;
 }
+function reise(o){punkt=[(o.x+.5)*T,(o.y+.5)*T-8];W.punkt=punkt;fuelle();kamX=mx;kamY=my;ton('hahn');sichereWelt();}
 
 /* ---------- Kollision ---------- */
 const kachel=(x,y)=>y<0||x<0||y>=L.g.length||x>=L.g[0].length?'#':L.g[y][x];
 const fest=(z,m)=>z!=='.'&&(z!=='='||m===EIS);
-function bruch(x,y){
+function bruch(x,y,still){
+  if(!still){W.bruch.push([x,y]);sichereWelt();}
   const st=[[x,y]];
   while(st.length){const [a,b]=st.pop();if(kachel(a,b)!=='B')continue;L.g[b][a]='.';
-    for(let i=0;i<6;i++)funke((a+Math.random())*T,(b+Math.random())*T,'#a8794c',220,5);
+    if(!still)for(let i=0;i<6;i++)funke((a+Math.random())*T,(b+Math.random())*T,'#a8794c',220,5);
     st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1]);}
-  ton('bruch');
+  if(!still)ton('bruch');
 }
 function kollidiere(p){
   const cx=Math.floor(p.x/T),cy=Math.floor(p.y/T);
@@ -220,7 +271,7 @@ function eisPlatz(n){
   return null;
 }
 function wechsle(m,still){
-  if(!L||m===modus||sieg||(m>0&&m>=L.d.f))return false;
+  if(!L||m===modus||sieg||m>=formen())return false;
   if(m===DAMPF&&waerme<1){melde('Noch zu kalt. Warte kurz, bis der Balken voll ist.');return false;}
   if(modus===WASSER)gruppe();
   mitte();
@@ -246,19 +297,26 @@ function wechsle(m,still){
   if(!still)ton(['wasser','eis','dampf'][m]);
   return true;
 }
-function aktion(){
-  if(!laeuft||sieg||sprungPause>0)return;
+function aktion(){if(laeuft&&!sieg)wunsch=.16;} // kurz gemerkt: auch ein etwas zu früher Ruck zählt
+let bodenZeit=1;
+function fuehreAus(){
   const sx=Math.sin(winkel),sy=Math.cos(winkel);
-  if(modus===WASSER){if(boden<.12)return;for(const p of P)if(p.haupt){p.vx-=sx*250;p.vy-=sy*515;}ton('huepf');sprungPause=.45;}
-  else if(modus===EIS){for(const p of P)if(p.m===EIS){p.vx+=sx*560;p.vy+=sy*560;}ton('stampf');sprungPause=.6;}
+  if(modus===WASSER){
+    if(bodenZeit>.13)return; // kurz nach der Kante darf man noch springen
+    for(const p of P)if(p.haupt){p.vx-=sx*90;p.vy=Math.min(p.vy,0)*.3-520;}
+    ton('huepf');sprungPause=.36;bodenZeit=1;
+  }else if(modus===EIS){for(const p of P)if(p.m===EIS){p.vx+=sx*560;p.vy+=sy*560;}ton('stampf');sprungPause=.6;}
   else{for(const p of P)if(p.m===DAMPF)p.vx+=(Math.abs(winkel)<.04?0:Math.sign(winkel))*260;ton('dampf');sprungPause=.7;}
+  wunsch=0;
 }
 
 /* ---------- Physik ---------- */
 const H=26;
 function schritt(){
   zeit+=DT;takt++;sprungPause-=DT;
-  winkel+=(zielWinkel-winkel)*.09;
+  winkel+=(zielWinkel-winkel)*.14;
+  bodenZeit=boden>=.12?0:bodenZeit+DT;wunsch-=DT;if(wunsch>0&&sprungPause<=0)fuehreAus();
+  const lenk=klemm((Math.sin(winkel)*640-mvx)*(modus===EIS?.7:3.2),-950,950)*DT;
   const gx=Math.sin(winkel)*G,gy=Math.cos(winkel)*G;
   if(koerper){let vx=0,vy=0,n=0;for(const p of P)if(p.m===EIS){vx+=p.vx;vy+=p.vy;n++}koerper.vx=vx/n;koerper.vy=vy/n;}
   for(const p of P){
@@ -267,7 +325,8 @@ function schritt(){
       p.vx+=((Math.sin(winkel)*400+(mx-p.x)*1.3)-p.vx)*DT*3.2;
       p.vy+=((-155+(my-p.y)*1.1)-p.vy)*DT*3.2;
     }else{
-      p.vx+=gx*DT;p.vy+=gy*DT;
+      p.vx+=gx*DT;p.vy+=gy*DT;if(p.haupt)p.vx+=lenk;
+      if(p.m===WASSER)for(const [x,y,w,h] of L.wind)if(p.x>x*T&&p.x<(x+w)*T&&p.y>y*T&&p.y<(y+h)*T){p.vy+=(-330-p.vy)*DT*7-gy*DT;p.k=0;}
       if(p.haupt&&p.m===WASSER)p.vx+=klemm((mx-p.x)*5,-380,380)*DT; /* Plitsch hält zusammen */
       if(!p.haupt&&modus===WASSER){const dx=mx-p.x,dy=my-p.y,d=Math.hypot(dx,dy);if(d<220&&d>1)p.vx+=dx/d*260*DT;}
     }
@@ -300,7 +359,7 @@ function schritt(){
   mitte();
   dinge();
   if(P.some(p=>p.tot))P=P.filter(p=>!p.tot);
-  if(P.length<12&&!sieg){melde('Zu wenig Wasser! Zurück zum letzten Hahn.');ton('aus');fuelle();}
+  if(P.length<12){melde('Zu wenig Wasser! Zurück zum letzten Hahn.');ton('aus');fuelle();}
 }
 function formhalten(e){
   let x=0,y=0;for(const p of e){x+=p.x;y+=p.y;}x/=e.length;y/=e.length;
@@ -309,29 +368,34 @@ function formhalten(e){
   for(const p of e){p.x=x+p.ox*ca-p.oy*sa;p.y=y+p.ox*sa+p.oy*ca;}
   koerper.x=x;koerper.y=y;koerper.a=a;
 }
-function oeffne(z){
-  for(let y=0;y<L.g.length;y++)for(let x=0;x<L.g[0].length;x++)if(L.g[y][x]===z){L.g[y][x]='.';for(let i=0;i<4;i++)funke((x+Math.random())*T,(y+Math.random())*T,'#ffd45e',120,4);}
-  ton('tor');
+function oeffne(z,b,still){
+  for(let y=0;y<WH;y++)for(let x=0;x<WB;x++)if(L.g[y][x]===z&&L.ber[y][x]===b){L.g[y][x]='.';if(!still)for(let i=0;i<4;i++)funke((x+Math.random())*T,(y+Math.random())*T,'#ffd45e',120,4);}
+  if(!still){W.tore.push(z+b);sichereWelt();ton('tor');}
 }
 function dinge(){
   const inn=(p,o)=>p.x>o.x*T&&p.x<o.x*T+T&&p.y>o.y*T-4&&p.y<o.y*T+T;
   let schmelz=false;
   for(const o of L.dinge){
+    if(Math.abs(o.x*T-mx)>700||Math.abs(o.y*T-my)>700)continue;
     if(o.z==='F'&&o.hp>0){
       for(const p of P)if(inn(p,o)){
         if(p.m===EIS)schmelz=true;
         else if(p.m===WASSER&&o.hp>0&&Math.random()<.08){o.hp--;if(Math.random()<.5)p.tot=true;funke(p.x,p.y,'#ffffff',80,6);if(o.hp===0)ton('zisch');}
       }
-    }else if(o.z==='k'&&!o.an){if(P.some(p=>p.m===EIS&&inn(p,o))){o.an=true;oeffne('d');}}
+    }else if(o.z==='k'&&!o.an){if(P.some(p=>p.m===EIS&&inn(p,o))){o.an=true;oeffne('d',o.ber);}}
     else if(o.z==='t'){
       let n=0;for(const p of P)if(p.m===DAMPF&&Math.hypot(p.x-(o.x+.5)*T,p.y-(o.y+.5)*T)<T*1.1)n++;
       o.tempo=o.an?Math.max(o.tempo*.998,2):klemm(o.tempo+(n>4?DT*7:-DT*2),0,8);o.dreh+=o.tempo*DT;
-      if(!o.an&&o.tempo>=5){o.an=true;oeffne('e');}
+      if(!o.an&&o.tempo>=5){o.an=true;oeffne('e',o.ber);}
+    }else if(o.z==='I'||o.z==='D'){
+      if(!o.an&&P.some(p=>p.haupt&&inn(p,o))){o.an=true;W.koennen=Math.max(W.koennen,o.z==='I'?1:2);sichereWelt();ton('sieg');
+        for(let i=0;i<30;i++)funke((o.x+.5)*T,(o.y+.5)*T,o.z==='I'?'#bfeaf6':'#ffb56b',220,5);
+        melde(o.z==='I'?'Frostglas gefunden! Schüttle das Handy hin und her oder tippe auf „Eis“. Als Eis zerbrichst du morsche Wände.':'Glutkern gefunden! Du kannst jetzt zu Dampf werden und schweben, solange du warm bist.',8);}
     }else if(o.z==='W'){
       const x=(o.x+.5)*T,y=(o.y+.5)*T;
       if(Math.hypot(mx-x,my-y)<T*1.7){
-        if(!o.an){for(const q of L.dinge)if(q.z==='W')q.an=false;o.an=true;punkt=[x,y-8];ton('hahn');}
-        if(P.length<N&&takt%10===0&&modus===WASSER)P.push(teil(x+(Math.random()-.5)*8,y-10));
+        if(!o.an){for(const q of L.dinge)if(q.z==='W')q.an=false;o.an=true;punkt=[x,y-8];W.punkt=punkt;if(!o.da){o.da=true;W.haehne.push(o.x+','+o.y);melde('Wasserhahn gefunden. Über die Karte kannst du jederzeit hierher reisen.',4);}sichereWelt();ton('hahn');}
+        if(P.length<maxN()&&takt%10===0&&modus===WASSER)P.push(teil(x+(Math.random()-.5)*8,y-10));
       }
     }
   }
@@ -341,21 +405,28 @@ function dinge(){
     const kx=mx/T,ky=my/T;
     if(waerme<=0||L.kalt.some(([x,y,w,h])=>kx>x&&kx<x+w&&ky>y&&ky<y+h))wechsle(WASSER);
   }else waerme=Math.min(DAMPFZEIT,waerme+DT*3.5);
-  for(const s of L.samen)if(!s.da)for(const p of P)if(p.haupt&&Math.hypot(p.x-s.x,p.y-s.y)<24){
-    s.da=true;ton('samen');for(let i=0;i<14;i++)funke(s.x,s.y,'#ffd45e',150,4);break;}
+  for(const s of L.samen)if(!s.da&&Math.abs(s.x-mx)<500)for(const p of P)if(p.haupt&&Math.hypot(p.x-s.x,p.y-s.y)<24){
+    s.da=true;W.samen.push(s.id);sichereWelt();ton('samen');for(let i=0;i<14;i++)funke(s.x,s.y,'#ffd45e',150,4);break;}
   for(const p of P){if(p.haupt)p.allein=0;else if((p.allein+=DT)>12){p.tot=true;funke(p.x,p.y,'#ffffff',30,5);}}
-  if(!sieg&&modus===WASSER){
-    const x=(L.d.ziel[0]+.5)*T,y=(L.d.ziel[1]+.5)*T;let n=0;
-    for(const p of P)if(Math.abs(p.x-x)<T*1.7&&Math.abs(p.y-y)<T*1.3)n++;
-    if(n>P.length*.5){sieg=.001;gewonnen();}
-  }else if(sieg)sieg+=DT;
+  for(const b of L.blumen){
+    if(b.an){b.t=Math.min(1,b.t+DT);continue;}
+    if(modus!==WASSER)continue;
+    const x=(b.x+.5)*T,y=(b.y+.5)*T;if(Math.abs(x-mx)>300)continue;
+    let n=0;for(const p of P)if(Math.abs(p.x-x)<T*1.8&&Math.abs(p.y-y)<T*1.5)n++;
+    if(n>P.length*.45){b.an=true;W.blumen.push(b.ber);sichereWelt();ton('sieg');for(let i=0;i<30;i++)funke(x,y-40,i%2?'#e8567a':'#ffd45e',260,5);
+      const f=12-W.blumen.length;melde(f?`${BEREICHE[b.ber][0]}: Die Blume blüht! Noch ${f}.`:'Alle zwölf Blumen blühen! Komm zurück in den Rosenhof.',5);}
+  }
+  const tx=Math.floor(mx/T),ty=Math.floor(my/T),b=L.ber[ty]?.[tx];
+  if(b>=0&&b!==ort){ort=b;zeigeOrt(BEREICHE[b][0]);}
+  if(takt%30===0)for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)sicht.add(((tx/6|0)+i)+','+((ty/5|0)+j));
+  if(ort===0&&W.blumen.length===12&&!W.ende){sieg+=DT;if(sieg>3.5){W.ende=true;sichereWelt();sieg=0;ende();}}
 }
 function funke(x,y,f,v,r){if(funken.length>160)funken.shift();const a=Math.random()*6.283;funken.push({x,y,f,r,vx:Math.cos(a)*v*Math.random(),vy:Math.sin(a)*v*Math.random()-v*.3,t:1});}
 
 /* ---------- Zeichnen ---------- */
 const cv=$('c'),c=cv.getContext('2d'),fl=document.createElement('canvas'),fc=fl.getContext('2d',{willReadFrequently:true});
 let B=0,HO=0,dpr=1,S=1;
-function groesse(){dpr=Math.min(devicePixelRatio||1,2);B=innerWidth;HO=innerHeight;cv.width=B*dpr;cv.height=HO*dpr;S=klemm(Math.min(B,HO)/(9.5*T),.7,2);fl.width=Math.ceil(B/2);fl.height=Math.ceil(HO/2);}
+function groesse(){dpr=Math.min(devicePixelRatio||1,2);B=innerWidth;HO=innerHeight;cv.width=B*dpr;cv.height=HO*dpr;S=klemm(Math.min(B,HO)/(10.5*T),.65,2);fl.width=Math.ceil(B/2);fl.height=Math.ceil(HO/2);}
 addEventListener('resize',groesse);groesse();
 const klecks=document.createElement('canvas');klecks.width=klecks.height=64;
 {const k=klecks.getContext('2d'),v=k.createRadialGradient(32,32,0,32,32,32);v.addColorStop(0,'rgba(0,0,0,.85)');v.addColorStop(.45,'rgba(0,0,0,.42)');v.addColorStop(1,'rgba(0,0,0,0)');k.fillStyle=v;k.fillRect(0,0,64,64);}
@@ -363,19 +434,26 @@ const wolke=document.createElement('canvas');wolke.width=wolke.height=64;
 {const k=wolke.getContext('2d'),v=k.createRadialGradient(32,32,0,32,32,32);v.addColorStop(0,'rgba(255,252,244,.55)');v.addColorStop(.5,'rgba(246,244,238,.28)');v.addColorStop(1,'rgba(240,244,244,0)');k.fillStyle=v;k.fillRect(0,0,64,64);}
 const zuf=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5;return s-Math.floor(s)};
 
+let farben=null;
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),css=f=>`rgb(${f.map(v=>v|0)})`;
 function hintergrund(){
-  const v=c.createLinearGradient(0,0,0,HO);v.addColorStop(0,'#f2c48a');v.addColorStop(.45,'#b9c9a4');v.addColorStop(1,'#4f8f85');
+  const b=BEREICHE[ort<0?1:ort],z=[...b[1],b[2]].map(rgb);
+  farben=farben?farben.map((f,i)=>f.map((v,k)=>v+(z[i][k]-v)*.05)):z;
+  const v=c.createLinearGradient(0,0,0,HO);v.addColorStop(0,css(farben[0]));v.addColorStop(.45,css(farben[1]));v.addColorStop(1,css(farben[2]));
   c.fillStyle=v;c.fillRect(0,0,B,HO);
-  const ab=kamX*S*.3,w=190*S,y0=HO*.95-kamY*S*.12;
-  c.strokeStyle='#2f6660';c.globalAlpha=.32;c.lineWidth=5*S;
-  for(let i=Math.floor(ab/w)-1;i<(ab+B)/w+1;i++){const x=i*w-ab;
-    c.beginPath();c.moveTo(x,HO);c.lineTo(x,y0-150*S);c.arc(x+w/2,y0-150*S,w/2,Math.PI,0);c.lineTo(x+w,HO);
-    c.moveTo(x+w/2,HO);c.lineTo(x+w/2,y0-150*S-w/2);c.moveTo(x,y0-60*S);c.lineTo(x+w,y0-60*S);c.moveTo(x,y0-150*S);c.lineTo(x+w,y0-150*S);c.stroke();}
+  const ab=kamX*S*.3,ay=kamY*S*.12,w=190*S,y0=HO*.95-(ay%(60*S)),m=b[3];
+  c.strokeStyle=c.fillStyle=css(farben[3]);c.globalAlpha=.24;c.lineWidth=5*S;c.lineCap='round';
+  for(let i=Math.floor(ab/w)-1;i<(ab+B)/w+1;i++){const x=i*w-ab,q=zuf(i,5);c.beginPath();
+    if(m==='bogen'){c.moveTo(x,HO);c.lineTo(x,y0-150*S);c.arc(x+w/2,y0-150*S,w/2,Math.PI,0);c.lineTo(x+w,HO);c.moveTo(x+w/2,HO);c.lineTo(x+w/2,y0-150*S-w/2);c.moveTo(x,y0-60*S);c.lineTo(x+w,y0-60*S);c.stroke();}
+    else if(m==='wurzel'){c.lineWidth=(9+q*12)*S;for(let k=0;k<3;k++){const u=x+k*w/3,l=HO*(.35+zuf(i,k)*.5);c.moveTo(u,-10);c.bezierCurveTo(u+30*S,l*.3,u-40*S,l*.6,u+(q-.5)*70*S,l);}c.stroke();}
+    else if(m==='rohr'){c.lineWidth=17*S;c.moveTo(x+w*.3,-20);c.lineTo(x+w*.3,HO*(.3+q*.4));c.lineTo(x+w*1.3,HO*(.3+q*.4));c.stroke();c.beginPath();c.arc(x+w*.3,HO*(.3+q*.4),19*S,0,7);c.fill();c.lineWidth=6*S;c.beginPath();c.arc(x+w*.8,HO*(.75+q*.15),30*S,0,7);c.stroke();}
+    else{c.globalAlpha=.6;c.fillStyle='#fff7d8';for(let k=0;k<6;k++){c.beginPath();c.arc(x+zuf(i,k)*w,zuf(k,i)*HO*.8,(1+zuf(i+k,3)*2)*S,0,7);c.fill();}c.globalAlpha=.24;c.fillStyle=css(farben[3]);c.beginPath();c.ellipse(x+w/2,HO,w*.7,HO*(.18+q*.22),0,0,7);c.fill();}
+  }
   c.globalAlpha=1;
 }
 function zeichneWelt(x0,y0,x1,y1){
   // Mauerwerk
-  c.fillStyle='#24423f';c.beginPath();
+  c.fillStyle=css(farben[3]);c.beginPath();
   const voll=z=>z==='#'||z==='S';
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const z=kachel(x,y);
     if(z==='#'){let e=x;while(e<x1&&kachel(e+1,y)==='#')e++;c.rect(x*T-.5,y*T-.5,(e-x+1)*T+1,T+1);x=e;}
@@ -386,7 +464,7 @@ function zeichneWelt(x0,y0,x1,y1){
     const z=kachel(x,y),X=x*T,Y=y*T,ob=kachel(x,y-1);
     if(z==='#'){
       const r=zuf(x,y);
-      if(r>.72){c.fillStyle='#2e504b';c.beginPath();c.roundRect(X+6,Y+9,T*(.3+r*.35),12,4);c.fill();}
+      if(r>.72){c.fillStyle='#ffffff0f';c.beginPath();c.roundRect(X+6,Y+9,T*(.3+r*.35),12,4);c.fill();}
       if(!voll(ob)&&!'/\\'.includes(ob)&&y>0){
         c.fillStyle='#7fae52';c.fillRect(X-.5,Y,T+1,7);c.fillStyle='#5d8c41';
         for(let i=0;i<4;i++){const q=zuf(x*5+i,y);c.beginPath();c.arc(X+5+i*10,Y+6,4+q*3,0,7);c.fill();}
@@ -411,19 +489,32 @@ function blume(x,y,auf){ // auf: 0 = welk, 1 = blüht
   for(let i=0;i<8;i++){c.save();c.rotate(i*Math.PI/4+zeit*.1*auf);c.fillStyle=auf>.3?(i%2?'#e8567a':'#f58a4b'):'#a58a5c';c.beginPath();c.ellipse(0,-7-auf*11,3+auf*6,6+auf*9,0,0,7);c.fill();c.restore();}
   c.fillStyle='#ffd45e';c.beginPath();c.arc(0,0,5+auf*5,0,7);c.fill();c.restore();
 }
+function baum(x,y,f){ // der Rosenbaum im Rosenhof wächst mit jeder Blume
+  c.save();c.translate(x,y);c.strokeStyle='#6b4a35';c.lineCap='round';const h=90+f*110;
+  c.lineWidth=16+f*10;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-14,-h*.5,0,-h);c.stroke();
+  c.lineWidth=8+f*4;c.beginPath();for(const [a,l,o] of [[-1,.6,.5],[1,.65,.62],[-1,.42,.78],[1,.4,.86]]){c.moveTo(-6,-h*o);c.quadraticCurveTo(a*h*l*.5,-h*o-8,a*h*l,-h*(o+.28));}c.stroke();
+  const n=Math.round(f*46);for(let i=0;i<n;i++){const a=zuf(i,1)*6.283,r=Math.sqrt(zuf(i,2))*h*.62,u=Math.cos(a)*r*1.25,v=-h*1.02+Math.sin(a)*r*.62;c.fillStyle=i%3?'#5d8c41':'#7fae52';c.beginPath();c.arc(u,v,19,0,7);c.fill();}
+  for(let i=0;i<W.blumen.length*(W.ende?3:1);i++){const a=i*2.4,r=Math.sqrt((i+.5)/(W.ende?36:12))*h*.6;c.fillStyle=i%2?'#e8567a':'#ffb3c4';c.beginPath();c.arc(Math.cos(a)*r*1.2,-h*1.02+Math.sin(a)*r*.6,9,0,7);c.fill();c.fillStyle='#ffd45e';c.beginPath();c.arc(Math.cos(a)*r*1.2,-h*1.02+Math.sin(a)*r*.6,3.5,0,7);c.fill();}
+  c.restore();
+}
 function zeichneDinge(){
-  for(const [x,y,w,h] of L.kalt){c.fillStyle='#d6f2ff52';c.fillRect(x*T,y*T,w*T,h*T);c.strokeStyle='#ffffffb0';c.lineWidth=2;
+  const nah=(x,y,r=900)=>Math.abs(x-kamX)<B/2/S+r&&Math.abs(y-kamY)<HO/2/S+r;
+  for(const [x,y,w,h] of L.wind){if(!nah((x+w/2)*T,(y+h/2)*T))continue;c.fillStyle='#ffffff1c';c.fillRect(x*T,y*T,w*T,h*T);c.strokeStyle='#ffffff90';c.lineWidth=3;c.lineCap='round';c.beginPath();
+    for(let i=0;i<w*h/3;i++){const v=y*T+h*T-(zuf(i,x)*h*T+zeit*190*(.7+zuf(i,2)*.6))%(h*T),u=x*T+8+zuf(i,9)*(w*T-16);c.moveTo(u,v);c.lineTo(u,Math.min(v+22,(y+h)*T));}c.stroke();}
+  for(const [x,y,w,h] of L.kalt){if(!nah((x+w/2)*T,(y+h/2)*T))continue;c.fillStyle='#d6f2ff52';c.fillRect(x*T,y*T,w*T,h*T);c.strokeStyle='#ffffffb0';c.lineWidth=2;
     for(let i=0;i<w*3;i++){const q=(zuf(i,x)*h*T+zeit*30*(0.6+zuf(i,3)))%(h*T),u=x*T+zuf(i,7)*w*T,v=y*T+q;c.beginPath();for(let k=0;k<3;k++){const a=k*1.047+zeit*.5;c.moveTo(u-Math.cos(a)*5,v-Math.sin(a)*5);c.lineTo(u+Math.cos(a)*5,v+Math.sin(a)*5);}c.stroke();}}
-  for(const o of L.dinge){const X=o.x*T,Y=o.y*T;
+  for(const o of L.dinge){const X=o.x*T,Y=o.y*T;if(!nah(X,Y,80))continue;
     if(o.z==='F'){c.fillStyle='#4a2d1b';c.beginPath();c.roundRect(X+4,Y+T-9,T-8,9,4);c.fill();
       if(o.hp>0)for(const [r,f] of [[1,'#f0612e'],[.68,'#ffa63d'],[.38,'#ffe27a']]){const h=(24+o.hp*3)*r,s=Math.sin(zeit*9+o.x*2)*5*r;c.fillStyle=f;c.beginPath();c.moveTo(X+T/2-15*r,Y+T-6);c.quadraticCurveTo(X+T/2-15*r,Y+T-6-h*.5,X+T/2+s,Y+T-6-h);c.quadraticCurveTo(X+T/2+15*r,Y+T-6-h*.5,X+T/2+15*r,Y+T-6);c.fill();}
     }else if(o.z==='k'){c.fillStyle='#28475a';c.fillRect(X+2,Y+T-7,T-4,7);c.fillStyle=o.an?'#7fae52':'#4c9fd0';c.beginPath();c.roundRect(X+8,Y+T-(o.an?10:19),T-16,o.an?5:13,4);c.fill();
     }else if(o.z==='t'){c.save();c.translate(X+T/2,Y+T/2);c.rotate(o.dreh);c.fillStyle=o.an?'#ffd45e':'#cf7d52';for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(12,-34,28,-14);c.closePath();c.fill();}c.fillStyle='#5f3f24';c.beginPath();c.arc(0,0,6,0,7);c.fill();c.restore();
+    }else if(o.z==='I'||o.z==='D'){if(!o.an){const y=Y+T/2-6+Math.sin(zeit*2)*4,f=o.z==='I'?'#bfeaf6':'#ff9a4d';c.globalAlpha=.3;c.fillStyle=f;c.beginPath();c.arc(X+T/2,y,31+Math.sin(zeit*3)*3,0,7);c.fill();c.globalAlpha=1;c.beginPath();c.arc(X+T/2,y,18,0,7);c.fill();c.strokeStyle='#fffdf4';c.lineWidth=3;c.stroke();c.lineCap='round';c.beginPath();if(o.z==='I')for(let k=0;k<3;k++){const a=k*1.047+zeit*.4;c.moveTo(X+T/2-Math.cos(a)*10,y-Math.sin(a)*10);c.lineTo(X+T/2+Math.cos(a)*10,y+Math.sin(a)*10);}else{c.moveTo(X+T/2,y+9);c.quadraticCurveTo(X+T/2-13,y,X+T/2,y-10);c.quadraticCurveTo(X+T/2+13,y,X+T/2,y+9);}c.stroke();}
     }else if(o.z==='W'){c.strokeStyle=o.an?'#ffd45e':'#c2934a';c.lineWidth=8;c.lineCap='butt';c.lineJoin='round';c.beginPath();c.moveTo(X+T/2-14,Y+T);c.lineTo(X+T/2-14,Y-10);c.lineTo(X+T/2+8,Y-10);c.lineTo(X+T/2+8,Y+1);c.stroke();c.fillStyle='#b0623e';c.fillRect(X+T/2-14,Y-20,16,5);
       const q=(zeit*1.1+o.x)%1;c.fillStyle='#6fd3e6';c.beginPath();c.arc(X+T/2+8,Y+4+q*q*30,3.5,0,7);c.fill();}
   }
-  for(const s of L.samen)if(!s.da){const y=s.y+Math.sin(zeit*2.4+s.x)*3;c.fillStyle='#ffd45e3d';c.beginPath();c.arc(s.x,y,17+Math.sin(zeit*4)*2,0,7);c.fill();c.fillStyle='#ffd45e';c.beginPath();c.moveTo(s.x,y-13);c.quadraticCurveTo(s.x+11,y,s.x,y+10);c.quadraticCurveTo(s.x-11,y,s.x,y-13);c.fill();c.fillStyle='#fff6d2';c.beginPath();c.arc(s.x-2,y+1,2.500,0,7);c.fill();}
-  blume((L.d.ziel[0]+.5)*T,(L.d.ziel[1]+.5)*T,klemm(sieg/1.1,0,1));
+  for(const s of L.samen)if(!s.da&&nah(s.x,s.y,40)){const y=s.y+Math.sin(zeit*2.4+s.x)*3;c.fillStyle='#ffd45e3d';c.beginPath();c.arc(s.x,y,17+Math.sin(zeit*4)*2,0,7);c.fill();c.fillStyle='#ffd45e';c.beginPath();c.moveTo(s.x,y-13);c.quadraticCurveTo(s.x+11,y,s.x,y+10);c.quadraticCurveTo(s.x-11,y,s.x,y-13);c.fill();c.fillStyle='#fff6d2';c.beginPath();c.arc(s.x-2,y+1,2.500,0,7);c.fill();}
+  for(const b of L.blumen)if(nah(b.x*T,b.y*T,160))blume((b.x+.5)*T,(b.y+.5)*T,b.t);
+  if(nah(82*T,50*T,300))baum(81.5*T,54*T,(W.blumen.length+(W.ende?2:sieg/1.75))/14);
 }
 function fluessig(ox,oy){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const q=S/2,r=19*q;
@@ -485,14 +576,14 @@ function lage(e){
   const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180,dx=Math.cos(b)*Math.sin(g),dy=-Math.sin(b);
   let w=screen.orientation&&screen.orientation.angle!=null?screen.orientation.angle:(window.orientation||0);w=(w+360)%360;
   roh=Math.asin(klemm(w===90?-dy:w===270?dy:w===180?-dx:dx,-1,1));sensor=true;
-  if(stand.kippen&&performance.now()-ruckZeit>250){let a=(roh-null0)*EMPF[stand.empf][1];if(Math.abs(a)<.025)a=0;zielWinkel=klemm(a,-.8,.8);}
+  if(stand.kippen&&performance.now()-ruckZeit>250){let a=(roh-null0)*EMPF[stand.empf][1],v=Math.max(0,Math.abs(a)-.03);zielWinkel=Math.sign(a)*Math.min(.8,v*(.85+v*.7));}
 }
 /* Schütteln: Ruck auf und ab = Aktion, mehrmals hin und her = nächste Form */
 const SCHUETTEL=[['Schütteln: aus',0],['Schütteln: normal',9],['Schütteln: nur fest',15],['Schütteln: leicht',6]];
 let schwere=[0,0,0],ruckSeite=0,ruckZahl=0,ruckZeit=-1e9,ruckPause=0;
 function naechsteForm(){
-  if(L.d.f<2){melde('Eis und Dampf lernst du in den nächsten Leveln.');return;}
-  for(let k=1;k<L.d.f;k++)if(wechsle((modus+k)%L.d.f)){try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}return;}
+  if(formen()<2){melde('Noch bist du nur Wasser. Such das Frostglas im Wurzelkeller!');return;}
+  for(let k=1;k<formen();k++)if(wechsle((modus+k)%formen())){try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}return;}
 }
 function bewegung(e){
   const m=e.accelerationIncludingGravity,a=e.acceleration;if(!m||m.x==null)return;
@@ -527,7 +618,7 @@ addEventListener('pointermove',e=>{if(zieh&&e.pointerId===zieh.id)zielWinkel=kle
 for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(zieh&&e.pointerId===zieh.id){zieh=null;zielWinkel=0;}});
 const taste={};
 addEventListener('keydown',e=>{if(e.repeat)return;taste[e.code]=1;if(!laeuft)return;
-  if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();aktion();}if('123'.includes(e.key))wechsle(+e.key-1);if(e.code==='Escape')pause();pfeile();});
+  if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();aktion();}if('123'.includes(e.key))wechsle(+e.key-1);if(e.code==='Escape')pause();if(e.code==='KeyM')karte();pfeile();});
 addEventListener('keyup',e=>{taste[e.code]=0;if(/Arrow(Left|Right)|Key[AD]/.test(e.code))pfeile();});
 function pfeile(){zielWinkel=(((taste.ArrowRight||taste.KeyD)?1:0)-((taste.ArrowLeft||taste.KeyA)?1:0))*.62;}
 $('aktion').addEventListener('pointerdown',e=>{e.preventDefault();aktion()});
@@ -535,42 +626,62 @@ document.querySelectorAll('.form').forEach(b=>b.addEventListener('pointerdown',e
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- Oberfläche ---------- */
-function melde(t,s=3){$('hinweis').textContent=t;$('hinweis').style.opacity=1;meldungBis=zeit+s;hinweisI=-1;}
+function melde(t,s=3){$('hinweis').textContent=t;$('hinweis').style.opacity=1;meldungBis=zeit+s;schild=null;}
 function hud(){
-  document.querySelectorAll('.form').forEach(b=>{const m=+b.dataset.m;b.classList.toggle('an',m===modus);b.disabled=m>=L.d.f&&m>0;});
+  document.querySelectorAll('.form').forEach(b=>{const m=+b.dataset.m;b.classList.toggle('an',m===modus);b.disabled=m>=formen();});
   document.querySelector('.form u').style.transform=`scaleX(${waerme/DAMPFZEIT})`;
   const a=['Hüpf','Stampf','Schub'][modus];if($('aktion').textContent!==a)$('aktion').textContent=a;
-  document.querySelectorAll('#samen i').forEach((e,i)=>e.classList.toggle('da',L.samen[i].da));
-  $('menge').firstElementChild.style.width=P.length/N*100+'%';
-  if(zeit>meldungBis){let h=0;L.d.t.forEach((t,i)=>{if(mx/T>=t[0])h=i});if(h!==hinweisI){hinweisI=h;$('hinweis').textContent=L.d.t[h][1];$('hinweis').style.opacity=1;hinweisAb=zeit+7;}else if(zeit>hinweisAb)$('hinweis').style.opacity=0;}
+  const z=`${W.blumen.length}/12`,s=`${W.samen.length}/42`;if($('zB').textContent!==z)$('zB').textContent=z;if($('zS').textContent!==s)$('zS').textContent=s;
+  $('menge').firstElementChild.style.width=P.length/maxN()*100+'%';
+  if(zeit>meldungBis){const x=mx/T,y=my/T,s=L.schilder.find(s=>Math.abs(s[0]+.5-x)<4.5&&Math.abs(s[1]+.5-y)<4.5);if(s!==schild){schild=s;if(s)$('hinweis').textContent=s[2];$('hinweis').style.opacity=s?1:0;}else if(!s)$('hinweis').style.opacity=0;}
 }
-let hinweisAb=0;
-function zeig(id){for(const d of ['start','pauseD','fertig'])$(d).hidden=d!==id;$('hud').hidden=!!id;}
+function zeigeOrt(n){const o=$('ort');o.textContent=n;o.classList.remove('da');void o.offsetWidth;o.classList.add('da');}
+function zeig(id){for(const d of ['start','pauseD','karteD','fertig'])$(d).hidden=d!==id;$('hud').hidden=!!id;}
 function knoepfe(){
   $('ton').textContent=stand.ton?'Ton: an':'Ton: aus';$('steuer').textContent=stand.kippen?'Steuerung: Kippen':'Steuerung: Wischen';$('empf').textContent=EMPF[stand.empf][0];$('schuett').textContent=SCHUETTEL[stand.schuettel][0];
-  $('level').innerHTML=LEVEL.map((l,i)=>{const s=stand.samen[i];return `<button data-i="${i}" ${i>stand.frei?'disabled':''}><b>${i+1}</b>${l.n}<br><span>${s==null?'&nbsp;':'●'.repeat(s)+'○'.repeat(3-s)}</span></button>`}).join('');
-  $('los').textContent=stand.frei?'Weiterspielen':'Spielen';
+  const neu=!W.haehne.length;$('los').textContent=neu?'Spielen':'Weiterspielen';$('frisch').hidden=neu;$('stand').textContent=neu?'':`${W.blumen.length} von 12 Blumen, ${W.samen.length} von 42 Glühsamen`;
 }
 let wach=null;
-async function spiele(i){
+async function spiele(){
   tonAn();
   const s=sensorAn(); // zuerst: iPhones fragen die Erlaubnis nur direkt beim Tippen ab
   if(matchMedia('(pointer:coarse)').matches&&document.documentElement.requestFullscreen&&!document.fullscreenElement)
     document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{});
   await s;
-  starte(i);zeig(null);
+  ladeWelt();zeig(null);
   try{wach=await navigator.wakeLock.request('screen')}catch(e){}
 }
-function pause(){if(!laeuft||sieg)return;laeuft=false;zeig('pauseD');}
-function menu(){laeuft=false;L=null;P=[];knoepfe();zeig('start');}
-function gewonnen(){
-  ton('sieg');const n=L.samen.filter(s=>s.da).length,letzt=nr===LEVEL.length-1;
-  stand.samen[nr]=Math.max(stand.samen[nr]||0,n);stand.frei=Math.max(stand.frei,Math.min(nr+1,LEVEL.length-1));sichere();
-  $('fT').textContent=letzt?'Das ganze Glashaus blüht!':'Sie blüht!';
-  $('fP').textContent=(n===3?'Alle 3 Glühsamen gefunden, stark!':`${n} von 3 Glühsamen gefunden.`)+` Zeit: ${Math.round(zeit)} s`;$('naechst').hidden=letzt;
+function pause(){if(!laeuft)return;sichereWelt();laeuft=false;zeig('pauseD');}
+function menu(){sichereWelt();laeuft=false;L=null;P=[];koerper=null;farben=null;ort=-1;knoepfe();zeig('start');}
+function ende(){
+  laeuft=false;ton('sieg');$('fT').textContent='Das Glashaus lebt wieder!';
+  $('fP').textContent=`Alle zwölf Blumen blühen und der Rosenbaum steht in voller Pracht. ${W.samen.length===42?'Du hast sogar alle 42 Glühsamen gefunden!':`Du hast ${W.samen.length} von 42 Glühsamen gefunden. Der Rest wartet noch in der Welt.`}`;zeig('fertig');
 }
-$('los').onclick=()=>spiele(stand.frei);
-$('level').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)spiele(+b.dataset.i)};
+/* Karte: zeigt nur, was man schon gesehen hat. Antippen eines Hahns = dorthin reisen */
+let kS=4;
+function karte(){
+  if(!laeuft)return;laeuft=false;zeig('karteD');const k=$('plan'),q=k.getContext('2d');
+  kS=Math.min(innerWidth*.94/WB,(innerHeight-74)/WH);k.style.width=WB*kS+'px';k.style.height=WH*kS+'px';k.width=WB*kS*dpr;k.height=WH*kS*dpr;q.setTransform(dpr*kS,0,0,dpr*kS,0,0);
+  const offen=(x,y)=>sicht.has((x/6|0)+','+(y/5|0));
+  for(let y=0;y<WH;y++)for(let x=0;x<WB;x++){const z=L.g[y][x];if(z==='#'||!offen(x,y))continue;
+    q.fillStyle=z==='B'?'#a8794c':z==='d'?'#4c7fa3':z==='e'?'#d0603a':z==='S'?'#e2bd74':BEREICHE[Math.max(0,L.ber[y][x])][1][1];q.fillRect(x,y,1.08,1.08);}
+  const punktM=(x,y,r,f)=>{q.fillStyle='#0b2221';q.beginPath();q.arc(x,y,r+.45,0,7);q.fill();q.fillStyle=f;q.beginPath();q.arc(x,y,r,0,7);q.fill();};
+  for(const o of L.dinge)if(o.z==='W'&&o.da)punktM(o.x+.5,o.y+.5,1.35,'#6fd3e6');
+  for(const b of L.blumen)if(offen(b.x,b.y))punktM(b.x+.5,b.y+.5,1.35,b.an?'#e8567a':'#9a8b6c');
+  for(const s of L.samen)if(!s.da&&offen(s.x/T,s.y/T))punktM(s.x/T,s.y/T,.6,'#ffd45e');
+  punktM(mx/T,my/T,1.7,'#ffffff');punktM(mx/T,my/T,.9,'#1d8fb8');
+  $('kText').textContent=`${BEREICHE[Math.max(0,ort)][0]} · Tippe auf einen blauen Hahn, um dorthin zu reisen.`;
+}
+$('plan').addEventListener('click',e=>{
+  const r=$('plan').getBoundingClientRect(),x=(e.clientX-r.left)/kS,y=(e.clientY-r.top)/kS;let best=null,bd=30/kS;
+  for(const o of L.dinge)if(o.z==='W'&&o.da){const d=Math.hypot(o.x+.5-x,o.y+.5-y);if(d<bd){bd=d;best=o;}}
+  if(best){reise(best);laeuft=true;zeig(null);}
+});
+$('karteB').onclick=karte;
+$('kZu').onclick=()=>{laeuft=true;zeig(null)};
+$('los').onclick=()=>spiele();
+let sicher=false;
+$('frisch').onclick=()=>{if(!sicher){sicher=true;$('frisch').textContent='Wirklich alles löschen?';setTimeout(()=>{sicher=false;$('frisch').textContent='Neu beginnen'},3000);return;}W=leer();sicht=new Set();sichereWelt();knoepfe();};
 $('ton').onclick=()=>{stand.ton=!stand.ton;sichere();tonAn();knoepfe()};
 $('steuer').onclick=()=>{stand.kippen=!stand.kippen;sichere();knoepfe()};
 $('empf').onclick=()=>{stand.empf=(stand.empf+1)%3;sichere();knoepfe()};
@@ -578,8 +689,8 @@ $('schuett').onclick=()=>{stand.schuettel=(stand.schuettel+1)%4;sichere();knoepf
 $('pause').onclick=pause;
 $('weiter').onclick=()=>{tonAn();laeuft=true;zeig(null)};
 $('kal').onclick=()=>{null0=roh;$('kal').textContent='Gerade gestellt ✓';setTimeout(()=>$('kal').textContent='Gerade stellen',1500)};
-$('neu').onclick=$('nochmal').onclick=()=>{starte(nr);zeig(null)};
-$('naechst').onclick=()=>{starte(nr+1);zeig(null)};
+$('neu').onclick=()=>{fuelle();kamX=mx;kamY=my;laeuft=true;zeig(null)};
+$('nochmal').onclick=()=>{laeuft=true;zeig(null)};
 $('menu').onclick=$('menu2').onclick=menu;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
@@ -592,7 +703,7 @@ function bild(t){
     for(const f of funken){f.t-=d*1.8;f.x+=f.vx*d;f.y+=f.vy*d;f.vy+=260*d;}funken=funken.filter(f=>f.t>0);
     kamX+=(mx+mvx*.15-kamX)*Math.min(1,d*5);kamY+=(my-10-kamY)*Math.min(1,d*5);
     blinz-=d;if(blinz<0)blinz=2+Math.random()*3;
-    hud();if(sieg>2.2){laeuft=false;zeig('fertig');}
+    hud();
   }
   zeichne();requestAnimationFrame(bild);
 }

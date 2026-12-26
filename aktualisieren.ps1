@@ -42,6 +42,7 @@ $spiele = [ordered]@{
   'HTML_Einzelprogramme\merge-village.html'       = 'spiele\merge-village.html'
   'HTML_Einzelprogramme\vulkan-flitzer.html'        = 'spiele\vulkan-flitzer\normal.html'
   'HTML_Einzelprogramme\vulkan-flitzer-touch.html'  = 'spiele\vulkan-flitzer\touch.html'
+  'HTML_Einzelprogramme\kippwetter.html'          = 'spiele\kippwetter.html'
   'HTML_Einzelprogramme\schach-ki.html'           = 'spiele\schach-ki.html'
   'HTML_Einzelprogramme\signum-clicker-prestige.html' = 'spiele\signum-clicker.html'
   'Neon-Wuerfel-KI\neon-wuerfel-ki.html'         = 'spiele\neon-wuerfel.html'

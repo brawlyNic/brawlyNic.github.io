@@ -3661,7 +3661,9 @@ function ai(c,dt){if(WASSER)return aiW(c,dt);const D=DIFF[dif],lap=Math.floor(c.
  const da=wrapA(Math.atan2(tx-c.x,tz-c.z)-c.yaw);c.inp.st=clamp(-da*3.1,-1,1);
  const rp=humProg(),gap=rp==null?0:rp-c.prog,rb=1+clamp(gap/110,-1,1)*D.rb*(gap<0?1.25:1),base_=D.v*(1.012-c.i*.011);c.vmF=(c.i===0?.96:base_)*rb;
  const ts=Math.min(P.v[P.id(p.i+2)],P.v[p.i])*(.93+.07*base_)*Math.min(1.02,rb);c.inp.gas=v<ts?1:0;c.inp.br=v>ts+2.5?clamp((v-ts)/9,0,1):0;c.inp.dr=false;
- if(v<2.5)c.stuck+=dt;else c.stuck=0;if(c.stuck>2.2){respawn(c);c.stuck=0}}
+ if(v<2.5)c.stuck+=dt;else c.stuck=0;if(c.stuck>2.2){respawn(c);c.stuck=0}
+ // kommt 5 s lang kaum voran (z. B. zwischen zwei Wegen eingeklemmt): zurück auf die Straße
+ if(state==='menu'||state==='count'||!(c.prog<c.wp+4&&c.prog>c.wp-80)){c.wp=c.prog;c.wt=0}else if((c.wt+=dt)>5){c.route=null;if(!HAUS&&!HELL&&c.ps!=null){c.ps=(c.ps+12)%MAIN.L;c.prog+=12}respawn(c);c.wt=0}}
 
 /* ================= Kuppelriff: Physik in Kuppeln und Röhren ================= */
 const uW=(P,u)=>{const L=2*PI*P.r;u%=L;return u>L/2?u-L:u<-L/2?u+L:u};
@@ -4365,17 +4367,31 @@ const zGet=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},zSe
 let zDev=(()=>{let v=zGet('vulkanflitzer_geraet','');if(!/^[a-z0-9]{10}$/.test(v))zSet('vulkanflitzer_geraet',v=[...crypto.getRandomValues(new Uint8Array(10))].map(b=>(b%36).toString(36)).join(''));return v})();
 const zHash=s=>{let h=5381;for(const c of s.toLowerCase())h=(Math.imul(h,33)^c.codePointAt(0))>>>0;return h.toString(36)};
 let zName=zNick(zGet('vulkanflitzer_name',''));const zId=()=>zDev+'-'+zHash(zName);
-const zB=new Map,zOk=(id,e)=>/^[a-z0-9]{10}-[a-z0-9]{1,7}$/.test(id)&&e&&typeof e==='object'&&Number.isInteger(e.t)&&e.t>=zMin&&e.t<=zMax;
-function zPut(id,e){if(!zOk(id,e))return false;const o=zB.get(id);if(o&&o.t<=e.t)return false;zB.set(id,{n:zNick(e.n),t:e.t});return true}
+// d = wann gefahren, k = letzter Auftritt von Woody (beides Zeitstempel)
+const WID='woodywoody-1',W0=Date.UTC(2026,11,26),wJung=(o,e)=>!o||e.k>o.k||e.k===o.k&&e.t<o.t;
+const zB=new Map,zOk=(id,e)=>/^[a-z0-9]{10}-[a-z0-9]{1,7}$/.test(id)&&e&&typeof e==='object'&&Number.isInteger(e.t)&&e.t>=zMin&&e.t<=zMax&&(id!==WID||Number.isInteger(e.k)&&e.k>=W0&&e.k<=Date.now()+3e5);
+const zRein=e=>{const o={n:e.n,t:e.t};if(Number.isInteger(e.d))o.d=e.d;if(Number.isInteger(e.k))o.k=e.k;return o};
+function zPut(id,e){if(!zOk(id,e))return false;const o=zB.get(id);if(id===WID?!wJung(o,e):o&&o.t<=e.t)return false;zB.set(id,{...zRein(e),n:zNick(e.n)});return true}
+/* Woody, der Herausforderer: Jeden Abend zwischen 18:30 und 20:30 (Wiener Zeit) taucht er alle 10 bis 30 Minuten auf und
+   unterbietet die Bestzeit um 1 bis 100 ms. Die Auftritte sind für alle Spieler gleich ausgelost. Wer die Liste öffnet, trägt sie ein,
+   auch nachträglich. WZ = erste Zeit in Sekunden, falls die Liste noch leer ist. Sich selbst unterbietet er nur bis zu einer Grenze. */
+const WZ={insel:49.2,mars:58.4,aegypten:61.3,hoelle:56.3,frost:55.4,neon:55.6,zucker:48.5,kirsch:55.9,geist:60.6,riff:50,haus:318};
+const wR=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h^=h>>>16;h=Math.imul(h,2246822507);h^=h>>>13;h=Math.imul(h,3266489909);return((h^h>>>16)>>>0)/4294967296};
+const wZone=t=>{const y=new Date(t).getUTCFullYear(),so=m=>{const e=Date.UTC(y,m+1,0);return e-new Date(e).getUTCDay()*864e5+36e5};return t>=so(2)&&t<so(9)?72e5:36e5};
+function wAuf(von,bis){const l=[];for(let d=Math.floor(Math.max(von,bis-60*864e5)/864e5)-1;d<=bis/864e5+1;d++){const a=d*864e5+18.5*36e5,b=a-wZone(a),s=WAHL+':'+d+':';for(let i=0,t=b+wR(s+'a')*12e5;t<=b+72e5;t+=6e5+wR(s+'p'+i)*12e5,i++){const k=Math.round(t);if(k>von&&k<=bis)l.push(k)}}return l}
+function wTick(){if(!zCons.some(r=>r.rdy))return;const o=zB.get(WID),l=wAuf(o?o.k:W0,Date.now());if(!l.length)return;const an=[...zB].filter(e=>e[0]!==WID).map(e=>e[1]),w0=(WZ[WAHL]||60)*1000;let t=o?o.t:Infinity,k;
+ for(k of l){const r=Math.min(t,...an.filter(e=>!(e.d>k)).map(e=>e.t)),q=wR(WAHL+k),n=r===Infinity?Math.round(w0+q*900):r-1-Math.floor(q*100);if(n>=zMin&&(r<t||t===Infinity||n>w0*.76))t=n}
+ if(t===Infinity)return;const e={n:'Woody',t,k};if(!zPut(WID,e))return;zSave();zShow();for(const r of zCons)if(r.rdy)zSend(r,WID,e)}
+setInterval(wTick,5000);
 // Bestenliste der gewählten Strecke
 function zWahl(){const an=zCons.length;zClose();zB.clear();zTxt='';const s=(WAHL==='insel'?'':WAHL)+(LAGE2.includes(WAHL)?'2':'');zTopic=`vflitzer/${TEST?'test':'zeit'}2`+(s&&'-'+s);zKey='vulkanflitzer_bestenliste2'+(TEST?'_test':'')+(s&&'_'+s);try{for(const[id,e]of JSON.parse(zGet(zKey,'[]')))zPut(id,e)}catch(e){}if(an)zNet()}
-const zList=()=>[...zB].map(([id,e])=>({id,...e})).sort((a,b)=>a.t-b.t),zSave=()=>zSet(zKey,JSON.stringify(zList().slice(0,150).map(e=>[e.id,{n:e.n,t:e.t}])));
+const zList=()=>[...zB].map(([id,e])=>({id,...e})).sort((a,b)=>a.t-b.t),zSave=()=>zSet(zKey,JSON.stringify(zList().slice(0,150).map(e=>[e.id,zRein(e)])));
 const zMine=()=>zB.get(zId())?.t||0,zFmt=ms=>{const c=Math.floor(ms/10),m=Math.floor(c/6000),s=c%6000;return m+':'+String(Math.floor(s/100)).padStart(2,'0')+'.'+String(s%100).padStart(2,'0')};
-const zSend=(r,id,e)=>r.pub(zTopic+'/'+id,{n:e.n,t:e.t},true);
-function zNet(){if(zCons.length)return;zOpenT=performance.now();for(const u of RELAYS){const seen=new Map,top=zTopic,r=new Relay((t,m)=>{const id=t.slice(top.length+1);if(top!==zTopic||!zOk(id,m))return;seen.set(id,m.t);if(zPut(id,m)){zSave();zShow()}},()=>{zCons=zCons.filter(q=>q!==r)},[u]);zCons.push(r);
- r.connect().then(()=>{if(top!==zTopic)return r.close();r.sub(top+'/+');setTimeout(()=>{if(!r.ok||top!==zTopic)return;r.rdy=true;zShow();for(const e of zList().filter((e,i)=>i<40||e.id.startsWith(zDev)))if(!(seen.get(e.id)<=e.t))zSend(r,e.id,e)},2500)}).catch(()=>{zCons=zCons.filter(q=>q!==r);zShow()})}}
+const zSend=(r,id,e)=>r.pub(zTopic+'/'+id,zRein(e),true);
+function zNet(){if(zCons.length)return;zOpenT=performance.now();for(const u of RELAYS){const seen=new Map,top=zTopic,r=new Relay((t,m)=>{const id=t.slice(top.length+1);if(top!==zTopic||!zOk(id,m))return;seen.set(id,m);if(zPut(id,m)){zSave();zShow()}},()=>{zCons=zCons.filter(q=>q!==r)},[u]);zCons.push(r);
+ r.connect().then(()=>{if(top!==zTopic)return r.close();r.sub(top+'/+');setTimeout(()=>{if(!r.ok||top!==zTopic)return;r.rdy=true;wTick();zShow();for(const e of zList().filter((e,i)=>i<40||e.id.startsWith(zDev))){const s=seen.get(e.id);if(e.id===WID?wJung(s,e):!(s&&s.t<=e.t))zSend(r,e.id,e)}},2500)}).catch(()=>{zCons=zCons.filter(q=>q!==r);zShow()})}}
 function zClose(){for(const r of zCons)r.close();zCons=[]}
-function zNew(ms){const id=zId(),e={n:zName,t:ms};if(!zPut(id,e))return;zSave();const on=zCons.filter(r=>r.ok);if(on.length)for(const r of on)zSend(r,id,e);else{zCons=[];zNet()}}
+function zNew(ms){const id=zId(),e={n:zName,t:ms,d:Date.now()};if(!zPut(id,e))return;zSave();const on=zCons.filter(r=>r.ok);if(on.length)for(const r of on)zSend(r,id,e);else{zCons=[];zNet()}}
 const zRow=(e,i)=>`<div class="${e.id===zId()?'me':''}"><b class="p${i+1}">${i+1}</b><span>${e.n}</span><time>${zFmt(e.t)}</time></div>`;
 function zShow(){if($('zeit').style.display==='none')return;const l=zList(),m=l.findIndex(e=>e.id===zId()),on=zCons.some(r=>r.rdy),wait=zCons.length&&!on;let h='';for(let i=0;i<10;i++)h+=l[i]?zRow(l[i],i):`<div class="lr"><b>${i+1}</b><span>frei</span></div>`;$('zl').innerHTML=h+(m>9?zRow(l[m],m).replace('class="me"','class="me xt"'):'');
  $('zs').textContent=on?(l.length?(m>=0?`Du bist auf Platz ${m+1} von ${l.length}.`:'Fahr eine Runde und trag dich ein.'):'Noch keine Zeiten. Hol dir Platz 1!'):wait?'Bestenliste wird geladen …':'Keine Verbindung. Du siehst die zuletzt geladenen Zeiten.'}

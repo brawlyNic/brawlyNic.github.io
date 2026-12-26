@@ -10,7 +10,8 @@
     "spiele/htl-labyrinth/drohne.html": {"stand": "550622c850df23bb", "updates": []},
     "spiele/htl-labyrinth/drohnenflug.html": {"stand": "5103438d7ec1b7b7", "updates": []},
     "spiele/ki-flugschule.html": {"stand": "f1c1858267c98528", "updates": []},
-    "spiele/kippwetter.html": {"stand": "889f157a24247b04", "updates": [
+    "spiele/kippwetter.html": {"stand": "f54ac5fa1b7ef94f", "updates": [
+      {"zeit": "2026-12-26 11:13:23", "neu": ["Schütteln sammelt verstreute Wassertropfen wieder ein", "Ein Tipp auf Wasser sammelt ebenfalls ein"]},
       {"zeit": "2026-12-26 11:05:23", "neu": ["Eine einzige große Welt mit 14 Bereichen statt einzelner Level", "Karte mit Schnellreise zu allen Wasserhähnen", "Eis und Dampf findest du jetzt unterwegs", "Plitsch lenkt, bremst und springt viel genauer"]},
       {"zeit": "2026-12-26 10:50:01", "neu": ["Schütteln wechselt zwischen Wasser, Eis und Dampf", "Ein Ruck nach oben lässt Plitsch hüpfen"]}
     ]},

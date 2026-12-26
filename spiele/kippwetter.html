@@ -78,7 +78,7 @@ p{margin:0 0 14px;line-height:1.45;font-size:16px}
 
 <div class="dialog" id="start"><div class="karte">
   <h1>Kippwetter</h1>
-  <p>Du bist Plitsch, die letzte Pfütze im alten Glashaus. Erkunde eine große, zusammenhängende Welt, finde neue Formen und bring zwölf Blumen zum Blühen. Kippen lenkt, ein Ruck hüpft, Schütteln wechselt die Form.</p>
+  <p>Du bist Plitsch, die letzte Pfütze im alten Glashaus. Erkunde eine große, zusammenhängende Welt, finde neue Formen und bring zwölf Blumen zum Blühen. Kippen lenkt, ein Ruck hüpft, Schütteln sammelt verstreute Tropfen ein und wechselt die Form.</p>
   <p id="stand"></p>
   <div class="reihe"><button class="gross" id="los">Spielen</button><button class="klein" id="frisch">Neu beginnen</button><button class="klein" id="steuer"></button><button class="klein" id="ton"></button></div>
 </div></div>
@@ -253,7 +253,7 @@ function gruppe(){ // größte zusammenhängende Pfütze finden
     while(st.length){const a=st.pop();l.push(a);for(let b=0;b<n;b++)if(g[b]<0){const dx=P[a].x-P[b].x,dy=P[a].y-P[b].y;if(dx*dx+dy*dy<900){g[b]=s;st.push(b)}}}
     if(l.length>best.length)best=l;}
   const inn=new Set(best);
-  P.forEach((p,i)=>p.haupt=modus===WASSER?inn.has(i):p.m===modus);
+  P.forEach((p,i)=>p.haupt=!p.flug&&(modus===WASSER?inn.has(i):p.m===modus));
 }
 function mitte(){
   let n=0,x=0,y=0,vx=0,vy=0,b=0;
@@ -314,20 +314,22 @@ function fuehreAus(){
 const H=26;
 function schritt(){
   zeit+=DT;takt++;sprungPause-=DT;
-  winkel+=(zielWinkel-winkel)*.14;
+  halt-=DT;winkel+=(zielWinkel-winkel)*.14;
   bodenZeit=boden>=.12?0:bodenZeit+DT;wunsch-=DT;if(wunsch>0&&sprungPause<=0)fuehreAus();
   const lenk=klemm((Math.sin(winkel)*640-mvx)*(modus===EIS?.7:3.2),-950,950)*DT;
   const gx=Math.sin(winkel)*G,gy=Math.cos(winkel)*G;
   if(koerper){let vx=0,vy=0,n=0;for(const p of P)if(p.m===EIS){vx+=p.vx;vy+=p.vy;n++}koerper.vx=vx/n;koerper.vy=vy/n;}
   for(const p of P){
     if(p.k>0)p.k--;
+    if(p.flug){const dx=p.ziel.x-p.x,dy=p.ziel.y-p.y,d=Math.hypot(dx,dy);p.allein=0;if(p.warte>0){p.warte-=DT;p.px=p.x;p.py=p.y;p.vx=p.vy=0;continue;}p.flug-=DT;
+      if(d<14||p.flug<=0)lande(p);else{p.px=p.x;p.py=p.y;p.vx=dx/d*760;p.vy=dy/d*760;p.x+=p.vx*DT;p.y+=p.vy*DT;}continue;}
     if(p.m===DAMPF){
       p.vx+=((Math.sin(winkel)*400+(mx-p.x)*1.3)-p.vx)*DT*3.2;
       p.vy+=((-155+(my-p.y)*1.1)-p.vy)*DT*3.2;
     }else{
       p.vx+=gx*DT;p.vy+=gy*DT;if(p.haupt)p.vx+=lenk;
       if(p.m===WASSER)for(const [x,y,w,h] of L.wind)if(p.x>x*T&&p.x<(x+w)*T&&p.y>y*T&&p.y<(y+h)*T){p.vy+=(-330-p.vy)*DT*7-gy*DT;p.k=0;}
-      if(p.haupt&&p.m===WASSER)p.vx+=klemm((mx-p.x)*5,-380,380)*DT; /* Plitsch hält zusammen */
+      if(p.haupt&&p.m===WASSER)p.vx+=klemm((mx-p.x)*(halt>0?14:5),halt>0?-1100:-380,halt>0?1100:380)*DT; /* Plitsch hält zusammen */
       if(!p.haupt&&modus===WASSER){const dx=mx-p.x,dy=my-p.y,d=Math.hypot(dx,dy);if(d<220&&d>1)p.vx+=dx/d*260*DT;}
     }
     const v=Math.hypot(p.vx,p.vy);if(v>780){p.vx*=780/v;p.vy*=780/v;}
@@ -335,9 +337,9 @@ function schritt(){
   }
   const n=P.length;
   for(let i=0;i<n;i++){ // Wasserdruck und Zusammenhalt
-    const a=P[i];if(a.m===EIS)continue;
+    const a=P[i];if(a.m===EIS||a.flug)continue;
     let rho=0,nah=0;const nb=[];
-    for(let j=0;j<n;j++){if(j===i||P[j].m!==a.m)continue;const dx=P[j].x-a.x,dy=P[j].y-a.y,d2=dx*dx+dy*dy;
+    for(let j=0;j<n;j++){if(j===i||P[j].m!==a.m||P[j].flug)continue;const dx=P[j].x-a.x,dy=P[j].y-a.y,d2=dx*dx+dy*dy;
       if(d2<H*H){const d=Math.sqrt(d2)||.01,q=1-d/H;rho+=q*q;nah+=q*q*q;nb.push(P[j],dx/d,dy/d,q);}}
     const k=a.m===DAMPF?.1:.16,druck=k*(rho-(a.m===DAMPF?.35:1.55)),dn=nah*1.1;
     for(let j=0;j<nb.length;j+=4){const b=nb[j],q=nb[j+3],D=klemm(druck*q+dn*q*q,-.12,1.4)*.5;
@@ -350,9 +352,9 @@ function schritt(){
   if(modus===EIS){
     const e=P.filter(p=>p.m===EIS);
     for(let r=0;r<4;r++){for(const p of e)kollidiere(p);formhalten(e);}
-    for(const p of P)if(p.m!==EIS)kollidiere(p);
-  }else for(const p of P)kollidiere(p);
-  for(const p of P){const z=kachel(Math.floor(p.x/T),Math.floor(p.y/T));if(fest(z,p.m)&&z!=='/'&&z!=='\\'){p.x=p.px;p.y=p.py;}}
+    for(const p of P)if(p.m!==EIS&&!p.flug)kollidiere(p);
+  }else for(const p of P)if(!p.flug)kollidiere(p);
+  for(const p of P){const z=kachel(Math.floor(p.x/T),Math.floor(p.y/T));if(!p.flug&&fest(z,p.m)&&z!=='/'&&z!=='\\'){p.x=p.px;p.y=p.py;}}
   for(const p of P){p.vx=(p.x-p.px)/DT;p.vy=(p.y-p.py)/DT;
     if(p.k===8){const f=p.m===EIS?.9985:.997;p.vx*=f;}}
   if(takt%10===0)gruppe();
@@ -372,13 +374,14 @@ function oeffne(z,b,still){
   for(let y=0;y<WH;y++)for(let x=0;x<WB;x++)if(L.g[y][x]===z&&L.ber[y][x]===b){L.g[y][x]='.';if(!still)for(let i=0;i<4;i++)funke((x+Math.random())*T,(y+Math.random())*T,'#ffd45e',120,4);}
   if(!still){W.tore.push(z+b);sichereWelt();ton('tor');}
 }
+let tippAb=0;
 function dinge(){
   const inn=(p,o)=>p.x>o.x*T&&p.x<o.x*T+T&&p.y>o.y*T-4&&p.y<o.y*T+T;
   let schmelz=false;
   for(const o of L.dinge){
     if(Math.abs(o.x*T-mx)>700||Math.abs(o.y*T-my)>700)continue;
     if(o.z==='F'&&o.hp>0){
-      for(const p of P)if(inn(p,o)){
+      for(const p of P)if(!p.flug&&inn(p,o)){
         if(p.m===EIS)schmelz=true;
         else if(p.m===WASSER&&o.hp>0&&Math.random()<.08){o.hp--;if(Math.random()<.5)p.tot=true;funke(p.x,p.y,'#ffffff',80,6);if(o.hp===0)ton('zisch');}
       }
@@ -407,7 +410,7 @@ function dinge(){
   }else waerme=Math.min(DAMPFZEIT,waerme+DT*3.5);
   for(const s of L.samen)if(!s.da&&Math.abs(s.x-mx)<500)for(const p of P)if(p.haupt&&Math.hypot(p.x-s.x,p.y-s.y)<24){
     s.da=true;W.samen.push(s.id);sichereWelt();ton('samen');for(let i=0;i<14;i++)funke(s.x,s.y,'#ffd45e',150,4);break;}
-  for(const p of P){if(p.haupt)p.allein=0;else if((p.allein+=DT)>12){p.tot=true;funke(p.x,p.y,'#ffffff',30,5);}}
+  for(const p of P){if(p.haupt)p.allein=0;else if((p.allein+=DT)>20){p.tot=true;funke(p.x,p.y,'#ffffff',30,5);}}
   for(const b of L.blumen){
     if(b.an){b.t=Math.min(1,b.t+DT);continue;}
     if(modus!==WASSER)continue;
@@ -418,6 +421,7 @@ function dinge(){
   }
   const tx=Math.floor(mx/T),ty=Math.floor(my/T),b=L.ber[ty]?.[tx];
   if(b>=0&&b!==ort){ort=b;zeigeOrt(BEREICHE[b][0]);}
+  if(takt%60===0&&modus===WASSER&&zeit>meldungBis&&zeit>tippAb&&P.filter(p=>!p.haupt&&!p.flug).length>=7){tippAb=zeit+90;melde('Tropfen verstreut! Schüttle das Handy oder tippe auf „Wasser“, dann kommen sie zurück.',4);}
   if(takt%30===0)for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)sicht.add(((tx/6|0)+i)+','+((ty/5|0)+j));
   if(ort===0&&W.blumen.length===12&&!W.ende){sieg+=DT;if(sieg>3.5){W.ende=true;sichereWelt();sieg=0;ende();}}
 }
@@ -554,6 +558,7 @@ function zeichne(){
     c.fillStyle='#ffffff80';c.beginPath();c.moveTo(-s+8,-s+22);c.lineTo(-s+22,-s+8);c.lineTo(-s+34,-s+8);c.lineTo(-s+8,-s+34);c.fill();c.fillStyle='#7cc4dc70';c.beginPath();c.moveTo(s-6,s-34);c.lineTo(s-6,s-6);c.lineTo(s-34,s-6);c.fill();c.restore();}
   if(P.length)gesicht();
   zeichneWelt(x0,y0,x1,y1);
+  for(const p of P)if(p.flug){c.fillStyle='#6fd3e680';c.beginPath();c.arc(p.x-p.vx*.02,p.y-p.vy*.02,6,0,7);c.fill();c.fillStyle='#d4f6ff';c.beginPath();c.arc(p.x,p.y,7,0,7);c.fill();}
   for(const f of funken){c.globalAlpha=klemm(f.t,0,1);c.fillStyle=f.f;c.beginPath();c.arc(f.x,f.y,f.r*f.t,0,7);c.fill();}
   c.globalAlpha=1;
 }
@@ -564,7 +569,7 @@ function tonAn(){if(!stand.ton)return;try{if(!ac){ac=new (window.AudioContext||w
 function pieps(f,g,t,l,art='sine',w=0){const o=ac.createOscillator(),v=ac.createGain(),s=ac.currentTime+w;o.type=art;o.frequency.setValueAtTime(f,s);o.frequency.exponentialRampToValueAtTime(g,s+t);v.gain.setValueAtTime(l,s);v.gain.exponentialRampToValueAtTime(.001,s+t);o.connect(v).connect(ac.destination);o.start(s);o.stop(s+t);}
 function zisch(f,t,l){const o=ac.createBufferSource(),v=ac.createGain(),k=ac.createBiquadFilter();o.buffer=rausch;k.type='bandpass';k.frequency.value=f;v.gain.setValueAtTime(l,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(k).connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+t);}
 function ton(n){if(!ac||!stand.ton||ac.state!=='running')return;
-  ({huepf(){pieps(230,620,.16,.16)},wasser(){pieps(700,240,.18,.16);pieps(420,800,.12,.1,'sine',.1)},eis(){pieps(1500,2100,.12,.08,'triangle');pieps(2100,2600,.18,.06,'triangle',.07)},dampf(){zisch(2600,.5,.16)},zisch(){zisch(4200,.7,.2)},
+  ({huepf(){pieps(230,620,.16,.16)},sammeln(){[300,420,560,740].forEach((f,i)=>pieps(f,f*1.5,.12,.1,'sine',i*.07))},wasser(){pieps(700,240,.18,.16);pieps(420,800,.12,.1,'sine',.1)},eis(){pieps(1500,2100,.12,.08,'triangle');pieps(2100,2600,.18,.06,'triangle',.07)},dampf(){zisch(2600,.5,.16)},zisch(){zisch(4200,.7,.2)},
    stampf(){pieps(170,50,.2,.3)},bruch(){zisch(500,.35,.5);pieps(140,45,.25,.3)},samen(){[660,880,1320].forEach((f,i)=>pieps(f,f,.22,.1,'triangle',i*.07))},tor(){pieps(110,220,.5,.16,'triangle')},hahn(){pieps(520,780,.2,.1);pieps(780,1040,.2,.1,'sine',.12)},
    aus(){pieps(400,110,.5,.16,'triangle')},sieg(){[392,494,587,784,988].forEach((f,i)=>pieps(f,f,.5,.11,'triangle',i*.13))}})[n]?.();}
 
@@ -581,7 +586,24 @@ function lage(e){
 /* Schütteln: Ruck auf und ab = Aktion, mehrmals hin und her = nächste Form */
 const SCHUETTEL=[['Schütteln: aus',0],['Schütteln: normal',9],['Schütteln: nur fest',15],['Schütteln: leicht',6]];
 let schwere=[0,0,0],ruckSeite=0,ruckZahl=0,ruckZeit=-1e9,ruckPause=0;
+/* Verstreute Tropfen fliegen zurück zu Plitsch, auch um Ecken und durch Mauern */
+function sammle(){
+  if(!laeuft||modus!==WASSER)return 0;
+  gruppe();mitte();
+  const da=P.filter(p=>p.haupt&&!p.flug),weg=P.filter(p=>!p.haupt&&!p.flug&&Math.hypot(p.x-mx,p.y-my)<T*16);
+  if(!da.length||!weg.length)return 0;
+  weg.forEach((p,i)=>{p.ziel=da[i*7%da.length];p.flug=1.5;p.warte=i*.018;p.allein=0;});halt=1.6;
+  ton('sammeln');return weg.length;
+}
+let halt=0; // so lange hält Plitsch nach dem Einsammeln besonders fest zusammen
+function lande(p){
+  const q=p.ziel,w=Math.random()*6.283;let x=q.x+Math.cos(w)*9,y=q.y+Math.sin(w)*9;
+  if(kachel(Math.floor(x/T),Math.floor(y/T))!=='.'){x=q.x+Math.random()-.5;y=q.y+Math.random()-.5;}
+  p.flug=0;p.x=p.px=x;p.y=p.py=y;p.vx=p.ziel.vx;p.vy=p.ziel.vy;p.haupt=true;p.ziel=null;}
 function naechsteForm(){
+  const n=sammle();
+  if(n>=4||(n&&formen()<2))return;
+  if(n)for(const p of P)if(p.flug)lande(p); // nur ein paar Reste: gleich mitnehmen und die Form wechseln
   if(formen()<2){melde('Noch bist du nur Wasser. Such das Frostglas im Wurzelkeller!');return;}
   for(let k=1;k<formen();k++)if(wechsle((modus+k)%formen())){try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}return;}
 }
@@ -618,11 +640,11 @@ addEventListener('pointermove',e=>{if(zieh&&e.pointerId===zieh.id)zielWinkel=kle
 for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(zieh&&e.pointerId===zieh.id){zieh=null;zielWinkel=0;}});
 const taste={};
 addEventListener('keydown',e=>{if(e.repeat)return;taste[e.code]=1;if(!laeuft)return;
-  if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();aktion();}if('123'.includes(e.key))wechsle(+e.key-1);if(e.code==='Escape')pause();if(e.code==='KeyM')karte();pfeile();});
+  if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();aktion();}if('123'.includes(e.key)){const m=+e.key-1;m===WASSER&&modus===WASSER?sammle():wechsle(m);}if(e.code==='Escape')pause();if(e.code==='KeyM')karte();pfeile();});
 addEventListener('keyup',e=>{taste[e.code]=0;if(/Arrow(Left|Right)|Key[AD]/.test(e.code))pfeile();});
 function pfeile(){zielWinkel=(((taste.ArrowRight||taste.KeyD)?1:0)-((taste.ArrowLeft||taste.KeyA)?1:0))*.62;}
 $('aktion').addEventListener('pointerdown',e=>{e.preventDefault();aktion()});
-document.querySelectorAll('.form').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(laeuft)wechsle(+b.dataset.m)}));
+document.querySelectorAll('.form').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(laeuft){const m=+b.dataset.m;m===WASSER&&modus===WASSER?sammle():wechsle(m);}}));
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- Oberfläche ---------- */

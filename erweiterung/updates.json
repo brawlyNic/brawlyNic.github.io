@@ -10,7 +10,8 @@
     "spiele/htl-labyrinth/drohne.html": {"stand": "550622c850df23bb", "updates": []},
     "spiele/htl-labyrinth/drohnenflug.html": {"stand": "5103438d7ec1b7b7", "updates": []},
     "spiele/ki-flugschule.html": {"stand": "f1c1858267c98528", "updates": []},
-    "spiele/kippwetter.html": {"stand": "3a79a13d2ad01d35", "updates": [
+    "spiele/kippwetter.html": {"stand": "2734a7904d152a0b", "updates": [
+      {"zeit": "2026-12-26 12:39:37", "neu": ["Eis kann jetzt hüpfen und in der Luft stampfen", "Als Dampf nach unten kippen und sinken", "Rundere Welt mit Mulden, Hügeln und gewölbten Decken", "Lichtstrahlen, Blumen und Gras, das sich bewegt"]},
       {"zeit": "2026-12-26 11:28:05", "neu": ["Schöneres Wasser mit Licht, Spritzern und Rinnsalen", "Drei neue Bereiche: Mühlbach, Kistenlager und Flatterschlot", "Neue Fähigkeiten: Doppelhüpfer, Rutschstoß und Nachheizen", "Gegner: Schlürfkäfer, Gluthüpfer und Staubmotten", "Kisten, Wippe und Wasserrad"]},
       {"zeit": "2026-12-26 11:13:23", "neu": ["Schütteln sammelt verstreute Wassertropfen wieder ein", "Ein Tipp auf Wasser sammelt ebenfalls ein"]},
       {"zeit": "2026-12-26 11:05:23", "neu": ["Eine einzige große Welt mit 14 Bereichen statt einzelner Level", "Karte mit Schnellreise zu allen Wasserhähnen", "Eis und Dampf findest du jetzt unterwegs", "Plitsch lenkt, bremst und springt viel genauer"]},

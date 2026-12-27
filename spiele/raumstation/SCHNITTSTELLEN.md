@@ -63,3 +63,23 @@ Aufkleber und Bildschirmbilder sind gemeinsam (`atlas.json`, `aufkleber.html`). 
 Die gemeinsamen Motive bleiben darin nutzbar, wenn sie im eigenen Atlas einen Platz haben (Türen brauchen `streifen` und `krallen`).
 
 Ausprobieren: `index.html?raum=<name>` startet in diesem Raum, `#standbild` hält die Schleife an (`erebos.takt(dt)`, `erebos.zeichne()`).
+
+## Handlung
+
+`geschichte.js` enthält alle Texte, Szenen und Kapitel, `ablauf.js` spielt sie ab, `handlung.js` verbindet beides mit dem Gerüst. Überblick:
+`werkzeug/raumstation/handlung.md`. Nach Änderungen an der Geschichte: `node werkzeug/raumstation/pruefen.mjs`.
+
+Aufrufe unter `spiel.handlung`, für alle Teile:
+
+- `benutzen([x, y, z], text, fn, sekunden?)`: Griff im Raum, erscheint ab 1,9 m, mit Haltezeit. Liefert eine Funktion zum Entfernen.
+- `text.funk([['lotse', 'Satz.'], ...])`: Untertitel mit Sprecher aus `SPRECHER` (Promise). `text.stille()` bricht ab. `text.ziel(satz)`: Aufgabe oben links.
+- `melde('training')`: beendet den laufenden Schritt vom Typ `signal`.
+
+Was die Handlung von anderen Teilen erwartet. Fehlt etwas, spielt sie ohne weiter:
+
+- `spiel.aliens` mit `neu(art, {x, z, drehung, zustand})`, `anzahl()`, `leeren()`. Ohne Aliens entfallen die Kämpfe.
+- `spiel.waffen` mit `sammeln(schuss, granaten)`, `bestand()`, `setzen(bestand)`.
+- `spiel.film(id)`: spielt eine Szene aus `SZENEN` und liefert ein Promise mit `true`. Sonst laufen ihre Sätze als Untertitel.
+- `spiel.melde('tot', satz?)`, wenn der Spieler stirbt: Schirm „Verloren“, dann zurück zum Speicherpunkt.
+- Die Handlung meldet `variante('absturz')`, wenn das Beobachtungsdeck in Kapitel 8 kippt, sonst `variante('')`, und schließt die Tür `ausgang`,
+  bis das Kapitel geschafft ist.

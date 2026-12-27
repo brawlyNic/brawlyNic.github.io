@@ -46,6 +46,9 @@ export function ton() {
       stoss(z(95, 130), 'lowpass', 1.2, g * 1.9, .13, .15); stoss(gitter ? z(1500, 2300) : z(520, 820), 'bandpass', gitter ? 2.5 : 1.3, g * .5, .07, .35);
       if (gitter) for (const f of [612, 1130, 1874]) klang(f * z(.96, 1.05), g * .035, z(.12, .3), .5); else klang(z(150, 185), g * .1, .16, .3);
     },
+    // Funk: kurzes Knacken vor jeder Zeile, Eddas Schrift bleibt stumm. Die nachgeahmte Kaja knackt etwas tiefer.
+    funk(wer) { if (ctx && wer !== 'edda') { const f = wer === 'echo' ? 1150 : 1900; stoss(f, 'bandpass', 3, .16, .07, .1); stoss(f * 1.3, 'bandpass', 5, .07, .22, .15, .06); } },
+    erledigt() { if (ctx) { klang(392, .05, .35, .5); klang(587, .035, .5, .5); } },
     funke() { if (ctx) for (let i = 0; i < 5; i++) stoss(z(2500, 6500), 'bandpass', 1.5, z(.05, .22), z(.02, .06), .4, i * z(.01, .05)); },
     takt(kam, ort) {
       if (!ctx) return; if (!ort) { dampf.gain.setTargetAtTime(0, ctx.currentTime, .1); return; } const dx = ort[0] - kam.position.x, dz = ort[2] - kam.position.z, d = Math.hypot(dx, dz), w = kam.rotation.y;

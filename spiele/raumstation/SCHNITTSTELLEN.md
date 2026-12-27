@@ -72,6 +72,28 @@ Granaten bleiben immer über `raum.boden(x, z)` und höchstens 1,2 m außerhalb 
 
 Modelle und Texturen: `python werkzeug/raumstation/waffen.py spiele/raumstation/daten/waffen` (wie `backen.py`, dazu `pip install scikit-image fonttools brotli`).
 
+## Kreaturen (`aliens.js`, `leben.js`)
+
+`spiel.aliens` und `spiel.leben` gibt es, sobald der Teil Aliens eingerichtet ist. Körper und Bewegung: `wesen.js`, Laute: `alien-ton.js`, Blut und Schatten: `alien-effekte.js`.
+
+| Aufruf | Wirkung |
+| --- | --- |
+| `aliens.neu(art, { x, z, drehung?, zustand?, leben?, decke? })` | `'kriecher'`, `'jaeger'`, `'brutmutter'`. Zustand `'schlaeft'`, `'lauert'`, `'streift'`, `'jagt'` (kennt den Spieler und gibt nicht auf). Kriecher kommen von der Decke, außer `decke: false` |
+| `aliens.anzahl()`, `leeren()`, `beiTod = wesen => {}` | nur Lebende zählen; alles entfernen (belebt auch den Spieler wieder) |
+| `aliens.strahl`, `schaden`, `explosion`, `laerm` | ruft die Waffe auf. Kopf x2, offener Kern x3, Glieder x0,6. Eigene Granaten verletzen auch den Spieler |
+| `await aliens.darsteller(art)` | Wesen ohne eigenen Willen für Filme: `setze(x, y oder null, z, drehung)`, `gehe(x, z, tempo)`, `halt()`, `schau(Vector3 oder null)`, `spiele(name)`, `maul` und `kiefer` (0 bis 1), `erregt`, `laut(name)`, `weg()` |
+| `leben.punkte`, `tot`, `schaden(menge, ort, satz)`, `heilen(menge)`, `voll()`, `unverwundbar` | Lebenspunkte des Spielers, höchstens 100. Von allein heilt er bis 45 |
+
+Bewegungen: `bruellen`, `schlag`, `umarmung`, `sprung`, `wittern`, `taumeln`, `sterben`, bei der Brutmutter auch `wurzeln` und `rufen`.
+Laute: `klicken`, `atmen`, `knurren`, `schrei`, `quieken`, `roecheln`, `nass`, `knacken`, `stimme`, `chor`.
+Ereignisse: `tot(satz)` (der Spieler stirbt), `verletzt(menge, ort)`, `alientod(wesen)`, `kern(wesen, nummer)`.
+
+Sie sind blind: Rennen hören sie etwa 12 m weit, Gehen 3 m, Stehen 1 m, Schüsse 25 m. Während eines Films sind die Kreaturen des Spiels angehalten und unsichtbar.
+Ein Raum hilft mit `punkte.wege` (Streifwege), `schaechte` und `brut1` bis `brut4`. Die Brutmutter braucht etwa 4,5 m Höhe und 6 m freien Umkreis.
+
+Modelle: `werkzeug/raumstation/aliens/formen.py` beschreibt die Körper, `python backen.py <art> ../../../spiele/raumstation/daten/aliens` backt sie
+(Python 3.13, `pip install numpy scipy numba scikit-image fast-simplification xatlas pillow`), `ansicht.py` zeigt sie als Lehmmodell (dazu `bpy`).
+
 ## Neuer Raum
 
 1. `werkzeug/raumstation/raeume/<name>.py`: `aufbauen()`, `PUNKTE`, `GRENZEN`, wahlweise `BODEN`, `SPIEGEL`, `SONDE`, `LEITLICHT`, `DUNST`, `STRAHLEN`, `LICHTER`.

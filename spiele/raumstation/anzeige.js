@@ -15,15 +15,17 @@ const STIL = `
 #h-funk.schrift{font-size:23px;letter-spacing:.03em}
 #h-kapitel{position:fixed;left:50%;top:26%;transform:translateX(-50%);width:calc(100vw - 56px);text-align:center;font-size:clamp(38px,6vw,64px);line-height:1;font-weight:600;text-wrap:balance;text-shadow:0 2px 24px #000c;opacity:0;transition:opacity 1s}
 #h-kapitel.an{opacity:1}
-#h-schluss{background:#05080aeb}
+#h-schluss{background:#05080a}
+#pause{background:#05080aeb;overflow-y:auto;touch-action:pan-y;justify-content:safe center}
+#pause>*{flex:none}
 .h-marke{position:fixed;left:0;top:0;pointer-events:none;text-align:center;font-size:16px;line-height:1.2;text-shadow:0 1px 6px #000;font-variant-numeric:tabular-nums}
 .h-marke::before{content:"";display:block;width:13px;height:13px;margin:0 auto 5px;background:#ffb35c;box-shadow:0 0 0 2px #05080acc;transform:rotate(45deg)}
-#h-archiv{max-height:46vh;overflow-y:auto;touch-action:pan-y;width:min(620px,100%);overscroll-behavior:contain}
+#h-archiv{touch-action:pan-y;width:min(620px,100%)}
 #h-archiv details{border-top:1px solid #ffffff26}
 #h-archiv summary{min-height:44px;display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:600}
 #h-archiv summary small{font-size:16px;font-weight:400;color:#aebdbd}
 #h-archiv p{margin:0 0 10px}
-@media(max-height:480px){#h-funk{font-size:18px;padding:6px 14px}#h-ziel b{font-size:18px}#h-unten{gap:7px;bottom:12px;width:min(480px,50vw)}#h-archiv{max-height:34vh}}
+@media(max-height:480px){#h-funk{font-size:18px;padding:6px 14px}#h-ziel b{font-size:18px}#h-unten{gap:7px;bottom:12px;width:min(480px,50vw)}}
 @media(orientation:portrait) and (pointer:coarse){#h-unten{bottom:270px}#hinweis{bottom:400px}}`;
 
 const bau = (tag, id, eltern, html = '') => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html; eltern.append(e); return e; };
@@ -60,7 +62,7 @@ export function anzeige(spiel, laden, neu) {
       const k = (g.anteil * 100).toFixed(1); knopf.style.backgroundImage = g.anteil ? `linear-gradient(90deg,#e2682a ${k}%,#0000 ${k}%)` : '';
     },
     meldung: t => spiel.hinweis(t),
-    kapitel(titel) { clearTimeout(titelUhr); titelFeld.textContent = titel; titelFeld.classList.add('an'); zielFeld.style.opacity = 0; titelUhr = setTimeout(() => { titelFeld.classList.remove('an'); titelUhr = setTimeout(() => { zielFeld.style.opacity = 1; }, 2600); }, 5000);      // danach ist der Ortsname oben links weg },
+    kapitel(titel) { clearTimeout(titelUhr); titelFeld.textContent = titel; titelFeld.classList.add('an'); zielFeld.style.opacity = 0; titelUhr = setTimeout(() => { titelFeld.classList.remove('an'); titelUhr = setTimeout(() => { zielFeld.style.opacity = 1; }, 2600); }, 5000); /* dann ist der Ortsname oben links weg */ },
     archiv(ids) {
       archivKopf.hidden = !ids.length; archivFeld.textContent = '';
       for (const id of [...ids].reverse()) {

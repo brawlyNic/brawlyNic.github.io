@@ -74,7 +74,7 @@ export function abspieler(spiel, szenen) {
     let z = null; for (const [ab2, n] of l.def.zeilen) if (t >= ab2 && t < ab2 + (l.dauern[n] || 2) + .7) z = n; untertitel(z);
   }
   function fuehrung(dt) {
-    const l = lauf; if (!l || l.fest) { if (l) stelle(l, l.t, 0); return; } if (l.wartet) { stelle(l, l.t, 0); post.blende = 0; return; }
+    const l = lauf; if (!l || l.fest) { if (l?.bereit) stelle(l, l.t, 0); return; } if (l.wartet) { if (l.bereit) stelle(l, l.t, 0); post.blende = 0; return; }      // lädt noch: schwarz
     const alt = l.t; l.t += dt; const auf = l.def.warten?.find(([t]) => t > alt && t <= l.t);
     if (auf) { l.wartet = true; Promise.resolve(auf[1](l)).catch(f => console.error(f)).finally(() => { l.wartet = false; }); }
     if (l.ton) { for (const [t, tun] of l.def.toene) if (t > alt && t <= l.t) tun(l.ton); for (const [t, n] of l.def.zeilen) if (t > alt && t <= l.t && puffer[n]) l.ton.stimme(puffer[n], TEXTE[n][0] === 'kaja' ? { laut: .95, nass: .22 } : { laut: .9, nass: .06 }); l.pegel = l.ton.pegel(); }
@@ -91,7 +91,7 @@ export function abspieler(spiel, szenen) {
     l.abmelden = spiel.an('raum', r => { l.vorher.dunst = ende.dunst.value.w; l.vorher.sfarbe = ende.sfarbe.value.clone(); l.vorher.belichtung = ende.belichtung.value; void r; });
     document.body.classList.add('film'); wurzel.hidden = false; post.blende = 0; l.wartet = true;
     if (def.einstellungen.some(e => e.ort !== 'raum')) { const { draussen } = await import('./draussen.js'); l.aussen = draussen(spiel.renderer, spiel.bilder.planet); }
-    l.dauern = await laden(def); await def.vorbereiten?.(l); return l;
+    l.dauern = await laden(def); await def.vorbereiten?.(l); l.bereit = true; return l;
   }
   async function aufraeumen(l) {
     l.abmelden(); await l.def.ende?.(l); spiel.kameraFuehrung = null; lauf = null; l.aussen?.weg(); optik.weg(); optik.an = false; kamera.near = l.vorher.nah; kamera.far = l.vorher.fern; spiel.helm.intensity = l.vorher.helm;

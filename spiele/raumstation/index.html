@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><script src="../../erweiterung/update-dialog.js" data-spiel="spiele/raumstation/index.html"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05080a">
+<title>Erebos</title>
+<style>
+@font-face{font-family:Saira;src:url(../../schrift/saira-condensed.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#05080a;color:#eef3f2;
+  font:18px/1.4 Saira,"Arial Narrow",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #7fe6ff;outline-offset:3px}
+.schirm{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;
+  padding:max(24px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));
+  background:linear-gradient(75deg,#05080af7 0,#05080ae0 34%,#05080a00 72%),linear-gradient(0deg,#05080acc 0,#05080a00 50%);transition:opacity .7s}
+.schirm.weg{opacity:0;pointer-events:none}
+@media(min-width:900px){.schirm{padding-left:7vw;padding-bottom:9vh}}
+@media(max-height:380px){.schirm{gap:9px;padding-top:12px;padding-bottom:16px}h1{font-size:62px!important}#pause .reihe{gap:0 16px}}
+h1{margin:0;font-size:clamp(64px,13vw,150px);line-height:.86;font-weight:600;letter-spacing:.01em}
+h2{margin:0;font-size:40px;line-height:1;font-weight:600}
+.schirm p{margin:0;max-width:34em;color:#c5d2d2}
+.haupt{align-self:flex-start;min-height:54px;padding:0 34px;background:#e2682a;color:#140a05;font-size:23px;font-weight:600;
+  clip-path:polygon(0 0,100% 0,100% 66%,calc(100% - 15px) 100%,0 100%);transition:background .15s}
+.haupt:hover{background:#ff8241}
+.haupt:disabled{background:#26343a;color:#9fb2b5;cursor:default}
+#balken{height:3px;width:min(340px,100%);background:#ffffff24}
+#balken i{display:block;height:100%;width:0;background:#e2682a;transition:width .2s}
+#pause{background:#05080acc;justify-content:center}
+#pause .reihe{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);align-items:center;gap:8px 16px;width:min(460px,100%)}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:#e2682a;touch-action:none}
+.wahl{display:flex;gap:6px}
+.wahl button{flex:1;min-height:44px;background:#ffffff14;color:#dbe5e5}
+.wahl button[aria-pressed=true]{background:#dfe8e6;color:#0b1114}
+#menue{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:48px;height:48px;background:#0a10148c;display:grid;place-content:center;gap:5px}
+#menue i{display:block;width:20px;height:2px;background:#e6eeee}
+#ort{position:fixed;left:max(28px,env(safe-area-inset-left));top:max(22px,env(safe-area-inset-top));opacity:0;transition:opacity 1.2s;pointer-events:none;text-shadow:0 1px 8px #000a}
+#ort.an{opacity:1}#ort b{display:block;font-size:30px;line-height:1.1;font-weight:600}
+.ring{position:fixed;width:128px;height:128px;margin:-64px 0 0 -64px;border:2px solid #ffffff4d;border-radius:50%;pointer-events:none;transition:opacity .25s}
+.ring i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#ffffff59}
+.ring.lauf{border-color:#ff9458}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D-Ansicht der Raumstation"></canvas>
+<div id="ort"><b>Beobachtungsdeck C-07</b>Orbitalstation Erebos, Tag 214</div>
+<div class="ring" id="ring" hidden><i></i></div>
+<button id="menue" aria-label="Pause" hidden><i></i><i></i><i></i></button>
+<div class="schirm" id="start">
+  <h1>Erebos</h1>
+  <p>Seit zwei Tagen antwortet die Station nicht mehr. Du bist an Bord, und das Licht brennt noch.</p>
+  <p id="hilfe"></p>
+  <button class="haupt" id="los" disabled>Lädt …</button>
+  <div id="balken"><i></i></div>
+</div>
+<div class="schirm" id="pause" hidden>
+  <h2>Pause</h2>
+  <div class="reihe">
+    <label for="tempo">Umschauen</label><input type="range" id="tempo" min="0.3" max="2.5" step="0.1" value="1">
+    <label for="laut">Lautstärke</label><input type="range" id="laut" min="0" max="1" step="0.05" value="0.8">
+    <span>Grafik</span><div class="wahl" id="grafik"><button data-g="auto">Automatisch</button><button data-g="hoch">Hoch</button><button data-g="sparsam">Sparsam</button></div>
+  </div>
+  <button class="haupt" id="weiter">Weiter</button>
+</div>
+<script type="module" src="spiel.js"></script>
+</body>
+</html>

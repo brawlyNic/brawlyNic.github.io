@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8">
+<style>@font-face{font-family:Saira;src:url(../../schrift/saira-condensed.woff2)}body{margin:0;background:#0000}canvas{position:absolute;left:0;top:0}</style>
+<script>
+// Zeichnet die Aufkleber und Bildschirmbilder. Wird von bilder.js in Chromium geladen.
+let sa=11;const R=()=>{sa|=0;sa=sa+0x6D2B79F5|0;let t=Math.imul(sa^sa>>>15,1|sa);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},Z=(a,b)=>a+R()*(b-a);
+function tafel(b,h){const c=document.createElement('canvas');c.width=b;c.height=h;const g=c.getContext('2d');return g}
+const F=(g,s)=>g.font=`${s}px Saira`;
+function txt(g,t,x,y,s,f,a='left'){F(g,s);g.fillStyle=f;g.textAlign=a;g.textBaseline='middle';g.fillText(t,x,y)}
+const HELL='#e6e4da',DUNKEL='#1b2024',ORANGE='#d9621f';
+function abrieb(g,b,h,n){ // Farbe platzt ab
+  g.save();g.globalCompositeOperation='destination-out';
+  for(let i=0;i<n;i++){const x=Z(0,b),y=Z(0,h),r=Z(.4,2.6)*(R()<.05?2.4:1);g.globalAlpha=Z(.3,1);g.beginPath();for(let k=0;k<7;k++){const a=k/7*6.283,q=r*Z(.5,1.3);g.lineTo(x+Math.cos(a)*q*1.6,y+Math.sin(a)*q)}g.fill()}
+  g.lineCap='round';for(let i=0;i<n/14;i++){g.globalAlpha=Z(.3,.9);g.lineWidth=Z(.5,2);const x=Z(0,b),y=Z(0,h),w=Z(-.5,.5);g.beginPath();g.moveTo(x,y);const l=Z(15,90);g.lineTo(x+Math.cos(w)*l,y+Math.sin(w)*l);g.stroke()}
+  g.restore()}
+const K={
+ krallen(g){ // vier tiefe Risse: dunkler Kern, blanke Kante
+  g.translate(256,256);
+  for(let i=0;i<4;i++){const x=-140+i*88+Z(-8,8),l=Z(150,215)*(i==0||i==3?.8:1),q=Z(-18,18),br=Z(9,14);
+   const pfad=(d,w)=>{g.beginPath();const n=26,L=[],Q=[];for(let k=0;k<=n;k++){const t=k/n,y=-l+t*2*l,xx=x+Math.sin(t*2.2+.3)*34+q*t+Math.sin(k*2.7+i)*1.8,b=Math.pow(Math.sin(Math.min(1,t*1.06)*3.1416),.55)*w*(1-.35*t);L.push([xx-b+d,y]);Q.push([xx+b+d,y])}
+    L.concat(Q.reverse()).forEach(p=>g.lineTo(...p));g.closePath()};
+   pfad(0,br*1.9);g.fillStyle='#14100e66';g.filter='blur(5px)';g.fill();g.filter='none';
+   pfad(2.5,br*1.12);g.fillStyle='#b9bcbb';g.fill();pfad(-1.5,br*.95);g.fillStyle='#3a3835';g.fill();pfad(-3,br*.62);g.fillStyle='#060505';g.fill();
+   for(let k=0;k<9;k++){const t=Z(-.8,.8);g.strokeStyle='#c9cbc8aa';g.lineWidth=Z(.7,1.6);g.beginPath();g.moveTo(x+Z(10,20),t*l);g.lineTo(x+Z(20,40),t*l+Z(-14,14));g.stroke()}}},
+ kratzer(g){g.lineCap='round';for(let i=0;i<70;i++){const y=256+(R()+R()-1)*190,x=Z(30,200),l=Z(60,270);g.strokeStyle=R()<.55?`rgba(190,194,192,${Z(.15,.6)})`:`rgba(10,10,10,${Z(.15,.5)})`;g.lineWidth=Z(.6,3);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+l/2,y+Z(-16,16),x+l,y+Z(-12,12));g.stroke()}},
+ russ(g){for(let i=0;i<260;i++){const a=Z(0,6.28),d=Math.pow(R(),.8)*165,x=256+Math.cos(a)*d*(1+.25*Math.sin(a*3)),y=256+Math.sin(a)*d*(1+.2*Math.cos(a*2)),r=Z(18,72)*(1-d/330);const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(9,8,8,.13)');q.addColorStop(1,'rgba(9,8,8,0)');g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r)}
+  for(let i=0;i<120;i++){const a=Z(0,6.28),d=Z(60,235);g.fillStyle=`rgba(8,7,7,${Z(.2,.7)})`;g.beginPath();g.arc(256+Math.cos(a)*d,256+Math.sin(a)*d,Z(.6,3.2),0,7);g.fill()}},
+ schlieren(g){for(let i=0;i<46;i++){const x=Z(20,492),l=Z(120,480)*Math.pow(R(),.5),b=Z(3,20);const q=g.createLinearGradient(0,0,0,l);q.addColorStop(0,`rgba(28,20,13,${Z(.12,.42)})`);q.addColorStop(1,'rgba(28,20,13,0)');g.fillStyle=q;g.filter='blur(2.5px)';g.beginPath();g.moveTo(x-b/2,0);g.lineTo(x+b/2,0);g.lineTo(x+b*.2,l);g.lineTo(x-b*.2,l);g.fill()}},
+ c07(g,b,h){g.fillStyle=ORANGE;g.fillRect(8,14,30,h-28);txt(g,'C-07',56,h/2+12,232,DUNKEL);abrieb(g,b,h,420)},
+ erebos(g,b,h){g.strokeStyle=DUNKEL;g.lineWidth=13;g.beginPath();g.arc(118,128,84,.6,5.7);g.stroke();g.lineWidth=9;g.beginPath();g.ellipse(118,128,112,30,-.42,0,7);g.stroke();g.fillStyle=ORANGE;g.beginPath();g.arc(118,128,33,0,7);g.fill();
+  txt(g,'EREBOS',250,104,84,DUNKEL);txt(g,'ORBITALSTATION',252,170,34,DUNKEL);abrieb(g,b,h,300)},
+ warnung(g,b,h){g.fillStyle='#d9a01f';g.fillRect(0,0,b,h);g.fillStyle=DUNKEL;g.beginPath();g.moveTo(74,24);g.lineTo(132,130);g.lineTo(16,130);g.fill();txt(g,'!',74,98,78,'#d9a01f','center');txt(g,'HOCHDRUCK',148,52,33,DUNKEL);txt(g,'Vor dem Öffnen',148,94,25,DUNKEL);txt(g,'Ventil schließen',148,122,25,DUNKEL);abrieb(g,b,h,190)},
+ mano(g){g.translate(80,80);g.fillStyle='#dcdacd';g.beginPath();g.arc(0,0,78,0,7);g.fill();g.lineWidth=9;g.strokeStyle='#b3261a';g.beginPath();g.arc(0,0,60,-.4,.8);g.stroke();g.strokeStyle=DUNKEL;for(let i=0;i<=20;i++){const a=2.35+i/20*4.7;g.lineWidth=i%5?2:5;g.beginPath();g.moveTo(Math.cos(a)*66,Math.sin(a)*66);g.lineTo(Math.cos(a)*(i%5?56:48),Math.sin(a)*(i%5?56:48));g.stroke()}g.lineWidth=5;g.beginPath();g.moveTo(8,-6);g.lineTo(-44,34);g.stroke();g.fillStyle=DUNKEL;g.beginPath();g.arc(0,0,9,0,7);g.fill();txt(g,'bar',0,44,22,DUNKEL,'center')},
+ o2(g,b,h){txt(g,'O',62,h/2+2,128,DUNKEL,'center');txt(g,'2',122,120,62,DUNKEL,'center');abrieb(g,b,h,110)},
+ ziffern(g,b,h){txt(g,'CREW 04–07',b/2,h/2+3,62,DUNKEL,'center');abrieb(g,b,h,90)},
+ streifen(g,b,h){g.fillStyle='#d3a024';g.fillRect(0,0,b,h);g.fillStyle='#16181a';for(let x=-h;x<b+h;x+=64){g.beginPath();g.moveTo(x,h);g.lineTo(x+32,h);g.lineTo(x+32+h,0);g.lineTo(x+h,0);g.fill()}abrieb(g,b,h,520)},
+ schleuse(g,b,h){g.fillStyle=ORANGE;g.fillRect(0,0,118,h);txt(g,'2',59,h/2+6,112,HELL,'center');txt(g,'HAUPTSCHLEUSE',148,h/2+6,94,HELL);txt(g,'Zugang nur mit Freigabe',790,46,23,HELL);txt(g,'Druckausgleich abwarten',790,84,23,HELL);abrieb(g,b,h,420)},
+ sektor(g,b,h){txt(g,'QUARTIERE',b/2,h/2+6,100,DUNKEL,'center');abrieb(g,b,h,240)},
+ sauerstoff(g,b,h){txt(g,'SAUERSTOFFRESERVE',b/2,h/2+4,59,HELL,'center');abrieb(g,b,h,180)},
+ fracht(g,b,h){g.fillStyle=DUNKEL;txt(g,'FRACHT 112',10,28,38,DUNKEL);for(let x=10;x<180;x+=Z(3,8)){g.fillRect(x,54,Z(1,4),32)}abrieb(g,b,h,60)},
+ klein1(g,b,h){klein(g,b,h,'WARTUNG 14.03.','Prüfer: K. Voss')},klein2(g,b,h){klein(g,b,h,'LEITUNG 7-B','400 V · Vorsicht')},klein3(g,b,h){klein(g,b,h,'NOTAUSRÜSTUNG','Siegel prüfen')},
+};
+function klein(g,b,h,a,c){g.fillStyle='#d8d5c8';g.fillRect(0,0,b,h);g.fillStyle=ORANGE;g.fillRect(0,0,14,h);txt(g,a,28,26,36,DUNKEL);txt(g,c,28,56,24,DUNKEL);abrieb(g,b,h,80)}
+const C='#7fe6ff',A='#ffb35c',ROT='#ff5a3c',W='#e9fbff';
+const kopf=(g,t,f,r='')=>{g.fillStyle=f;g.globalAlpha=.22;g.fillRect(0,0,512,36);g.globalAlpha=1;txt(g,t,14,20,27,f);txt(g,r,498,20,22,f,'right')};
+const S={
+ karte(g){kopf(g,'UMLAUFBAHN',C,'NYX IV');g.strokeStyle=C;g.lineWidth=1;g.globalAlpha=.16;for(let x=0;x<512;x+=32){g.beginPath();g.moveTo(x,36);g.lineTo(x,256);g.stroke()}for(let y=36;y<256;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(512,y);g.stroke()}g.globalAlpha=1;
+  const q=g.createRadialGradient(150,130,5,175,148,58);q.addColorStop(0,'#9deaff');q.addColorStop(1,'#0b3a4c');g.fillStyle=q;g.beginPath();g.arc(170,146,52,0,7);g.fill();g.lineWidth=2.5;g.beginPath();g.ellipse(170,146,132,64,-.25,0,7);g.stroke();g.setLineDash([7,7]);g.strokeStyle=ROT;g.beginPath();g.ellipse(190,150,112,40,-.12,0,7);g.stroke();g.setLineDash([]);
+  g.fillStyle=W;g.beginPath();g.arc(293,110,7,0,7);g.fill();txt(g,'EREBOS',306,98,22,W);txt(g,'Höhe',316,150,22,C);txt(g,'412 km',498,150,26,W,'right');txt(g,'Abfall',316,182,22,C);txt(g,'−1,8 km/Tag',498,182,26,ROT,'right');txt(g,'Kurs instabil',316,222,28,ROT)},
+ leben(g){kopf(g,'LEBENSERHALTUNG',A,'DECK C');[['Sauerstoff',.61,A],['Druck',.83,C],['Wärme',.34,A],['Energie',.12,ROT]].forEach(([n,w,f],i)=>{const y=70+i*48;txt(g,n,16,y,28,W);g.globalAlpha=.2;g.fillStyle=f;g.fillRect(158,y-11,262,20);g.globalAlpha=1;for(let x=0;x<262*w;x+=11)g.fillStyle=f,g.fillRect(158+x,y-11,8,20);txt(g,Math.round(w*100)+' %',498,y,28,f,'right')})},
+ alarm(g){g.fillStyle='#5a0f06';g.fillRect(0,0,512,256);g.strokeStyle=ROT;g.lineWidth=5;g.strokeRect(12,12,488,232);g.fillStyle=ROT;g.beginPath();g.moveTo(92,62);g.lineTo(150,166);g.lineTo(34,166);g.fill();txt(g,'!',92,134,82,'#3a0803','center');txt(g,'EVAKUIERUNG',172,86,58,'#ffd9cc');txt(g,'Fremdkörper in Sektor C',174,136,31,'#ffb39c');txt(g,'Zur Hauptschleuse 2 begeben',36,206,34,'#ffd9cc')},
+ rumpf(g){kopf(g,'RUMPFSTATUS',C,'11 LECKS');g.save();g.translate(180,146);g.strokeStyle=C;g.lineWidth=3;g.beginPath();g.ellipse(0,0,150,66,0,0,7);g.stroke();g.beginPath();g.ellipse(0,0,112,44,0,0,7);g.stroke();g.strokeRect(-26,-22,52,44);for(let i=0;i<8;i++){const a=i/8*6.283;g.beginPath();g.moveTo(Math.cos(a)*112,Math.sin(a)*44);g.lineTo(Math.cos(a)*150,Math.sin(a)*66);g.stroke()}g.beginPath();g.moveTo(-26,0);g.lineTo(-112,0);g.moveTo(26,0);g.lineTo(112,0);g.stroke();g.fillStyle=ROT;g.globalAlpha=.8;g.beginPath();g.ellipse(0,0,150,66,0,-.78,0);g.ellipse(0,0,112,44,0,0,-.78,true);g.fill();g.restore();txt(g,'Sektor C',360,96,28,ROT);txt(g,'kein Kontakt',360,124,24,'#ffb39c');txt(g,'Sektor A',360,166,28,W);txt(g,'dicht',360,194,24,C)},
+ log(g){kopf(g,'LOGBUCH',C,'TAG 212');['02:14  Erschütterung an Andockring 3','02:16  Kontakt zu Quartieren verloren','02:21  Bewegung in den Schächten','02:29  Schleuse 2 manuell verriegelt','02:31  Sie öffnen die Türen von innen'].forEach((t,i)=>txt(g,t,14,64+i*37,27,i==4?ROT:i%2?'#a9dbe6':W));g.fillStyle=C;g.fillRect(14,240,14,4)},
+ welle(g){kopf(g,'SENSOR 7-B',C,'AKTIV');g.strokeStyle=C;g.lineWidth=3;g.beginPath();for(let x=0;x<512;x+=2){const e=Math.exp(-Math.pow((x-330)/70,2));g.lineTo(x,140+Math.sin(x*.09)*10+Math.sin(x*.31)*7+Math.sin(x*.55)*66*e)}g.stroke();g.strokeStyle=ROT;g.strokeRect(246,58,170,164);txt(g,'Bewegung erkannt',14,238,26,ROT)},
+ rauschen(g,b,h){const d=g.getImageData(g._x,g._y,b,h);for(let i=0;i<d.data.length;i+=4){const v=R()*110*(R()<.3?1.6:.7);d.data[i]=v*.8;d.data[i+1]=v;d.data[i+2]=v*1.1;d.data[i+3]=255}g.putImageData(d,g._x,g._y);g.fillStyle='#081014';g.fillRect(118,92,276,72);txt(g,'KEIN SIGNAL',256,130,52,W,'center')},
+ gesperrt(g){g.fillStyle='#5a0f06';g.fillRect(0,0,512,256);txt(g,'GESPERRT',256,132,130,'#ffd9cc','center')},
+};
+window.zeichne=async(tafelname,atlas,was,grund)=>{await document.fonts.load('20px Saira');sa=11;const [b,h]=atlas[tafelname+'_mass'],g=tafel(b,h);if(grund){g.fillStyle=grund;g.fillRect(0,0,b,h)}
+ for(const [n,[x,y,w,q]] of Object.entries(atlas[tafelname])){const t=tafel(w,q);t._x=t._y=0;if(grund){t.fillStyle=grund;t.fillRect(0,0,w,q)}(was=='K'?K:S)[n](t,w,q);g.drawImage(t.canvas,x,y)}
+ return g.canvas.toDataURL('image/webp',.92)};
+</script>

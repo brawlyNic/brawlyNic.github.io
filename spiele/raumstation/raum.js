@@ -63,7 +63,7 @@ export function lader(renderer, feinheit) {
   /** Licht, Spiegelung und Lichtsäulen auf diesen Raum einstellen. Danach darf gezeichnet werden. */
   function einsetzen(r, szene, post) {
     const k = r.kopf, a = allgemein;
-    a.licht0.value = r.licht0; a.licht1.value = r.licht1; a.lichtMax.value.fromArray(k.lichtMax); a.flackern.value = 1; a.strom.value = 1;
+    a.licht0.value = r.licht0; a.licht1.value = r.licht1; a.lichtMax.value.fromArray(k.lichtMax); a.flackern.value = 1; a.strom.value = a.abnutzung.value = 1;
     a.sondenOrt.value.fromArray(k.sonde); a.spiegelMin.value.fromArray(k.spiegel[0]); a.spiegelMax.value.fromArray(k.spiegel[1]); a.leitlicht.value.fromArray(k.leitlicht).normalize();
     stoffe.kleber.userData.tafel.value = r.tafeln.kleber || bilder.kleber; stoffe.schirm.userData.tafel.value = r.tafeln.schirme || bilder.schirme;
     post.raum(k); szene.add(r.gruppe); r.gruppe.updateMatrixWorld(true);

@@ -5,6 +5,7 @@ export const allgemein = {
   licht0: { value: null }, licht1: { value: null }, lichtMax: { value: new T.Vector2(12, 6) },
   flackern: { value: 1 }, punkt: { value: 800 }, zeit: { value: 0 }, spiegel: { value: 1 },
   strom: { value: 1 },                                   // dimmt Grundlicht, Leuchten und Bildschirme (0 bis 1)
+  abnutzung: { value: 1 },                               // Schmutz und abgeplatzter Lack (1 = Station, kleiner = gepflegt), setzt der Raum
   // je Raum aus raum.bin: Aufnahmeort der Spiegelung, Quader der Wände, Richtung zum Hauptlicht
   sondenOrt: { value: new T.Vector3() }, spiegelMin: { value: new T.Vector3() }, spiegelMax: { value: new T.Vector3() }, leitlicht: { value: new T.Vector3(0, 1, 0) },
 };
@@ -32,7 +33,7 @@ vOrt = (modelMatrix * vec4(position, 1.)).xyz; vNw = normal;
 #include <uv_vertex>`;
 
 const FRAGMENT_KOPF = `
-uniform sampler2D licht0, licht1; uniform vec2 lichtMax; uniform float flackern, spiegel, strom; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht;
+uniform sampler2D licht0, licht1; uniform vec2 lichtMax; uniform float flackern, spiegel, strom, abnutzung; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht;
 #ifdef KLEBER
 uniform sampler2D tafel; varying vec2 vAuv;
 #else
@@ -62,9 +63,10 @@ detail = texture2D(detailN, vDuv).rgb; muster = texture2D(detailM, vDuv).rgb;
 vec3 grob = texture2D(detailM, vDuv * .23 + .37).rgb;
 float kante = vFarbe.a;
 abrieb = vEig.g > .5 ? 0. : smoothstep(.70, .80, muster.g * .55 + grob.g * .25 + kante * .36);
-schmutz = clamp(muster.b * .55 + grob.b * .75 - .28 + .35 * (1. - smoothstep(0., 1.1, vOrt.y)), 0., 1.);
-vec3 lack = vFarbe.rgb * (muster.r * 1.5 + .25) * mix(1., grob.r * 2., .35);
+schmutz = clamp(muster.b * .55 + grob.b * .75 - .28 + .35 * (1. - smoothstep(0., 1.1, vOrt.y)), 0., 1.) * abnutzung;
+vec3 lack = vFarbe.rgb * (muster.r * 1.5 + .25) * mix(1., grob.r * 2., .35 * abnutzung);
 lack = mix(lack, lack * vec3(.40, .36, .31), schmutz * .7);
+abrieb *= smoothstep(0., .8, abnutzung);
 diffuseColor.rgb = mix(lack, vec3(.42, .43, .43) * (.6 + .7 * muster.r), abrieb);`);
     f('roughnessmap_fragment', kleber ? 'float roughnessFactor = .55;' :
       'float roughnessFactor = clamp(vEig.r + (detail.b - .5) * .9 + schmutz * .22 - .06, .06, 1.); roughnessFactor = mix(roughnessFactor, .34, abrieb);');

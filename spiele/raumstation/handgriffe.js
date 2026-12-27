@@ -1,0 +1,30 @@
+// Verbindet die Schritte der Handlung mit dem, was sich im Raum bewegt: Schotts, Kran, Ventile, Klappen, Stäbe, Hebel, Klammern.
+// ablauf.js ruft bewege(schritt, ort, k) mit k von 0 (Ausgang) bis 1 (fertig), auch beim Laden für alles, was schon erledigt ist.
+
+const nummer = ort => +ort.slice(-1);
+/** Raum: { Anfang des Ortsnamens: (raum, ort, k, schritt, spiel) } */
+const RAEUME = {
+  gang: { schott: (r, o, k) => r.schott(nummer(o), k) },
+  fracht: { kran: (r, o, k, s, spiel) => { if (s.art === 'nutze' && k === 1 && !spiel.merker.lies('fracht.kran') && !r.kranLaeuft) { r.kranLaeuft = true; r.kranHeben(); } } },
+  garten: { ventil: (r, o, k) => r.ventil(o, k), helm: (r, o, k) => { r.beweglich[o].userData.dreh.rotation.y = k * Math.PI; } },
+  labor: { schleuse: (r, o, k) => r.hebel(k) },
+  reaktor: {
+    kuehlung: (r, o, k) => r.klappe(nummer(o), k),
+    stab: (r, o, k) => r.stab(nummer(o), k),
+    steuerstab: (r, o, k, s) => { if (s.art === 'nutze') r.steuerstab(k); },
+  },
+  hangar: { klammer: (r, o, k) => r.klammer(nummer(o), k) },
+};
+
+export function handgriffe(spiel) {
+  return {
+    bewege(schritt, ort, k) {
+      const r = spiel.raum, f = RAEUME[r.name]?.[ort.replace(/\d$/, '')];
+      try { f?.(r, ort, k, schritt, spiel); } catch (x) { console.warn('Handgriff', ort, x); }
+    },
+    /** Anteil des Kapitels, 0 bis 1: der Reaktor wird heißer, der Hangar taucht tiefer in die Atmosphäre */
+    fortschritt(k) {
+      const r = spiel.raum; if (r.name === 'reaktor') r.last = .3 + .7 * k; else if (r.name === 'hangar') r.glut = .3 + .7 * k;
+    },
+  };
+}

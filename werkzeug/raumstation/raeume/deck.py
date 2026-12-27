@@ -4,77 +4,12 @@ import random
 import numpy as np
 import geo
 from geo import *
+from bauteile import *
 
 random.seed(7)
 HB, LZ, HOCH = 5.5, 9.0, 4.4            # halbe Breite, halbe Länge, Höhe
 SX, SY = 4.1, 2.9                       # Decke flach bis x=SX, Wand senkrecht bis y=SY
 PODEST = .45
-
-# Farben und Oberflächen
-HELL = dict(kind='lack', farbe='#b3b6b0', rau=.52)
-GRAU = dict(kind='lack', farbe='#6d777c', rau=.5)
-DUNKEL = dict(kind='lack', farbe='#30363b', rau=.55)
-ORANGE = dict(kind='lack', farbe='#c8591b', rau=.5)
-STAHL = dict(kind='metall', farbe='#7f868b', rau=.42, met=1.)
-BLANK = dict(kind='metall', farbe='#a7adb0', rau=.28, met=1.)
-EISEN = dict(kind='metall', farbe='#3a4046', rau=.5, met=1.)
-KUPFER = dict(kind='metall', farbe='#a8663c', rau=.38, met=1.)
-PLATTE = dict(kind='boden', farbe='#7b8285', rau=.5, met=.0)
-GUMMI = dict(kind='weich', farbe='#17191b', rau=.72)
-POLSTER = dict(kind='weich', farbe='#3a3330', rau=.8)
-HARZ = dict(kind='weich', farbe='#1d1016', rau=.16)
-def LICHT(farbe, em, grp=0): return dict(kind='lack', farbe=farbe, rau=.4, em=em, grp=grp, dichte=.3)
-
-WEISS, BERNSTEIN, ROT, CYAN = '#dff0ff', '#ff9a3c', '#ff2a18', '#54e0ff'
-
-aufkleber = []
-
-
-def kleber(name, x, y, b, h, z=0., dreh_=0, staerke=1.):
-    """Aufkleber/Schmutz auf der xy-Ebene des aktuellen Koordinatensystems"""
-    c, s = math.cos(math.radians(dreh_)), math.sin(math.radians(dreh_))
-    e = [(x + c * i * b / 2 - s * j * h / 2, y + s * i * b / 2 + c * j * h / 2, z) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    aufkleber.append(dict(name=name, pos=welt(e), n=geo._stapel[-1][:3, 2].copy(), s=staerke))
-
-
-def schirm(name, x, y, b, h, z=0., em=1.1, farbe='#39a8c4', grp=0):
-    flaeche((x - b / 2, y - h / 2, z), (x + b / 2, y - h / 2, z), (x + b / 2, y + h / 2, z), (x - b / 2, y + h / 2, z),
-            farbe=farbe, em=em, grp=grp, dichte=.2)
-    karten[-1]['schirm'] = name
-
-
-def bildschirm(name, x, y, b, h, z=0., t=.05, **k):
-    """Bildschirm mit Rahmen, steht um t aus der Fläche heraus"""
-    kasten((x, y, z + t / 2), (b + .07, h + .07, t), .012, 'h', **DUNKEL)
-    kasten((x, y - h / 2 - .017, z + t), (b + .02, .012, .012), .003, 'h', **EISEN)
-    schirm(name, x, y, b, h, z + t + .002, **k)
-
-
-def rechteck_schrauben(x, y, b, h, z, rand=.05, r=.013):
-    for i in (-1, 1):
-        for j in (-1, 1):
-            schraube(x + i * (b / 2 - rand), y + j * (h / 2 - rand), z, r)
-
-
-def paneel(x, y, b, h, z=0., t=.05, fase=.014, schrauben=True, einzug=0, **stil):
-    kasten((x, y, z + t / 2), (b, h, t), fase, 'h', **{**HELL, **stil})
-    if schrauben:
-        rechteck_schrauben(x, y, b, h, z + t)
-    if einzug:      # aufgesetztes zweites Feld
-        kasten((x, y, z + t + .008), (b - einzug * 2, h - einzug * 2, .016), .007, 'h', **{**HELL, **stil})
-
-
-def lamellen(x, y, b, h, n, z=0., **stil):
-    """Lüftungsgitter"""
-    s = {**EISEN, **stil}
-    kasten((x, y + h / 2, z + .02), (b + .06, .03, .04), .006, 'h', **s)
-    kasten((x, y - h / 2, z + .02), (b + .06, .03, .04), .006, 'h', **s)
-    for i in (-1, 1):
-        kasten((x + i * b / 2, y, z + .02), (.03, h, .04), .006, 'h', **s)
-    for k in range(n):
-        with lage(verschiebe(x, y - h / 2 + (k + .5) * h / n, z + .018), drehe('x', 35)):
-            kasten((0, 0, 0), (b, h / n * 1.05, .006), .002, dichte=.6, **s)
-
 
 def wand(seite, z):
     return rahmen((seite * HB, 0, z), (0, 0, seite), (0, 1, 0), (-seite, 0, 0))
@@ -281,25 +216,7 @@ def decke():
         schlauch([(x, HOCH, z), (x + .06, HOCH - l * .4, z + .05), (x - .05, HOCH - l * .8, z - .04), (x + .08, HOCH - l, z + .1)], .014, 6, 5, enden=True, **dict(GUMMI, farbe=f))
 
 
-def leuchte(grp, em=20):
-    kasten((0, 0, .06), (.95, 2.0, .12), .02, **HELL)
-    for x in (-.24, .24):
-        kasten((x, 0, .125), (.34, 1.8, .03), .01, 'h', **DUNKEL)
-        if em:
-            kasten((x, 0, .145), (.26, 1.7, .02), .006, 'h', **LICHT(WEISS, em, grp))
-        else:
-            kasten((x, 0, .145), (.26, 1.7, .02), .006, 'h', kind='lack', farbe='#8b979b', rau=.2)
-        for y in np.linspace(-.8, .8, 9):
-            kasten((x, y, .165), (.3, .012, .03), .002, 'h', **dict(EISEN, dichte=.4))
-
-
 # ------------------------------------------------------------------ Wandfelder
-def sockel():
-    with lage(verschiebe(-1.29, 0, 0), drehe('y', 90)):
-        prisma([(-.34, 0), (0, 0), (0, .5), (-.12, .5), (-.34, .16)], 2.58, .008, seiten=True, **DUNKEL)
-    kasten((0, .515, .075), (2.58, .03, .15), .006, 'h', **ORANGE)
-
-
 def schraeg_standard(art):
     if art == 0:
         paneel(-.65, .95, 1.24, 1.5, .02, .07, einzug=.16)
@@ -315,197 +232,6 @@ def schraeg_standard(art):
         paneel(0, .5, 2.54, .7, .02, .07, einzug=.12, **GRAU)
         paneel(-.65, 1.3, 1.24, .8, .02, .07)
         paneel(.65, 1.3, 1.24, .8, .02, .07)
-
-
-def feld_glatt(gross=None, name=None):
-    sockel()
-    paneel(-.66, 1.06, 1.24, 1.02, .02, .08, einzug=.13)
-    paneel(.66, 1.06, 1.24, 1.02, .02, .08, einzug=.13)
-    kasten((0, 1.66, .05), (2.58, .1, .06), .012, 'h', **DUNKEL)
-    for k, r in enumerate((.02, .013)):
-        schlauch([(-1.29, 1.64 + k * .045, .1), (1.29, 1.64 + k * .045, .1)], r, 8, **(STAHL if k else KUPFER))
-    paneel(0, 2.27, 2.56, 1.06, .02, .08, **HELL)
-    kasten((0, 2.27, .105), (2.2, .72, .016), .007, 'h', **HELL)
-    if gross:
-        kleber(gross, -.45, 2.3, 1.1, .55, .1145)
-    if name:
-        kleber(name, .62, 2.12, .8, .2, .1145)
-
-
-def feld_spinde():
-    sockel()
-    kasten((0, 1.62, .06), (2.56, 2.2, .1), .01, 'h', **DUNKEL)
-    b = .62
-    for i in range(4):
-        x = -.96 + i * .64
-        kasten((x, 1.62, .1), (b, 2.12, .02), .004, 'h', **EISEN)
-        if i == 2:          # offen, Tür hängt schief
-            for y in (1.2, 2.1):
-                kasten((x, y, .24), (.56, .02, .24), .004, **GRAU)
-            for s in (-1, 1):
-                kasten((x + s * .3, 1.62, .24), (.02, 2.12, .26), .004, 'h', **GRAU)
-            kasten((x, .57, .24), (b, .02, .26), .004, **GRAU); kasten((x, 2.67, .24), (b, .02, .26), .004, **GRAU)
-            with lage(verschiebe(x + .31, 1.62, .37), drehe('y', -112), drehe('z', -2.5)):
-                spindtuer(-.31)
-            schlauch([(x - .1, 2.05, .28), (x - .12, 1.7, .3), (x - .1, 1.45, .26)], [.05, .09, .1], 8, 4, enden=True, **dict(ORANGE, kind='weich', rau=.85))
-            with lage(verschiebe(x + .1, 1.24, .26)):
-                dreh([(0, 0), (.07, 0), (.075, .02), (.075, .2), (.05, .24), (0, .24)], 12, **HELL)
-        else:
-            kasten((x, 1.62, .22), (b, 2.12, .24), .008, 'h', **GRAU)
-            with lage(verschiebe(x, 1.62, .345)):
-                spindtuer(0)
-    kleber('ziffern', -.96, 2.42, .3, .1, .3805); kleber('klein1', -.32, 2.4, .3, .075, .3805); kleber('klein3', .96, 2.4, .3, .075, .3805)
-    kasten((0, 2.74, .16), (2.3, .05, .2), .01, 'h', **DUNKEL); kasten((0, 2.71, .2), (2.1, .015, .06), .003, 'h', **LICHT(BERNSTEIN, 16))
-    block(0, .19, 2.6, .4)
-
-
-def spindtuer(x):
-    kasten((x, 0, .015), (.6, 2.08, .035), .01, **HELL)
-    kasten((x, -.5, .035), (.44, .8, .012), .005, 'h', **HELL)
-    for k in range(5):
-        kasten((x, .55 + k * .045, .036), (.34, .016, .012), .003, 'h', **DUNKEL)
-    kasten((x + .22, .02, .05), (.03, .22, .035), .008, **ORANGE)
-
-
-def feld_server():
-    sockel()
-    for i in range(3):
-        x = -.86 + i * .86
-        kasten((x, 1.6, .12), (.84, 2.16, .24), .01, 'h', **dict(DUNKEL, farbe='#22272b'))
-        for s in (-1, 1):
-            kasten((x + s * .39, 1.6, .26), (.05, 2.12, .05), .01, 'h', **GRAU)
-        for k in range(11):
-            y = .68 + k * .188
-            if (i, k) in ((1, 5), (1, 6), (2, 2)):
-                continue
-            raus = .12 if (i, k) == (0, 4) else 0
-            kasten((x, y, .25 + raus / 2), (.7, .17, .04 + raus), .006, 'h', **(DUNKEL if (i + k) % 3 else EISEN))
-            vorn = .27 + raus
-            for j in range(6):
-                if random.random() < .75:
-                    f = random.choice([CYAN, CYAN, '#7dffb0', BERNSTEIN, ROT])
-                    kasten((x - .27 + j * .045, y + .04, vorn + .003), (.022, .01, .008), 0, 'h', **LICHT(f, 5 if random.random() < .5 else .3))
-            for j in range(9):
-                kasten((x + .05 + j * .028, y - .01, vorn + .002), (.012, .1, .006), 0, 'h', **dict(EISEN, dichte=.3))
-            kasten((x - .2, y - .035, vorn + .012), (.16, .014, .018), .004, 'h', **STAHL)
-    for (a, b, d) in ((-.05, .1, .5), (.08, -.1, .72), (.15, .3, .9)):
-        schlauch([(a, 1.68, .2), (a + .05, 1.6, .38), (b, 1.68 - d, .36), (b + .1, .2, .42), (b + .3, .03, .7), (b + .8, .02, .62 + a)], .013, 6, 5,
-                 **dict(GUMMI, farbe=random.choice(['#17191b', '#7a3416', '#24505c'])))
-    block(0, .15, 2.6, .32)
-
-
-def feld_konsole():
-    sockel()
-    kasten((0, 2.1, .05), (2.5, 1.36, .06), .012, 'h', **DUNKEL)
-    bildschirm('alarm', -.0, 2.18, 1.7, .85, .08, em=1.3, farbe='#c23318')
-    for s in (-1, 1):
-        paneel(s * 1.09, 2.18, .34, 1.1, .08, .04, **GRAU)
-        for k in range(4):
-            kasten((s * 1.09, 1.86 + k * .13, .13), (.18, .05, .025), .006, 'h', **(ORANGE if k == 1 else DUNKEL))
-    # Pult
-    with lage(verschiebe(-1.2, 0, 0), drehe('y', 90)):
-        prisma([(-.7, .86), (-.7, .96), (0, 1.3), (0, .5), (-.3, .5), (-.42, .82)], 2.4, .012, hinten=True, **HELL)
-    with lage(verschiebe(0, .97, .69), drehe('x', -64)):
-        kasten((0, .36, .004), (2.24, .58, .03), .01, 'h', **DUNKEL)
-        tastenfeld(-.72, .36, 8, 5)
-        bildschirm('welle', .02, .36, .62, .31, .02, .02, em=.9)
-        tastenfeld(.76, .36, 8, 5)
-    block(0, .35, 2.6, .8)
-
-
-def tastenfeld(x, y, n, m, d=.075):
-    for i in range(n):
-        for j in range(m):
-            w = random.random()
-            st = dict(GRAU) if w < .62 else dict(ORANGE) if w < .7 else LICHT(random.choice([CYAN, BERNSTEIN, WEISS]), 2.2) if w < .82 else dict(HELL)
-            st['dichte'] = .45
-            kasten((x + (i - (n - 1) / 2) * d, y + (j - (m - 1) / 2) * d, .028), (d * .74, d * .62, .02), .005, 'h', **st)
-
-
-def feld_rohre():
-    sockel()
-    paneel(0, 1.65, 2.56, 2.2, .01, .03, schrauben=False, **dict(GRAU, farbe='#4d575d'))
-    for x, r, st in ((-.95, .13, HELL), (-.6, .09, STAHL), (-.36, .05, KUPFER), (-.22, .05, KUPFER), (1.0, .09, STAHL)):
-        schlauch([(x, .45, .2), (x, SY - .1, .2)], r, 14, **st)
-        for y in (.9, 1.75, 2.55):
-            with lage(verschiebe(x, y, .2)):
-                dreh([(r, -.035), (r + .025, -.035), (r + .025, .035), (r, .035)], 14, **EISEN)
-            kasten((x, y, .08), (.06, .05, .12), .006, 'h', **EISEN)
-    # Bogen mit gebrochenem Ende (hier tritt Dampf aus)
-    schlauch([(.95, 2.3, .2), (.6, 2.3, .22), (.35, 2.26, .24), (.28, 2.0, .26), (.28, 1.72, .26)], .07, 12, 5, **STAHL)
-    with lage(verschiebe(.28, 1.7, .26)):
-        dreh([(.07, 0), (.1, 0), (.1, .06), (.07, .06)], 14, **EISEN)
-    schlauch([(.32, .5, .24), (.3, 1.1, .24), (.28, 1.38, .3)], .07, 12, 4, **STAHL)
-    # Ventilrad
-    with lage(verschiebe(-.95, 1.35, .33), drehe('x', 90)):
-        dreh([(.05, -.02), (.05, .1), (.03, .12), (0, .12)], 12, **EISEN)
-        schlauch([(.17 * math.cos(a), .09, .17 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)], .017, 8, **dict(ORANGE, farbe='#b32a16'))
-        for a in (0, 120, 240):
-            with lage(drehe('y', a)):
-                kasten((.09, .09, 0), (.17, .016, .022), .004, **dict(ORANGE, farbe='#b32a16'))
-    with lage(verschiebe(.72, 1.3, .06)):       # Manometer
-        kasten((0, 0, .05), (.36, .5, .1), .015, 'h', **HELL)
-        for y in (.1, -.1):
-            with lage(verschiebe(0, y, .1), drehe('x', 90)):
-                dreh([(.085, 0), (.085, .03), (.07, .03), (.07, .02), (0, .02)], 18, **EISEN)
-        kleber('mano', 0, .1, .14, .14, .1215); kleber('mano', 0, -.1, .14, .14, .1215)
-    kleber('warnung', .28, 2.62, .5, .25, .0425)
-    block(0, .15, 2.6, .36)
-
-
-def feld_offen():
-    """Verkleidung fehlt, Technik liegt offen"""
-    sockel()
-    paneel(-.66, 1.06, 1.24, 1.02, .02, .08, einzug=.13)
-    kasten((0, 1.66, .05), (2.58, .1, .06), .012, 'h', **DUNKEL)
-    for x in (.1, .7, 1.25):
-        kasten((x, 1.6, .05), (.05, 2.2, .1), .006, 'h', **EISEN)
-    for y in (.8, 1.25, 2.1, 2.6):
-        kasten((.0 if y > 2 else .66, y, .04), (2.5 if y > 2 else 1.2, .04, .06), .006, 'h', **EISEN)
-    for k in range(9):
-        y = 1.8 + k * .09
-        schlauch([(-1.28, y, .05), (-.6, y + random.uniform(-.06, .06), .08), (.3, y + random.uniform(-.06, .06), .05), (1.28, y, .06)], random.choice([.012, .018, .024]), 6, 4,
-                 **dict(GUMMI, farbe=random.choice(['#17191b', '#7a3416', '#24505c', '#8a7430', '#17191b'])))
-    for k in range(5):
-        x = .3 + k * .17
-        schlauch([(x, 1.55, .05), (x + .03, 1.2, .16 + k * .02), (x - .08, .85, .3), (x + .1, .62, .22 + k * .05)], .012, 6, 4, enden=True,
-                 **dict(GUMMI, farbe=random.choice(['#17191b', '#7a3416', '#24505c', '#8a7430'])))
-    kasten((.95, 1.05, .07), (.4, .3, .1), .01, 'h', **STAHL)
-    for j in range(4):
-        kasten((.83 + j * .08, 1.08, .125), (.03, .03, .01), 0, 'h', **LICHT(BERNSTEIN if j != 2 else ROT, 5))
-    kleber('kratzer', -.66, 1.06, .8, .8, .1175, 60)
-    # abgefallene Paneele am Boden
-    with lage(verschiebe(.5, .0, .75), drehe('y', 12), drehe('x', -62), verschiebe(0, .53, 0)):
-        kasten((0, 0, 0), (1.24, 1.02, .07), .014, **HELL); kasten((0, 0, .042), (.98, .76, .016), .007, 'h', **HELL)
-        kleber('kratzer', 0, 0, .8, .8, .053, 40)
-    block(.5, .55, 1.3, .9)
-
-
-def feld_tanks():
-    sockel()
-    paneel(0, 1.65, 2.56, 2.2, .01, .03, schrauben=False, **dict(GRAU, farbe='#4d575d'))
-    for i in range(4):
-        x = -.93 + i * .62
-        with lage(verschiebe(x, .06, .33)):
-            f = dict(HELL) if i != 2 else dict(ORANGE)
-            dreh([(0, 0), (.2, 0), (.23, .05), (.23, 1.35), (.2, 1.5), (.12, 1.6), (.06, 1.63), (.06, 1.7), (0, 1.7)], 24, 50, **f)
-            dreh([(.235, .42), (.245, .42), (.245, .5), (.235, .5)], 24, **EISEN)
-            dreh([(.235, 1.15), (.245, 1.15), (.245, 1.23), (.235, 1.23)], 24, **EISEN)
-            schlauch([(0, 1.68, 0), (0, 1.9, .02), (.0, 2.1, -.15), (0, 2.25, -.27)], .022, 8, 4, **GUMMI)
-            kasten((0, 1.72, .03), (.12, .05, .08), .008, **STAHL)
-        kleber('o2', x, 1.02, .2, .2, .5625)
-        kasten((x, 2.33, .08), (.3, .22, .12), .012, 'h', **DUNKEL)
-        kasten((x, 2.36, .145), (.18, .05, .012), .003, 'h', **LICHT(ROT if i in (0, 3) else '#7dffb0', 3))
-    kasten((0, .78, .42), (2.5, .05, .03), .008, **ORANGE); kasten((0, .06, .33), (2.56, .12, .56), .015, 'uh', **DUNKEL)
-    kleber('sauerstoff', 0, 2.63, .9, .15, .0425)
-    block(0, .3, 2.6, .64)
-
-
-def feld_wandschirm():
-    sockel()
-    paneel(-.66, 1.06, 1.24, 1.02, .02, .08, einzug=.13); paneel(.66, 1.06, 1.24, 1.02, .02, .08, einzug=.13)
-    kasten((0, 2.2, .05), (2.56, 1.16, .08), .012, 'h', **DUNKEL)
-    bildschirm('rumpf', -.62, 2.2, 1.0, .5, .09, em=1.0); bildschirm('leben', .62, 2.2, 1.0, .5, .09, em=1.1, farbe='#d08434')
 
 
 def seitentuer():
@@ -544,37 +270,6 @@ def seitentuer():
         with lage(verschiebe(.5, .3, -2.4), drehe('y', 25), drehe('z', 12)):
             kiste(.7, .6, .6)
     block(0, -.1, 3, .5)
-
-
-def feld_kisten():
-    feld_glatt()
-    kasten((0, 2.86, .2), (2.3, .05, .2), .01, 'h', **DUNKEL); kasten((0, 2.83, .24), (2.1, .015, .06), .003, 'h', **LICHT(BERNSTEIN, 16))
-    for x, y, z, w, s in ((-.62, 0, .72, 4, 1.), (.52, 0, .66, -7, 1.), (-.5, .72, .66, -11, .92)):
-        with lage(verschiebe(x, y, z), drehe('y', w)):
-            kiste(1.05 * s, .7 * s, .7 * s)
-    with lage(verschiebe(1.0, 0, 1.55), drehe('y', 33)):
-        kiste(.7, .45, .5, ORANGE)
-        block(0, 0, .74, .54)
-    block(0, .55, 2.4, .85)
-
-
-def kiste(b, h, t, stil=None):
-    s = stil or GRAU
-    with lage(verschiebe(0, h / 2, 0)):
-        kasten((0, 0, 0), (b * .97, h * .95, t * .96), .02, 'u', **s)
-        for i in (-1, 1):
-            for j in (-1, 1):
-                kasten((i * (b / 2 - .05), 0, j * (t / 2 - .05)), (.1, h, .1), .015, **DUNKEL)
-        for y in (-1, 1):
-            for j in (-1, 1):
-                kasten((0, y * (h / 2 - .035), j * (t / 2 - .02)), (b - .18, .05, .035), .008, **DUNKEL)
-        for j in (0, 180):
-            with lage(drehe('y', j)):
-                kasten((0, .02, t / 2), (b * .5, h * .42, .02), .008, 'h', **HELL)
-                for x in (-1, 1):
-                    kasten((x * b * .36, h * .2, t / 2 + .005), (.07, .13, .04), .008, 'h', **STAHL)
-                kleber('fracht', 0, .02, b * .42, b * .21, t / 2 + .0125)
-        kasten((0, h / 2 - .015, 0), (b * .7, .03, t * .6), .01, 'u', **DUNKEL)
 
 
 def feld_harz():
@@ -714,17 +409,6 @@ def kommandopult():
         block(0, 0, 1.2, .7)
 
 
-def stuhl():
-    with lage():
-        dreh([(.0, .0), (.34, .0), (.34, .03), (.1, .07), (.05, .09), (.05, .42), (0, .42)], 20, 30, **EISEN)
-        kasten((0, .47, .02), (.5, .09, .5), .035, **DUNKEL); kasten((0, .53, .03), (.44, .08, .46), .035, **POLSTER)
-        with lage(verschiebe(0, .5, -.24), drehe('x', -12)):
-            kasten((0, .42, -.04), (.46, .82, .07), .03, **DUNKEL); kasten((0, .32, .02), (.38, .5, .09), .035, **POLSTER)
-            kasten((0, .73, .02), (.28, .18, .09), .035, **POLSTER); kasten((0, .42, -.08), (.2, .6, .03), .01, **ORANGE)
-        for s in (-1, 1):
-            kasten((s * .29, .7, .02), (.07, .04, .36), .015, **POLSTER); kasten((s * .29, .58, -.08), (.035, .24, .06), .01, **EISEN)
-
-
 def truemmer():
     # herabgestürzte Deckenplatte
     with lage(verschiebe(2.35, 0, 1.0), drehe('y', 24), drehe('x', -90)):
@@ -826,4 +510,13 @@ def aufbauen():
 
 
 # Startplatz und Sonderpunkte fürs Spiel
-PUNKTE = dict(start=[.0, 6.9], dampf=[-HB + .26, 1.68, -1.5 - .28], warnlicht=[0, 3.68, LZ - .55], holo=[0, 1.5, 0], funken=[-.35, HOCH - .5, 5.3])
+PUNKTE = dict(start=[.0, 0, 6.9], dampf=[-HB + .26, 1.68, -1.5 - .28], warnlicht=[0, 3.68, LZ - .55], holo=[0, 1.5, 0], funken=[-.35, HOCH - .5, 5.3],
+              schaechte=[[HB - .3, 2.6, 4.5], [-SX, HOCH - .6, 1.5]], wege=[[0, 3.5], [3, 3.2], [3.2, -2.2], [0, -3], [-3, -2.2], [-3, 3.2]])
+TUEREN = dict(quartiertuer=dict(ort=[HB, 0, 4.5], raus=[1, 0], blaetter=[], kaesten=[], breite=1.6, tiefe=3))
+GRENZEN = [-5.1, 5.1, -8.4, 8.4]
+BODEN = [[-5.5, 5.5, -9.4, -4.55, PODEST, PODEST, ''], [-5.5, 5.5, -4.55, -3.7, PODEST, 0, 'z']]
+SPIEGEL = [[-5.4, -.02, -9], [5.4, 4.3, 9]]; SONDE = [0, 1.9, 3]; LEITLICHT = [-.12, .62, -.77]
+STRAHLEN = dict(achse='z', ebene=-9, bereich=[-8.9, 1.5], richtung=SONNE, farbe=[1, .9, .78], staerke=.03,
+                felder=[[-4.6, -2.95, 1.15, 3.85], [-2.75, -1.08, 1.15, 3.85], [-.88, .88, 1.15, 3.85], [1.08, 2.75, 1.15, 3.85], [2.95, 4.6, 1.15, 3.85]])
+LICHTER = [dict(art='SUN', ort=(0, 0, 0), ziel=SONNE, energy=19, color=(1, .93, .84), angle=.02),
+           dict(art='AREA', ort=(0, 2.6, -9.75), ziel=(0, 2.2, 0), shape='RECTANGLE', size=9.6, size_y=3.2, energy=1500, color=(.42, .68, 1))]

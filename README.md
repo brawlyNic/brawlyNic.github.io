@@ -25,6 +25,7 @@ Zum Ausprobieren `#updates` an die Adresse eines Spiels haengen.
 ## Raumstation (Erebos)
 
 Das Spiel liegt direkt in `spiele/raumstation/` und kommt nicht aus einem Projektordner, `aktualisieren.ps1` fasst es nur für den
-Update-Dialog an. Raum, Licht und Texturen in `spiele/raumstation/daten/` sind erzeugt: Wer etwas am Raum ändert, ändert
-`werkzeug/raumstation/raum.py` und startet dort `bauen.sh` (braucht Blender als Python-Paket, `pip install bpy`).
-`bauen.sh 1280 14` liefert in etwa einer Minute eine grobe Vorschau, ohne Angaben entsteht die volle Qualität.
+Update-Dialog an. Räume, Licht und Texturen in `spiele/raumstation/daten/` sind erzeugt: Wer einen Raum ändert, ändert
+`werkzeug/raumstation/raeume/<Raum>.py` und startet dort `./bauen.sh <Raum>` (braucht Blender als Python-Paket, `pip install bpy`).
+`./bauen.sh <Raum> 1280 14` liefert in etwa einer Minute eine grobe Vorschau, ohne Angaben entsteht die volle Qualität.
+Wie Räume, Türen, Waffen, Aliens und Handlung zusammenhängen, steht in `spiele/raumstation/SCHNITTSTELLEN.md`.

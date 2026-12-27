@@ -1,6 +1,6 @@
 // Alles, was sich bewegt oder leuchtet: Weltall, Hologramm, Staub, Dampf, Funken und die Nachbearbeitung des Bildes.
 import * as T from './three.min.js';
-import { SONNE, allgemein } from './material.js';
+import { allgemein } from './material.js';
 
 const zufall = (a, b) => a + Math.random() * (b - a);
 const RAUSCHEN = `
@@ -9,9 +9,10 @@ float wert(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`;
 
 // ---------- Blick nach draußen ----------
-export function weltall(planetBild) {
-  const g = new T.Group(), licht = new T.Vector3(-.62, .5, .42).normalize();
-  const ort = new T.Vector3(-33, -27, -104), radius = 52;
+/** lage: Quaternion, dreht den Ausblick (ohne Angabe schaut man nach -z hinaus). planet: eigener Ort und Radius */
+export function weltall(planetBild, { lage = new T.Quaternion(), ort: wo = [-33, -27, -104], radius = 52 } = {}) {
+  const g = new T.Group(), licht = new T.Vector3(-.62, .5, .42).normalize().applyQuaternion(lage);
+  const ort = new T.Vector3(...wo).applyQuaternion(lage);
   const kugel = new T.Mesh(new T.SphereGeometry(radius, 64, 40), new T.ShaderMaterial({
     uniforms: { bild: { value: planetBild }, licht: { value: licht } },
     vertexShader: `varying vec2 vU; varying vec3 vN, vP; void main(){ vU = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
@@ -21,7 +22,7 @@ export function weltall(planetBild) {
         c += vec3(.25, .62, 1.) * pow(r, 3.) * smoothstep(-.3, .5, l) * 1.6;
         gl_FragColor = vec4(c, 1.); }`,
   }));
-  const achse = new T.Group(); achse.position.copy(ort); achse.rotation.set(-.62, 0, .40); achse.add(kugel);
+  const achse = new T.Group(); achse.position.copy(ort); achse.rotation.set(-.62, 0, .40); achse.quaternion.premultiply(lage); achse.add(kugel);
   const dunst = new T.Mesh(new T.SphereGeometry(radius * 1.07, 64, 40), new T.ShaderMaterial({
     uniforms: { licht: { value: licht } }, side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     vertexShader: `varying vec3 vN, vP; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
@@ -45,7 +46,7 @@ export function weltall(planetBild) {
   const n = 1500, p = new Float32Array(n * 3), f = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
     const a = zufall(-1.5, 1.5), y = zufall(-.75, .9), band = Math.random() < .45 ? .35 + a * .3 + zufall(-.1, .1) * zufall(.2, 1.6) : y;
-    p.set([Math.sin(a) * 400, band * 400, -Math.cos(a) * 400], i * 3); f.set([Math.pow(Math.random(), 7), Math.random()], i * 2);
+    new T.Vector3(Math.sin(a), band, -Math.cos(a)).multiplyScalar(400).applyQuaternion(lage).toArray(p, i * 3); f.set([Math.pow(Math.random(), 7), Math.random()], i * 2);
   }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(p, 3)); sg.setAttribute('art', new T.BufferAttribute(f, 2));
   g.add(new T.Points(sg, new T.ShaderMaterial({
@@ -62,7 +63,7 @@ export function weltall(planetBild) {
     fragmentShader: `uniform vec3 licht; varying vec3 vP; void main(){ vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); gl_FragColor = vec4(vec3(.5, .52, .52) * (max(dot(n, licht), 0.) * 1.6 + .02), 1.); }`,
   }), 22);
   tr.frustumCulled = false;
-  const st = Array.from({ length: 22 }, () => ({ p: new T.Vector3(zufall(-20, 24), zufall(-3, 14), zufall(-60, -20)), s: new T.Vector3(zufall(.1, .9), zufall(.05, .25), zufall(.1, .5)), w: zufall(-.2, .2), a: zufall(0, 6) }));
+  const st = Array.from({ length: 22 }, () => ({ p: new T.Vector3(zufall(-20, 24), zufall(-3, 14), zufall(-60, -20)).applyQuaternion(lage), s: new T.Vector3(zufall(.1, .9), zufall(.05, .25), zufall(.1, .5)), w: zufall(-.2, .2), a: zufall(0, 6) }));
   const o = new T.Object3D();
   g.add(tr);
   return { gruppe: g, takt(t) {
@@ -129,19 +130,29 @@ export function hologramm() {
 function punkte(n, felder, vertex, fragment, extra = {}) {
   const b = new T.BufferGeometry(); b.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
   for (const [k, [g, f]] of Object.entries(felder)) { const a = new Float32Array(n * g); for (let i = 0; i < n; i++) a.set(f(i), i * g); b.setAttribute(k, new T.BufferAttribute(a, g)); }
-  const m = new T.Points(b, new T.ShaderMaterial({ uniforms: { zeit: allgemein.zeit, gr: allgemein.punkt, sonne: SONNE, flackern: allgemein.flackern, ...extra }, vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+  const m = new T.Points(b, new T.ShaderMaterial({ uniforms: { zeit: allgemein.zeit, gr: allgemein.punkt, flackern: allgemein.flackern, ...extra }, vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
   m.frustumCulled = false; return m;
 }
-export const IM_STRAHL = `
-float strahl(vec3 p, vec3 s){ float d = (p.z + 9.) / s.z; vec2 q = p.xy - s.xy * d; vec2 a = abs(q - vec2(0., 2.5));
-  float r = smoothstep(4.7, 4.55, a.x) * smoothstep(1.45, 1.3, a.y), x = abs(q.x); return r * (1. - smoothstep(.16, .08, abs(x - .98))) * (1. - smoothstep(.16, .08, abs(x - 2.85))); }`;
+// Lichtsäulen eines Raums (STRAHLEN in der Raumdatei): bis zu fünf Rechtecke in einer Ebene, durch die Licht schräg einfällt.
+// achse 'z': Fenster in einer Stirnwand, achse 'y': Deckenlicht. Gerechnet wird immer mit der Lichtachse als z.
+const saeulen = { felder: { value: Array.from({ length: 5 }, () => new T.Vector4()) }, richtung: { value: new T.Vector3(0, 0, 1) }, bereich: { value: new T.Vector3() }, liegt: { value: 0 }, sfarbe: { value: new T.Vector3() } };
+function saeulenEinstellen(s) {
+  const y = s?.achse === 'y', d = s?.richtung || [0, 0, 1];
+  saeulen.felder.value.forEach((v, i) => { const f = s?.felder[i]; f ? v.set(...f) : v.set(0, 0, 0, 0); });
+  saeulen.liegt.value = y ? 1 : 0; saeulen.richtung.value.set(d[0], y ? d[2] : d[1], y ? d[1] : d[2]); saeulen.bereich.value.set(s?.ebene ?? 0, ...(s?.bereich || [0, 0]));
+  saeulen.sfarbe.value.set(...(s?.farbe || [0, 0, 0])).multiplyScalar(s?.staerke ?? 1);
+}
+const SAEULEN = `uniform vec4 felder[5]; uniform vec3 richtung, bereich, sfarbe; uniform float liegt;
+vec3 lage(vec3 v){ return liegt > .5 ? v.xzy : v; }`;
 
-export const staub = () => punkte(420, { sa: [4, () => [zufall(-5, 5), zufall(.1, 4.2), zufall(-8.8, 8.6), Math.random()]] }, `
-  attribute vec4 sa; uniform float zeit, gr; uniform vec3 sonne; varying float vA; ${IM_STRAHL}
+export const staub = (g, hoehe) => { const n = Math.min(900, Math.round(420 * Math.sqrt((g[1] - g[0]) * (g[3] - g[2]) * hoehe / 800)) + 60); return punkte(n, { sa: [4, () => [zufall(g[0], g[1]), zufall(.1, hoehe - .2), zufall(g[2], g[3]), Math.random()]] }, `
+  attribute vec4 sa; uniform float zeit, gr; varying float vA; ${SAEULEN}
+  float strahl(vec3 w){ vec3 p = lage(w); if (p.z < min(bereich.y, bereich.z) || p.z > max(bereich.y, bereich.z)) return 0.; vec2 q = p.xy - richtung.xy / richtung.z * (p.z - bereich.x); float r = 0.;
+    for (int i = 0; i < 5; i++) { vec4 f = felder[i]; vec2 a = min(q - f.xz, f.yw - q); r = max(r, smoothstep(0., .12, min(a.x, a.y))); } return r; }
   void main(){ vec3 p = sa.xyz; float t = zeit * .06; p += vec3(sin(t * 1.7 + sa.w * 40.), sin(t * 1.1 + sa.w * 70.), cos(t * 1.4 + sa.w * 90.)) * .35;
     vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = clamp(gr * (.004 + .005 * sa.w) / -v.z, 1., gr * .012);
-    vA = (.05 + 1.5 * strahl(p, sonne)) * smoothstep(.25, .9, -v.z) * (.55 + .45 * sin(zeit * .8 + sa.w * 50.)); }`,
-  `varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(1., .95, .86) * vA * pow(max(1. - d, 0.), 1.5) * .6, 1.); }`);
+    vA = (.05 + 1.5 * strahl(p)) * smoothstep(.25, .9, -v.z) * (.55 + .45 * sin(zeit * .8 + sa.w * 50.)); }`,
+  `varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(1., .95, .86) * vA * pow(max(1. - d, 0.), 1.5) * .6, 1.); }`, saeulen); };
 
 export function dampf(ort) {
   const m = punkte(34, { sa: [4, i => [i / 34, Math.random(), Math.random(), Math.random()]] }, `
@@ -181,10 +192,10 @@ export class Nachbearbeitung {
     this.auf = m({ b: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } }, `uniform sampler2D b; uniform vec2 px; uniform float k; varying vec2 vU;
       vec3 h(float x, float y){ return texture2D(b, vU + vec2(x, y) * px).rgb; }
       void main(){ gl_FragColor = vec4((h(-2., 0.) + h(2., 0.) + h(0., 2.) + h(0., -2.) + 2. * (h(-1., 1.) + h(1., 1.) + h(1., -1.) + h(-1., -1.))) / 12. * k, 1.); }`, { blending: T.AdditiveBlending, transparent: true });
-    this.ende = m({ b: { value: null }, tiefe: { value: null }, glanz: { value: null }, zurueck: { value: new T.Matrix4() }, auge: { value: new T.Vector3() }, zeit: allgemein.zeit, sonne: SONNE, blende: { value: 1 }, seite: { value: 1 } }, `
-      uniform sampler2D b, glanz; uniform highp sampler2D tiefe; uniform mat4 zurueck; uniform vec3 auge, sonne; uniform float zeit, blende, seite; varying vec2 vU; ${RAUSCHEN}
+    this.ende = m({ b: { value: null }, tiefe: { value: null }, glanz: { value: null }, zurueck: { value: new T.Matrix4() }, auge: { value: new T.Vector3() }, zeit: allgemein.zeit, ...saeulen, strom: allgemein.strom, dunst: { value: new T.Vector4(.035, .06, .075, .0055) }, belichtung: { value: 2 }, blende: { value: 1 }, seite: { value: 1 } }, `
+      uniform sampler2D b, glanz; uniform highp sampler2D tiefe; uniform mat4 zurueck; uniform vec3 auge; uniform vec4 dunst; uniform float zeit, blende, seite, belichtung, strom; varying vec2 vU; ${RAUSCHEN} ${SAEULEN}
       // Weglänge des Blicks durch die schräge Lichtsäule einer Fensterscheibe
-      float saeule(vec3 o, vec3 d, float l, float x0, float x1){ vec3 a = (vec3(x0, 1.15, -8.9) - o) / d, c = (vec3(x1, 3.85, 1.5) - o) / d, n = min(a, c), f = max(a, c);
+      float saeule(vec3 o, vec3 d, float l, vec4 w){ vec3 a = (vec3(w.xz, bereich.y) - o) / d, c = (vec3(w.yw, bereich.z) - o) / d, n = min(a, c), f = max(a, c);
         return max(min(min(f.x, f.y), min(f.z, l)) - max(max(n.x, n.y), max(n.z, 0.)), 0.); }
       vec3 aces(vec3 x){ x = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777) * x; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .432951) + .238081);
         return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * x, 0., 1.); }
@@ -192,14 +203,17 @@ export class Nachbearbeitung {
         vec2 m = vU - .5; float rand = dot(m, m);
         vec3 c = vec3(texture2D(b, vU + m * rand * .010).r, texture2D(b, vU).g, texture2D(b, vU - m * rand * .010).b);
         float tz = texture2D(tiefe, vU).r, drin = 1. - .85 * step(.9995, tz); vec4 w = zurueck * vec4(vec3(vU, min(tz, .9995)) * 2. - 1., 1.); vec3 ziel = w.xyz / w.w, d = ziel - auge; float l = length(d); d /= l; l = min(l, 40.); d *= l; ziel = auge + d;
-        vec2 k = sonne.xy / sonne.z; vec3 o = vec3(auge.xy - k * (auge.z + 9.), auge.z), e = vec3(ziel.xy - k * (ziel.z + 9.), ziel.z), q = (e - o) / max(l, .001); q += step(abs(q), vec3(1e-5)) * 1e-5;
-        float s = saeule(o, q, l, -4.6, -2.95) + saeule(o, q, l, -2.75, -1.08) + saeule(o, q, l, -.88, .88) + saeule(o, q, l, 1.08, 2.75) + saeule(o, q, l, 2.95, 4.6);
+        float s = 0.;
+        if (sfarbe.x + sfarbe.y + sfarbe.z > 0.) {
+          vec2 k = richtung.xy / richtung.z; vec3 au = lage(auge), zi = lage(ziel), o = vec3(au.xy - k * (au.z - bereich.x), au.z), e = vec3(zi.xy - k * (zi.z - bereich.x), zi.z), q = (e - o) / max(l, .001); q += step(abs(q), vec3(1e-5)) * 1e-5;
+          for (int i = 0; i < 5; i++) if (felder[i].y > felder[i].x) s += saeule(o, q, l, felder[i]);
+        }
         vec3 mitte = auge + d * .5; float n = wert(mitte.xy * 1.3 + zeit * .05) * .5 + wert(mitte.zy * 2.1 - zeit * .04) * .5;
-        float phase = .5 + .35 * pow(max(dot(d / l, -sonne), 0.), 3.);
-        c += vec3(1., .90, .78) * s * drin * (.45 + .9 * n) * phase * .030;
-        c = mix(c, vec3(.035, .06, .075), (1. - exp(-min(l, 30.) * .0055)) * drin);      // leichter Dunst
+        float phase = .5 + .35 * pow(max(dot(lage(d / l), -normalize(richtung)), 0.), 3.);
+        c += sfarbe * strom * s * drin * (.45 + .9 * n) * phase * .030;
+        c = mix(c, dunst.rgb * strom, (1. - exp(-min(l, 40.) * dunst.w)) * drin);      // leichter Dunst
         c += texture2D(glanz, vU).rgb * .085;
-        c = aces(c * 2.);
+        c = aces(c * belichtung);
         c = pow(c, vec3(1. / 2.2)); float g = dot(c, vec3(.3, .55, .15));
         c = mix(vec3(g), c, 1.06); c += (vec3(-.006, .006, .014) * (1. - g) + vec3(.012, .004, -.012) * g);
         c *= 1. - rand * .42 * min(seite, 1.2) / 1.2;
@@ -207,6 +221,9 @@ export class Nachbearbeitung {
         gl_FragColor = vec4(c * blende, 1.); }`);
     this.stufen = [];
   }
+  /** Lichtsäulen, Dunst und Belichtung des Raums */
+  raum(kopf) { saeulenEinstellen(kopf.strahlen); const u = this.ende.uniforms; u.dunst.value.fromArray(kopf.dunst); u.belichtung.value = kopf.belichtung; }
+  set blende(v) { this.ende.uniforms.blende.value = v; } get blende() { return this.ende.uniforms.blende.value; }
   groesse(b, h, proben) {
     this.bild?.dispose(); this.bild?.depthTexture?.dispose(); this.stufen.forEach(s => s.dispose());
     this.bild = new T.WebGLRenderTarget(b, h, { type: T.HalfFloatType, samples: proben, depthTexture: new T.DepthTexture(b, h, T.UnsignedIntType) });
@@ -216,11 +233,26 @@ export class Nachbearbeitung {
   lauf(mat, ziel) { this.quad.material = mat; this.r.setRenderTarget(ziel); this.r.render(this.szene, this.kam); }
   zeichne(szene, kamera) {
     const r = this.r; r.setRenderTarget(this.bild); r.render(szene, kamera); r.autoClear = false;
-    let q = this.bild;
+    const vor = this.optik ? this.optik.anwenden(this, kamera) : this.bild; let q = vor;   // Tiefenschärfe der Zwischenszenen
     this.stufen.forEach((s, i) => { this.ab.uniforms.b.value = q.texture; this.ab.uniforms.px.value.set(1 / q.width, 1 / q.height); this.ab.uniforms.erst.value = i ? 0 : 1; this.lauf(this.ab, s); q = s; });
     for (let i = this.stufen.length - 1; i > 0; i--) { const a = this.stufen[i]; this.auf.uniforms.b.value = a.texture; this.auf.uniforms.px.value.set(.5 / a.width, .5 / a.height); this.lauf(this.auf, this.stufen[i - 1]); }
-    const u = this.ende.uniforms; u.b.value = this.bild.texture; u.tiefe.value = this.bild.depthTexture; u.glanz.value = this.stufen[0].texture; u.auge.value.copy(kamera.position);
+    const u = this.ende.uniforms; u.b.value = vor.texture; u.tiefe.value = this.bild.depthTexture; u.glanz.value = this.stufen[0].texture; u.auge.value.copy(kamera.position);
     u.zurueck.value.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse).invert();
     this.lauf(this.ende, null); r.autoClear = true;
   }
+}
+
+// ---------- Dunkles Wasser: spiegelt die Umgebung, kleine Wellen ----------
+export function wasser(radius, farbe = '#0a1a18') {
+  const m = new T.ShaderMaterial({
+    uniforms: { zeit: allgemein.zeit, strom: allgemein.strom, farbe: { value: new T.Color(farbe) }, licht: { value: new T.Vector3(-.3, .86, -.42).normalize() } }, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec3 vP; void main(){ vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+    fragmentShader: `uniform float zeit, strom; uniform vec3 farbe, licht; varying vec3 vP; ${RAUSCHEN}
+      float h(vec2 p){ return wert(p * 2.3 + zeit * .21) * .5 + wert(p * 5.1 - zeit * .27) * .28 + wert(p * 12. + zeit * .5) * .1; }
+      void main(){ vec2 p = vP.xz; float a = h(p); vec3 n = normalize(vec3(a - h(p + vec2(.04, 0.)), .32, a - h(p + vec2(0., .04)))), v = normalize(cameraPosition - vP), r = reflect(-v, n);
+        float f = .04 + .96 * pow(1. - max(dot(n, v), 0.), 5.); float rippe = smoothstep(.08, .0, abs(fract(r.x * 2.2) - .5) - .38) * .5 + .5;
+        vec3 himmel = mix(vec3(.05, .09, .10), vec3(.42, .72, .86), smoothstep(.1, .95, r.y)) * rippe * .8 + vec3(1., .97, .9) * pow(max(dot(r, licht), 0.), 180.) * 5.;
+        gl_FragColor = vec4(farbe * .6 + himmel * f * strom * 1.4, .82 + .18 * f); }`,
+  });
+  const w = new T.Mesh(new T.CircleGeometry(radius, 48), m); w.rotation.x = -Math.PI / 2; w.renderOrder = 1; return w;
 }

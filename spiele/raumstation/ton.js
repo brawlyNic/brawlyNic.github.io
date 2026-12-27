@@ -38,14 +38,20 @@ export function ton() {
   }
   return {
     starten, pause: () => ctx?.suspend(), lautstaerke(v) { laut = v; if (ctx) { aus.gain.cancelScheduledValues(0); aus.gain.setTargetAtTime(v, ctx.currentTime, .05); } },
-    schritt(k, x, zz) {
-      if (!ctx) return; const g = .16 + k * .2, gitter = Math.abs(x) < 1.1 && zz > -3.7 && Math.hypot(x, zz) > 1.7;
+    get ctx() { return ctx; }, get ausgang() { return aus; }, get hall() { return hall; }, stoss: (...a) => { if (ctx) stoss(...a); }, klang: (...a) => { if (ctx) klang(...a); },
+    tuer() { if (!ctx) return; stoss(900, 'bandpass', .8, .22, .5, .6); stoss(180, 'lowpass', 1, .5, 1.0, .5, .05); stoss(110, 'lowpass', 2, .9, .25, .8, .95); },
+    schritt(k, grund) {
+      if (!ctx) return; const g = .16 + k * .2, gitter = grund === 'gitter';
+      if (grund === 'erde') { stoss(z(140, 220), 'lowpass', .8, g * 1.5, .16, .05); stoss(z(1800, 3200), 'bandpass', .6, g * .22, .12, .05); return; }
       stoss(z(95, 130), 'lowpass', 1.2, g * 1.9, .13, .15); stoss(gitter ? z(1500, 2300) : z(520, 820), 'bandpass', gitter ? 2.5 : 1.3, g * .5, .07, .35);
       if (gitter) for (const f of [612, 1130, 1874]) klang(f * z(.96, 1.05), g * .035, z(.12, .3), .5); else klang(z(150, 185), g * .1, .16, .3);
     },
+    // Funk: kurzes Knacken vor jeder Zeile, Eddas Schrift bleibt stumm. Die nachgeahmte Kaja knackt etwas tiefer.
+    funk(wer) { if (ctx && wer !== 'edda') { const f = wer === 'echo' ? 1150 : 1900; stoss(f, 'bandpass', 3, .16, .07, .1); stoss(f * 1.3, 'bandpass', 5, .07, .22, .15, .06); } },
+    erledigt() { if (ctx) { klang(392, .05, .35, .5); klang(587, .035, .5, .5); } },
     funke() { if (ctx) for (let i = 0; i < 5; i++) stoss(z(2500, 6500), 'bandpass', 1.5, z(.05, .22), z(.02, .06), .4, i * z(.01, .05)); },
     takt(kam, ort) {
-      if (!ctx) return; const dx = ort[0] - kam.position.x, dz = ort[2] - kam.position.z, d = Math.hypot(dx, dz), w = kam.rotation.y;
+      if (!ctx) return; if (!ort) { dampf.gain.setTargetAtTime(0, ctx.currentTime, .1); return; } const dx = ort[0] - kam.position.x, dz = ort[2] - kam.position.z, d = Math.hypot(dx, dz), w = kam.rotation.y;
       dampf.gain.setTargetAtTime(.05 / (1 + d * d * .5), ctx.currentTime, .1); pan.pan?.setTargetAtTime(Math.max(-1, Math.min(1, (dx * Math.cos(w) - dz * Math.sin(w)) / (d + .3))) * .8, ctx.currentTime, .05);
     },
   };

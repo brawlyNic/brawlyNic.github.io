@@ -1,8 +1,9 @@
 // Ich-Perspektive: WASD + Maus, am Handy links laufen und rechts umschauen. Dazu Kollision und Schrittbewegung.
 const AUGE = 1.68, RADIUS = .3, GEHEN = 2.5, LAUFEN = 4.3;
 
-export function steuerung(canvas, kollision, start) {
-  const s = { x: start[0], z: start[1], drehung: 0, neigung: -.03, tempo: 1, aktiv: false, touch: false, schritt: null, vx: 0, vz: 0, hoehe: 0, phase: 0, wippen: 0 };
+export function steuerung(canvas) {
+  let raum = null, kollision = [];
+  const s = { x: 0, z: 0, drehung: 0, neigung: -.03, gesperrt: false, tempo: 1, aktiv: false, schritt: null, vx: 0, vz: 0, hoehe: 0, phase: 0, wippen: 0, ruhe: 1 };
   const tasten = new Set(), ring = document.getElementById('ring'), knubbel = ring.firstElementChild;
   const RICHTUNG = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   addEventListener('keydown', e => { if (!s.aktiv) return; if (e.code in RICHTUNG || e.code.startsWith('Shift')) { tasten.add(e.code); e.preventDefault(); } });
@@ -12,15 +13,17 @@ export function steuerung(canvas, kollision, start) {
   s.loslassen = () => { tasten.clear(); lauf = blick = maus = null; jx = jy = 0; ring.hidden = true; };
   addEventListener('blur', s.loslassen);
   const schauen = (dx, dy, f) => {
-    s.drehung -= dx * f * s.tempo; s.neigung = Math.max(-1.45, Math.min(1.45, s.neigung - dy * f * s.tempo));
+    f *= s.tempo * s.ruhe;                          // ruhe < 1: beim Zielen langsamer umschauen und laufen
+    s.drehung -= dx * f; s.neigung = Math.max(-1.45, Math.min(1.45, s.neigung - dy * f));
   };
+  s.schauen = (dx, dy) => schauen(dx, dy, 2.9 / Math.min(innerWidth, innerHeight * 1.8, 900));
   // Maus: mit Zeigersperre; wo der Browser sie verweigert, mit gedrückter Taste ziehen
   addEventListener('mousemove', e => { if (s.aktiv && document.pointerLockElement === canvas) schauen(Math.max(-200, Math.min(200, e.movementX)), Math.max(-200, Math.min(200, e.movementY)), .0021); });
 
   canvas.addEventListener('pointerdown', e => {
     if (!s.aktiv) return;
     if (e.pointerType === 'mouse') { if (document.pointerLockElement !== canvas) { maus = { id: e.pointerId, x: e.clientX, y: e.clientY }; s.sperren?.(); } return; }
-    s.touch = true; canvas.setPointerCapture(e.pointerId);
+    canvas.setPointerCapture(e.pointerId);
     if (e.clientX < innerWidth * .45 && !lauf) {
       lauf = { id: e.pointerId }; sx = Math.max(74, e.clientX); sy = Math.min(innerHeight - 74, e.clientY);
       ring.style.left = sx + 'px'; ring.style.top = sy + 'px'; ring.hidden = false; ziehen(e);
@@ -46,9 +49,11 @@ export function steuerung(canvas, kollision, start) {
   canvas.addEventListener('pointerup', ende); canvas.addEventListener('pointercancel', ende);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-  const boden = z => z > -3.7 ? 0 : z < -4.55 ? .45 : (-3.7 - z) / .85 * .45;
+  /** In einen Raum stellen: start = [x, y, z], blick in Grad (0 schaut nach -z) */
+  s.betreten = (r, start, blick = 0) => { raum = r; kollision = r.kollision; s.x = start[0]; s.z = start[2] ?? 0; s.drehung = blick * Math.PI / 180; s.neigung = -.03; s.vx = s.vz = 0; s.hoehe = r.boden(s.x, s.z); };
   function schieben() {
-    for (let n = 0; n < 3; n++) for (const [cx, cz, hx, hz, w] of kollision) {
+    for (let n = 0; n < 3; n++) for (const [cx, cz, hx, hz, w, , an] of kollision) {
+      if (an === false) continue;
       const c = Math.cos(w), si = Math.sin(w), dx = s.x - cx, dz = s.z - cz, lx = dx * c - dz * si, lz = dx * si + dz * c;
       const nx = Math.max(-hx, Math.min(hx, lx)), nz = Math.max(-hz, Math.min(hz, lz));
       let ax = lx - nx, az = lz - nz, d = Math.hypot(ax, az);
@@ -59,20 +64,21 @@ export function steuerung(canvas, kollision, start) {
       const px = nx + ax, pz = nz + az;
       s.x = cx + px * c + pz * si; s.z = cz - px * si + pz * c;
     }
-    s.x = Math.max(-5.1, Math.min(5.1, s.x)); s.z = Math.max(-8.4, Math.min(8.4, s.z));
+    const g = raum.grenzen; s.x = Math.max(g[0], Math.min(g[1], s.x)); s.z = Math.max(g[2], Math.min(g[3], s.z));
   }
 
   s.takt = (dt, kamera) => {
+    if (!raum) return;
     let r = jx, v = jy;
-    if (s.aktiv) for (const t of tasten) if (RICHTUNG[t]) { r += RICHTUNG[t][0]; v += RICHTUNG[t][1]; }
+    if (s.gesperrt) r = v = 0; else if (s.aktiv) for (const t of tasten) if (RICHTUNG[t]) { r += RICHTUNG[t][0]; v += RICHTUNG[t][1]; }
     const l = Math.hypot(r, v); if (l > 1) { r /= l; v /= l; }
-    const eile = s.sprint || tasten.has('ShiftLeft') || tasten.has('ShiftRight') ? LAUFEN : GEHEN, c = Math.cos(s.drehung), si = Math.sin(s.drehung);
+    const rennt = s.sprint || tasten.has('ShiftLeft') || tasten.has('ShiftRight'), eile = s.ruhe < 1 ? GEHEN * .62 : rennt ? LAUFEN : GEHEN, c = Math.cos(s.drehung), si = Math.sin(s.drehung);
     const k = 1 - Math.exp(-dt * (l > .01 ? 9 : 12));
     s.vx += ((r * c - v * si) * eile - s.vx) * k; s.vz += ((-r * si - v * c) * eile - s.vz) * k;
     const ax = s.x, az = s.z, teile = Math.ceil(Math.hypot(s.vx, s.vz) * dt / .1) || 1;
     for (let i = 0; i < teile; i++) { s.x += s.vx * dt / teile; s.z += s.vz * dt / teile; schieben(); }
     const weg = Math.hypot(s.x - ax, s.z - az), tempo = dt > 0 ? weg / dt : 0;
-    s.hoehe += (boden(s.z) - s.hoehe) * (1 - Math.exp(-dt * 14));
+    s.hoehe += (raum.boden(s.x, s.z) - s.hoehe) * (1 - Math.exp(-dt * 14));
     const alt = Math.floor(s.phase); s.phase += weg / (eile === LAUFEN ? 1.05 : .78);
     if (Math.floor(s.phase) !== alt && tempo > .4) s.schritt?.(Math.min(1, tempo / LAUFEN), s.x, s.z);
     s.wippen += (Math.min(1, tempo / GEHEN) - s.wippen) * (1 - Math.exp(-dt * 7));

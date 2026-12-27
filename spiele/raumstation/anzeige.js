@@ -26,6 +26,7 @@ const STIL = `
 #h-archiv summary small{font-size:16px;font-weight:400;color:#aebdbd}
 #h-archiv p{margin:0 0 10px}
 @media(max-height:480px){#h-funk{font-size:18px;padding:6px 14px}#h-ziel b{font-size:18px}#h-unten{gap:7px;bottom:12px;width:min(480px,50vw)}}
+@media(orientation:landscape){.touch #h-ziel{max-width:calc(50vw - 110px)}}
 @media(orientation:portrait){.touch #h-unten{bottom:270px}.touch #hinweis{bottom:400px}}`;
 
 const bau = (tag, id, eltern, html = '') => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html; eltern.append(e); return e; };

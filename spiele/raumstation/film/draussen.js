@@ -171,7 +171,7 @@ function station(stoff) {
 // ---------- Bergungsschiff Lumen, 19 m lang, Bug zeigt nach -z ----------
 const achteck = (b, h, f, z, y = 0) => [[-b + f, -h], [b - f, -h], [b, -h + f], [b, h - f], [b - f, h], [-b + f, h], [-b, h - f], [-b, -h + f]].reverse().map(([x, q]) => [x, q + y, z]);
 export const DUESEN = [[-1.55, .15, 9.5], [1.55, .15, 9.5]], KRAGEN = -10.2;
-function lumen(stoff) {
+export function lumen(stoff) {
   const b = new Bau(), z = wuerfeln(91), W = '#cfcbbf', O = '#d2591b';
   b.stil({ f: W, tafel: .62, met: .12, rau: .46 });
   b.huelle([achteck(1.05, .85, .4, 6.6, .1), achteck(1.6, 1.25, .5, 5.6, .1), achteck(1.6, 1.25, .5, -3.6, .1), achteck(1.75, 1.35, .55, -3.9), achteck(1.75, 1.35, .55, -6.2), achteck(1.5, 1.05, .5, -7.6, -.1), achteck(1.18, .78, .4, -8.7, -.22)]);

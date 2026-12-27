@@ -68,7 +68,7 @@ export class Figur {
       const a = { s, schulter: new T.Vector3(s * .175, B[1] + .085, B[2] + .012), ober: new T.Group(), unter: new T.Group(), hand: new T.Group() }, u = new Bau(), v = new Bau(), w = new Bau();
       u.stil({ f: anzug, tafel: 0, rau: .92, met: 0 }); u.sdf((x, y, z) => glied(x, y, z, [0, 0, 0], [0, -ARM, 0], .062, .049) + falten(x, y, z, 7), [-.09, -ARM - .08, -.09], [.09, .09, .09], .0165);
       v.stil({ f: anzug, tafel: 0, rau: .92, met: 0 }); v.sdf((x, y, z) => Math.max(glied(x, y, z, [0, 0, 0], [0, -UNTER + .015, 0], .049, .038) + falten(x, y, z, 2), -UNTER + .02 - y), [-.08, -UNTER - .04, -.08], [.08, .08, .08], .0155); v.stil({ f: edda ? '#4d5348' : '#2c3d49', tafel: 0, rau: .9 }); v.bei(0, -UNTER + .012, 0, 0, 0, 0, q => q.dreh([[.034, 0], [.041, .004], [.042, .03], [.038, .034]], 18));
-      hand(w, haut); const wn = w.netz(stoff); wn.scale.x = s; if (s < 0) { const i = wn.geometry; for (const n of ['position', 'normal', 'tuv', 'farbe', 'eig']) { const q = i.getAttribute(n), A = q.array, z = q.itemSize; for (let t = 0; t < q.count; t += 3) for (let c = 0; c < z; c++) { const x = A[(t + 1) * z + c]; A[(t + 1) * z + c] = A[(t + 2) * z + c]; A[(t + 2) * z + c] = x; } } }
+      hand(w, haut); const wn = w.netz(stoff); wn.scale.x = s;
       a.ober.add(u.netz(stoff)); a.unter.add(v.netz(stoff)); a.hand.add(wn); g.add(a.ober, a.unter, a.hand); return a;
     });
     for (const s of [0, 1]) this.greife(s, this.arme[s].schulter.clone().add(new T.Vector3((s ? -1 : 1) * .06, -.46, .08)));

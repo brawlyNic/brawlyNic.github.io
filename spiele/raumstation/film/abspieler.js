@@ -91,10 +91,13 @@ export function abspieler(spiel, szenen) {
     l.abmelden = spiel.an('raum', r => { l.vorher.dunst = ende.dunst.value.w; l.vorher.sfarbe = ende.sfarbe.value.clone(); l.vorher.belichtung = ende.belichtung.value; void r; });
     document.body.classList.add('film'); wurzel.hidden = false; post.blende = 0; l.wartet = true;
     if (def.einstellungen.some(e => e.ort !== 'raum')) { const { draussen } = await import('./draussen.js'); l.aussen = draussen(spiel.renderer, spiel.bilder.planet); }
+    // Filmlicht: die Warnlampe des Raums wird für die Szene zum Scheinwerfer. Farbe linear, k ist die Lichtstärke.
+    const w = spiel.warnlampe, merke = () => ({ p: w.position.clone(), z: w.target.position.clone(), c: w.color.clone(), k: w.intensity, a: w.angle, h: w.penumbra, d: w.distance }); let alt = null;
+    l.scheinwerfer = (von, nach, farbe, k, winkel = .6) => { if (l.lampenraum !== spiel.raum) { l.lampenraum = spiel.raum; alt = merke(); } w.position.set(...von); w.target.position.set(...nach); w.target.updateMatrixWorld(); w.color.setRGB(...farbe); w.intensity = k; w.angle = winkel; w.penumbra = 1; w.distance = 0; l.lampeZurueck = () => { if (spiel.raum !== l.lampenraum) return; w.position.copy(alt.p); w.target.position.copy(alt.z); w.target.updateMatrixWorld(); w.color.copy(alt.c); w.intensity = alt.k; w.angle = alt.a; w.penumbra = alt.h; w.distance = alt.d; }; };
     l.dauern = await laden(def); await def.vorbereiten?.(l); l.bereit = true; return l;
   }
   async function aufraeumen(l) {
-    l.abmelden(); await l.def.ende?.(l); spiel.kameraFuehrung = null; lauf = null; l.aussen?.weg(); optik.weg(); optik.an = false; kamera.near = l.vorher.nah; kamera.far = l.vorher.fern; spiel.helm.intensity = l.vorher.helm;
+    l.abmelden(); l.lampeZurueck?.(); await l.def.ende?.(l); spiel.kameraFuehrung = null; lauf = null; l.aussen?.weg(); optik.weg(); optik.an = false; kamera.near = l.vorher.nah; kamera.far = l.vorher.fern; spiel.helm.intensity = l.vorher.helm;
     ende.dunst.value.w = l.vorher.dunst; ende.sfarbe.value.copy(l.vorher.sfarbe); ende.belichtung.value = l.vorher.belichtung; allgemein.strom.value = 1; titel.style.opacity = 0;
     text.classList.remove('an'); knopf.classList.remove('an'); oben.style.height = unten.style.height = 0; setTimeout(() => { if (!lauf) wurzel.hidden = true; }, 700); document.body.classList.remove('film'); spiel.groesse();
   }

@@ -3,7 +3,6 @@ import * as T from '../three.min.js';
 import { weltall } from '../effekte.js';
 import { allgemein } from '../material.js';
 import { Bau, wuerfeln } from './bau.js';
-import { Schreiber } from './schreiben.js';
 
 export const SONNE_AUSSEN = new T.Vector3(-.62, .5, .42).normalize();      // wie in weltall()
 const RAUSCH = `
@@ -210,7 +209,7 @@ export const COCKPIT = new T.Vector3(0, 900, 600);
 const weich = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 function glied(p, a, b, r1, r2) { const ba = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], pa = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], h = Math.max(0, Math.min(1, (pa[0] * ba[0] + pa[1] * ba[1] + pa[2] * ba[2]) / (ba[0] ** 2 + ba[1] ** 2 + ba[2] ** 2))); return Math.hypot(pa[0] - ba[0] * h, pa[1] - ba[1] * h, pa[2] - ba[2] * h) - (r1 + (r2 - r1) * h); }
 // Raumanzug-Handschuh in cm, Daumen und Zeigefinger halten einen Regler bei (0,0,0), Unterarm kommt von rechts hinten
-function handschuh(x, y, z) {
+export function handschuh(x, y, z) {
   const p = [x, y, z], F = (l, r, e) => { let d = 9; for (let i = 1; i < l.length; i++) d = Math.min(d, glied(p, l[i - 1], l[i], r - (i - 1) * .07, r - i * .07)); for (let i = 1; i < l.length - 1; i++) d = weich(d, Math.hypot(x - l[i][0], y - l[i][1], z - l[i][2]) - r * 1.02, .3); return d + e * Math.sin((x + y + z) * 6) * .012; };
   let h = glied(p, [3.6, 5.2, 5.2], [6.4, 6.2, 10.2], 2.5, 2.7); h = weich(h, glied(p, [6, 4.4, 4.6], [7.8, 5.4, 9.6], 2.1, 2.4), 1.6);
   let d = F([[2.6, 6.4, 3.6], [1.5, 6.2, -.4], [.9, 3.6, -1.9], [.35, 1.3, -1.5]], 1.12, 1);
@@ -263,27 +262,10 @@ function tor(stoff) {
   return { gruppe: g, stelle(k) { halb[0].position.x = -2.5 * (1 - k); halb[1].position.x = 2.5 * (1 - k); } };
 }
 
-// ---------- Schleusenraum der Lumen für die letzte Einstellung: Edda schreibt, hinten die Innentür ----------
-export const VORRAUM = new T.Vector3(0, 900, 1400);
-function vorraum(stoff) {
-  const g = new T.Group(), b = new Bau(), z = wuerfeln(31); g.position.copy(VORRAUM);
-  b.stil({ f: '#7f8683', tafel: .55, met: .25, rau: .5 }); b.kasten(0, -.05, 0, 3.4, .1, 7, 0); b.kasten(0, 2.65, 0, 3.4, .1, 7, 0); for (const s of [-1, 1]) b.kasten(s * 1.7, 1.3, 0, .1, 2.7, 7, 0);
-  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { b.stil({ f: '#454c4e', tafel: .3, met: .5 }); b.kasten(s * 1.58, 1.3, -2.9 + k * 1.3, .2, 2.6, .16, .04); b.stil({ f: k % 2 ? '#c3c7c4' : '#8d9290', tafel: .35 }); b.kasten(s * 1.62, 1.75, -2.25 + k * 1.3, .1, .8, .9, .04); b.stil({ f: '#5d6466', tafel: .3, met: .5 }); b.kasten(s * 1.55, .5, -2.25 + k * 1.3, .22, .7, .8, .06); if (z() < .6) { b.stil({ f: '#ffb05a', em: 1.4, tafel: 0 }); b.kasten(s * 1.43, .72, -2.4 + k * 1.3, .02, .03, .1); } }
-  b.stil({ f: '#2b3032', tafel: .3, met: .5 }); for (const s of [-1, 1]) { b.kasten(s * 1.25, 1.3, -3.45, .9, 2.7, .3, .05); b.leitung([[s * 1.2, 2.45, -3.3], [s * 1.2, 2.45, 3]], .05); } b.kasten(0, 2.4, -3.45, 1.7, .6, .3, .05);
-  b.stil({ f: '#0b0d0e', tafel: .4, met: .2, rau: .9 }); b.kasten(0, 1.2, -7.6, 3, 3, .1); for (const s of [-1, 1]) { b.kasten(s * 1.1, 1.2, -5.6, .1, 3, 4); b.kasten(s * .98, 1.2, -5.2, .14, 2.6, .14, .03); } b.kasten(0, -.05, -5.6, 2.4, .1, 4); b.kasten(0, 2.5, -5.6, 2.4, .1, 4);      // dunkler Gang hinter der Tür
-  g.add(b.netz(stoff)); const tuer = new T.Group(), halb = []; for (const s of [-1, 1]) { const q = new Bau(); q.stil({ f: '#a9aeac', tafel: .4, met: .35 }); q.kasten(s * .42, 1.05, 0, .84, 2.1, .1, .03); q.stil({ f: '#c8551c', tafel: 0, rau: .5 }); q.kasten(s * .1, 1.05, .055, .07, 1.7, .012, .003); q.stil({ f: '#2b3032', tafel: 0, met: .6 }); q.kasten(s * .5, 1.45, .055, .32, .24, .02, .01); const m = q.netz(stoff); tuer.add(m); halb.push(m); } tuer.position.z = -3.5; g.add(tuer);
-  // Tafel mit Schrift, Eddas Hand mit Kreide
-  const schreiber = new Schreiber(['ICH HABE', 'NICHTS', 'GESAGT.'], { lage: { links: .12, oben: .72, hoehe: .17, abstand: .26 } });
-  const brett = new T.Group(), rahmen = new Bau(); rahmen.stil({ f: '#6b4a2c', tafel: 0, rau: .7, met: 0 }); for (const s of [-1, 1]) { rahmen.kasten(0, s * .108, 0, .44, .016, .018, .004); rahmen.kasten(s * .212, 0, 0, .016, .216, .018, .004); } rahmen.stil({ f: '#14181a', tafel: 0, rau: .75, met: 0 }); rahmen.kasten(0, 0, -.004, .42, .21, .006); brett.add(rahmen.netz(stoff));
-  const flaeche = new T.Mesh(new T.PlaneGeometry(.41, .205), new T.ShaderMaterial({ uniforms: { bild: { value: schreiber.tex }, hell: { value: 1 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D bild; uniform float hell; varying vec2 vU; void main(){ float k = texture2D(bild, vU).r; gl_FragColor = vec4((vec3(.010, .013, .014) + vec3(.62, .60, .54) * k) * hell * (.75 + .4 * vU.x), 1.); }' })); flaeche.position.z = .003; brett.add(flaeche);
-  const hand = new T.Group(), h = new Bau(); h.stil({ f: '#7a5c3e', tafel: 0, rau: .9, met: 0 }); h.sdf(handschuh, [-2, -1, -5], [21, 16, 32], .42); h.stil({ f: '#8a8f86', tafel: 0, rau: .85 }); h.zwischen([7.6, 6.5, 12], [9.6, 7.4, 16.5], l => h.dreh([[3.6, 0], [4, .4], [4.1, l * .5], [4.0, l - .4], [3.6, l]], 26)); h.stil({ f: '#e6e2d6', tafel: 0, rau: .95 }); h.rohr([-.5, -1.2, .6], [1.6, 4.4, -.8], .42, 12); const hm = h.netz(stoff); hm.position.set(.5, 1.2, -.6); hand.add(hm); hand.scale.setScalar(.0088); hand.rotation.set(1.35, 0, -.35, 'ZXY'); brett.add(hand);
-  g.add(brett); return { gruppe: g, brett, hand, schreiber, hell: flaeche.material.uniforms.hell, tuer(k) { halb[0].position.x = -.8 * k; halb[1].position.x = .8 * k; } };
-}
-
 export function draussen(renderer, planetBild) {
   const szene = new T.Scene(), stoff = huellenstoff(), all = weltall(planetBild); all.gruppe.scale.setScalar(12); all.gruppe.traverse(o => { if (o.material?.uniforms?.bild) o.material.fragmentShader = o.material.fragmentShader.replace('* 1.7;', '* .62;'); }); szene.add(all.gruppe);
-  const w = { szene, all, station: station(stoff), lumen: lumen(stoff), cockpit: cockpit(stoff), tor: tor(stoff), vorraum: vorraum(stoff), feuer: wolke(170, 'feuer'), streifen: new Streifen(), lichter: new Lichter(), funken: wolke(420, 'funken'), gas: wolke(130, 'gas'), licht };
-  w.station.rotation.set(0, 0, 0); szene.add(w.station, w.lumen, w.cockpit.gruppe, w.tor.gruppe, w.lichter.mesh, w.streifen.mesh, w.funken, w.gas, w.feuer, w.vorraum.gruppe); w.vorraum.gruppe.visible = false; w.tor.gruppe.visible = false;
+  const w = { szene, all, station: station(stoff), lumen: lumen(stoff), cockpit: cockpit(stoff), tor: tor(stoff), feuer: wolke(170, 'feuer'), streifen: new Streifen(), lichter: new Lichter(), funken: wolke(420, 'funken'), gas: wolke(130, 'gas'), licht };
+  w.station.rotation.set(0, 0, 0); szene.add(w.station, w.lumen, w.cockpit.gruppe, w.tor.gruppe, w.lichter.mesh, w.streifen.mesh, w.funken, w.gas, w.feuer); w.tor.gruppe.visible = false;
   // Trümmerfeld vor Sektor C
   const b = new Bau(), z = wuerfeln(77); for (let i = 0; i < 130; i++) { const a = z(KAPUTT[0], KAPUTT[1]), r = 74 + Math.pow(z(), 2) * 80, p = [Math.cos(a) * r, z(-1, 1) * (4 + (r - 74) * .35), Math.sin(a) * r], g = z(.2, 1) * (r < 90 ? 1.6 : 1.1); b.s.u = i * 3; b.stil({ f: z() < .5 ? WEISS : GRAU, weg: z(.1, 1), tafel: .9, met: .3 }); b.bei(...p, z(0, 6), z(0, 6), z(0, 6), () => b.kasten(0, 0, 0, g * z(.5, 2.4), g * z(.05, .4), g * z(.5, 1.8), .04)); }
   w.truemmer = b.netz(stoff); szene.add(w.truemmer);
@@ -298,7 +280,7 @@ export function draussen(renderer, planetBild) {
   w.lampe = (i, p, reich, r, g, bl) => { licht.lampe.value.set([p.x ?? p[0], p.y ?? p[1], p.z ?? p[2], reich], i * 4); licht.lampeFarbe.value[i].setRGB(r, g, bl); };
   w.ring = null; all.gruppe.traverse(o => { if (o.geometry?.type === 'RingGeometry') w.ring = o; });
   w.himmel = (x, y, z, gross) => { all.gruppe.scale.setScalar(gross); all.gruppe.position.set(x, y, z); };
-  w.dunkel = () => { w.himmel(0, 0, 0, 12); licht.lampe.value.fill(0); w.lichter.leer(); w.streifen.leer(); licht.hitze.value.set(0, 0, 0); w.feuer.userData.alter.value = -1; w.vorraum.gruppe.visible = false; w.ring.visible = true; w.station.position.set(0, 0, 0); w.station.rotation.set(0, 0, 0); w.funken.userData.alter.value = w.gas.userData.alter.value = -1; licht.glut.value = 1; licht.schattenAn.value = 0; };
+  w.dunkel = () => { w.himmel(0, 0, 0, 12); licht.lampe.value.fill(0); w.lichter.leer(); w.streifen.leer(); licht.hitze.value.set(0, 0, 0); w.feuer.userData.alter.value = -1; w.ring.visible = true; w.station.position.set(0, 0, 0); w.station.rotation.set(0, 0, 0); w.funken.userData.alter.value = w.gas.userData.alter.value = -1; licht.glut.value = 1; licht.schattenAn.value = 0; };
   w.weg = () => { szene.traverse(o => { o.geometry?.dispose(); }); ziel.dispose(); ziel.depthTexture.dispose(); };
   return w;
 }

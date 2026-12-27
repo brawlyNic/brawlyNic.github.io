@@ -21,3 +21,10 @@ Zum Ausprobieren `#updates` an die Adresse eines Spiels haengen.
 - Neues Spiel: Eintrag in `SPIELE` ergaenzen und ein Vorschaubild `bilder/<Dateiname>.webp` (640x400) ablegen.
   Ohne Bild erscheint das Emoji auf farbigem Grund.
 - Das Spiel ganz oben braucht zusaetzlich `bilder/<Dateiname>-gross.webp` (960x600).
+
+## Raumstation (Erebos)
+
+Das Spiel liegt direkt in `spiele/raumstation/` und kommt nicht aus einem Projektordner, `aktualisieren.ps1` fasst es nur für den
+Update-Dialog an. Raum, Licht und Texturen in `spiele/raumstation/daten/` sind erzeugt: Wer etwas am Raum ändert, ändert
+`werkzeug/raumstation/raum.py` und startet dort `bauen.sh` (braucht Blender als Python-Paket, `pip install bpy`).
+`bauen.sh 1280 14` liefert in etwa einer Minute eine grobe Vorschau, ohne Angaben entsteht die volle Qualität.

@@ -233,10 +233,10 @@ export class Nachbearbeitung {
   lauf(mat, ziel) { this.quad.material = mat; this.r.setRenderTarget(ziel); this.r.render(this.szene, this.kam); }
   zeichne(szene, kamera) {
     const r = this.r; r.setRenderTarget(this.bild); r.render(szene, kamera); r.autoClear = false;
-    let q = this.bild;
+    const vor = this.optik ? this.optik.anwenden(this, kamera) : this.bild; let q = vor;   // Tiefenschärfe der Zwischenszenen
     this.stufen.forEach((s, i) => { this.ab.uniforms.b.value = q.texture; this.ab.uniforms.px.value.set(1 / q.width, 1 / q.height); this.ab.uniforms.erst.value = i ? 0 : 1; this.lauf(this.ab, s); q = s; });
     for (let i = this.stufen.length - 1; i > 0; i--) { const a = this.stufen[i]; this.auf.uniforms.b.value = a.texture; this.auf.uniforms.px.value.set(.5 / a.width, .5 / a.height); this.lauf(this.auf, this.stufen[i - 1]); }
-    const u = this.ende.uniforms; u.b.value = this.bild.texture; u.tiefe.value = this.bild.depthTexture; u.glanz.value = this.stufen[0].texture; u.auge.value.copy(kamera.position);
+    const u = this.ende.uniforms; u.b.value = vor.texture; u.tiefe.value = this.bild.depthTexture; u.glanz.value = this.stufen[0].texture; u.auge.value.copy(kamera.position);
     u.zurueck.value.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse).invert();
     this.lauf(this.ende, null); r.autoClear = true;
   }

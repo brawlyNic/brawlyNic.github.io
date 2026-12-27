@@ -152,7 +152,7 @@ canvas.addEventListener('webglcontextlost', () => {
 });
 
 async function beginnen() {
-  const wunsch = new URLSearchParams(location.search).get('raum'), alt = spiel.merker.lies('raum'), weiter = !wunsch && da(alt) && alt !== START, erster = da(wunsch) ? wunsch : weiter ? alt : START;
+  const wunsch = new URLSearchParams(location.search).get('raum'), alt = spiel.merker.lies('raum'), weiter = !wunsch && da(alt) && (alt !== START || !!spiel.merker.lies('handlung')), erster = da(wunsch) ? wunsch : weiter ? alt : START;
   lade.fortschritt = k => { $('balken').firstElementChild.style.width = k * 96 + '%'; };
   lade.vorladen(erster).catch(() => {}); await lade.gemeinsames(); groesse(); await einziehen(erster);
   for (const t of TEILE) try { await t.einrichten(spiel); } catch (f) { console.error('Teil', f); }

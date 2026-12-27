@@ -3,7 +3,7 @@ const AUGE = 1.68, RADIUS = .3, GEHEN = 2.5, LAUFEN = 4.3;
 
 export function steuerung(canvas) {
   let raum = null, kollision = [];
-  const s = { x: 0, z: 0, drehung: 0, neigung: -.03, gesperrt: false, tempo: 1, aktiv: false, touch: false, schritt: null, vx: 0, vz: 0, hoehe: 0, phase: 0, wippen: 0, ruhe: 1 };
+  const s = { x: 0, z: 0, drehung: 0, neigung: -.03, gesperrt: false, tempo: 1, aktiv: false, schritt: null, vx: 0, vz: 0, hoehe: 0, phase: 0, wippen: 0, ruhe: 1 };
   const tasten = new Set(), ring = document.getElementById('ring'), knubbel = ring.firstElementChild;
   const RICHTUNG = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   addEventListener('keydown', e => { if (!s.aktiv) return; if (e.code in RICHTUNG || e.code.startsWith('Shift')) { tasten.add(e.code); e.preventDefault(); } });
@@ -23,7 +23,7 @@ export function steuerung(canvas) {
   canvas.addEventListener('pointerdown', e => {
     if (!s.aktiv) return;
     if (e.pointerType === 'mouse') { if (document.pointerLockElement !== canvas) { maus = { id: e.pointerId, x: e.clientX, y: e.clientY }; s.sperren?.(); } return; }
-    s.touch = true; canvas.setPointerCapture(e.pointerId);
+    canvas.setPointerCapture(e.pointerId);
     if (e.clientX < innerWidth * .45 && !lauf) {
       lauf = { id: e.pointerId }; sx = Math.max(74, e.clientX); sy = Math.min(innerHeight - 74, e.clientY);
       ring.style.left = sx + 'px'; ring.style.top = sy + 'px'; ring.hidden = false; ziehen(e);

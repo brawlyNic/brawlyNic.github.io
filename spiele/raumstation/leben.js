@@ -8,7 +8,7 @@ const CSS = `
 #blut{position:fixed;inset:0;pointer-events:none;opacity:0}#blut canvas{position:absolute;inset:0;width:100%;height:100%}
 #trefferseite{position:fixed;left:50%;top:50%;width:min(64vh,64vw);height:min(64vh,64vw);margin:calc(min(64vh,64vw)/-2) 0 0 calc(min(64vh,64vw)/-2);pointer-events:none;opacity:0;border-radius:50%;
   background:conic-gradient(from -34deg,#d3200c00 0,#d3200ccc 34deg,#d3200c00 68deg,#d3200c00 360deg);-webkit-mask:radial-gradient(closest-side,#0000 86%,#000 90%,#000 96%,#0000 100%);mask:radial-gradient(closest-side,#0000 86%,#000 90%,#000 96%,#0000 100%)}
-@media(pointer:coarse){#leben{left:50%;bottom:auto;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:150px;text-align:center}#leben b{font-size:20px}}
+.touch #leben{left:50%;bottom:auto;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:150px;text-align:center}.touch #leben b{font-size:20px}
 @media print{#blut,#trefferseite{display:none}}`;
 
 function blutbild() {          // Spritzer und Schlieren am Rand, die Mitte bleibt frei

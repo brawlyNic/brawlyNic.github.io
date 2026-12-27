@@ -7,10 +7,13 @@ import { ton } from './ton.js';
 import { lader, tueren, probenlicht } from './raum.js';
 import { RAEUME, START, TUEREN } from './raeume/karte.js';
 import { TEILE } from './teile.js';
+import { geraet } from './geraet.js';
+import { KAPITEL } from './geschichte.js';
 
 const $ = id => document.getElementById(id), canvas = $('c');
-const amHandy = matchMedia('(pointer: coarse)').matches;
-$('hilfe').textContent = amHandy ? 'Linker Daumen: laufen. Rechter Daumen: umschauen.' : 'WASD: laufen. Maus: umschauen. Umschalt: rennen. E: benutzen. Esc: Pause.';
+const HILFE = { true: 'Linker Daumen: laufen. Rechter Daumen: umschauen. Knöpfe rechts unten: schießen, zielen, nachladen, Granate.', false: 'WASD: laufen. Maus: umschauen. Umschalt: rennen. E: benutzen. Linksklick: schießen. Rechtsklick: zielen. R: nachladen. G: Granate. Esc: Pause.' };
+const hilfeZeigen = () => { $('hilfe').textContent = HILFE[geraet.touch]; $('version').textContent = geraet.name + '-Version'; };
+hilfeZeigen();
 const merken = (k, v) => { try { if (v === undefined) return localStorage.getItem('erebos:' + k); localStorage.setItem('erebos:' + k, v); } catch { return null; } };
 
 let renderer;
@@ -20,7 +23,7 @@ renderer.toneMapping = T.NoToneMapping;
 renderer.outputColorSpace = T.LinearSRGBColorSpace;     // Farbumwandlung macht die Nachbearbeitung
 
 const szene = new T.Scene(), kamera = new T.PerspectiveCamera(72, 1, .06, 900); kamera.rotation.order = 'YXZ'; szene.add(kamera);
-const klang = ton(), post = new Nachbearbeitung(renderer), lade = lader(renderer, amHandy ? 4 : 8), ich = steuerung(canvas);
+const klang = ton(), post = new Nachbearbeitung(renderer), lade = lader(renderer, geraet.feinheit), ich = steuerung(canvas);
 const helm = new T.SpotLight('#dcebff', 9, 13, .62, .85, 1.6); szene.add(helm, helm.target);
 const warnlampe = new T.SpotLight('#ff2410', 0, 14, .7, .8, 1.5); szene.add(warnlampe, warnlampe.target);
 
@@ -29,13 +32,13 @@ let stand = {}; try { stand = JSON.parse(merken('stand')) || {}; } catch { /* be
 const horcher = {}, beleuchtet = new Set(), da = name => RAEUME.includes(name);
 let code = {}, wechsel = null, benutzen = null, hinweisUhr;
 const spiel = window.erebos = {
-  szene, kamera, renderer, post, klang, ich, helm, warnlampe, amHandy, allgemein, raum: null, laeuft: false, zeit: 0, kameraFuehrung: null,
+  szene, kamera, renderer, post, klang, ich, helm, warnlampe, geraet, get amHandy() { return geraet.touch; }, allgemein, raum: null, laeuft: false, zeit: 0, kameraFuehrung: null,
   hud: $('hud'), bilder: lade.bilder, raeume: RAEUME,
   an(e, f) { (horcher[e] ||= new Set()).add(f); if (e === 'raum' && spiel.raum) f(spiel.raum); return () => horcher[e].delete(f); },
   melde(e, ...w) { for (const f of horcher[e] || []) try { f(...w); } catch (x) { console.error(e, x); } },
   hinweis(text, dauer = 3.2) { const h = $('hinweis'); clearTimeout(hinweisUhr); h.textContent = text; h.classList.add('an'); hinweisUhr = setTimeout(() => h.classList.remove('an'), dauer * 1000); },
   get benutzen() { return benutzen; },
-  set benutzen(b) { benutzen = b; $('benutzen').hidden = !b; if (b) $('benutzen').textContent = amHandy ? b.text : 'E: ' + b.text; },
+  set benutzen(b) { benutzen = b; $('benutzen').hidden = !b; if (b) $('benutzen').textContent = geraet.touch ? b.text : 'E: ' + b.text; },
   merker: { lies: k => stand[k], setze(k, v) { stand[k] = v; merken('stand', JSON.stringify(stand)); }, leeren() { stand = {}; merken('stand', '{}'); } },
   /** Licht und Spiegelung des Raums auf bewegliche Dinge legen. anker: Objekt, an dessen Stelle das Licht gemessen wird; hoehe: Meter darüber */
   beleuchte(objekt, { anker = objekt, hoehe = .8 } = {}) {
@@ -68,6 +71,7 @@ const spiel = window.erebos = {
     })();
   },
 };
+geraet.beiWechsel(() => { hilfeZeigen(); spiel.benutzen = benutzen; if (geraet.touch) document.exitPointerLock?.(); });
 ich.schritt = k => klang.schritt(k, code.untergrund?.(ich.x, ich.z) || 'platte');
 ich.sperren = sperren; ich.tempo = +(merken('tempo') || 1);
 
@@ -87,12 +91,12 @@ async function einziehen(name, tuer) {
 function ortZeigen() { const o = $('ort'); o.children[0].textContent = code.titel || ''; o.children[1].textContent = code.untertitel || ''; o.classList.add('an'); clearTimeout(ortZeigen.uhr); ortZeigen.uhr = setTimeout(() => o.classList.remove('an'), 5600); }
 
 // ---------- Bildgröße und Qualität ----------
-let guete = merken('grafik') || 'auto', faktor = 1, langsam = 0, schnell = 0;
+let guete = merken('grafik') || 'auto', faktor = geraet.beginn, langsam = 0, schnell = 0;
 function groesse() {
-  const b = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, guete === 'sparsam' ? 1.1 : 2) * (guete === 'auto' ? faktor : 1);
+  const b = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, guete === 'sparsam' ? 1.1 : geraet.schaerfe) * (guete === 'auto' ? faktor : 1);
   const px = Math.max(320, Math.round(b * dpr)), py = Math.max(200, Math.round(h * dpr));
   renderer.setPixelRatio(1); renderer.setSize(px, py, false);
-  post.groesse(px, py, guete === 'sparsam' ? 0 : 4);
+  post.groesse(px, py, guete === 'sparsam' ? 0 : guete === 'hoch' ? 4 : geraet.glaettung);
   const hoch = h > b; kamera.aspect = b / h; kamera.fov = hoch ? 78 : b / h > 1.9 ? 62 : 68; kamera.updateProjectionMatrix();
   allgemein.punkt.value = py / Math.tan(kamera.fov * Math.PI / 360) * .5;
 }
@@ -128,23 +132,26 @@ function schleife(jetzt) {
 }
 
 function hudZeigen() { $('hud').hidden = !spiel.laeuft || film; $('benutzen').style.visibility = spiel.laeuft && !film ? '' : 'hidden'; }
+// Sonst geht am Handy während einer Zwischenszene der Bildschirm aus
+let wach = null;
+function wachhalten() { navigator.wakeLock?.request('screen').then(w => { wach?.release().catch(() => {}); wach = w; }).catch(() => {}); }
 function sperren() { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* geht auch ohne */ } }
 function spielen(erstes) {
   $('start').classList.add('weg'); $('pause').hidden = true; $('menue').hidden = false; spiel.laeuft = ich.aktiv = true; hudZeigen(); klang.starten(); klang.lautstaerke(+(merken('laut') ?? .8));
-  if (amHandy) { if (erstes) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } else sperren();
+  wachhalten(); if (geraet.touch) { if (erstes) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } else sperren();
   if (erstes) setTimeout(ortZeigen, 900);
   spiel.melde(erstes ? 'start' : 'weiter');
 }
-function pause() { if (!spiel.laeuft) return; spiel.laeuft = ich.aktiv = false; ich.loslassen(); hudZeigen(); $('pause').hidden = false; $('menue').hidden = true; klang.pause(); document.exitPointerLock?.(); spiel.melde('pause'); }
+function pause() { if (!spiel.laeuft) return; spiel.laeuft = ich.aktiv = false; ich.loslassen(); hudZeigen(); $('pause').hidden = false; $('menue').hidden = true; klang.pause(); wach?.release().catch(() => {}); wach = null; document.exitPointerLock?.(); spiel.melde('pause'); }
 const tun = () => { if (spiel.laeuft && benutzen && !spiel.kameraFuehrung && !wechsel) benutzen.tun(); };
 $('benutzen').onclick = tun; $('weiter').onclick = () => spielen(false); $('menue').onclick = pause;
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pause(); });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !geraet.touch) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (e.code === 'KeyE' && !e.repeat) tun(); });
 $('tempo').oninput = e => { ich.tempo = +e.target.value; merken('tempo', e.target.value); };
 $('laut').oninput = e => { klang.lautstaerke(+e.target.value); merken('laut', e.target.value); };
 const grafikZeigen = () => { for (const b of $('grafik').children) b.setAttribute('aria-pressed', b.dataset.g === guete); };
-$('grafik').onclick = e => { const g = e.target.dataset.g; if (!g) return; guete = g; faktor = 1; merken('grafik', g); grafikZeigen(); groesse(); zeichne(); };
+$('grafik').onclick = e => { const g = e.target.dataset.g; if (!g) return; guete = g; faktor = geraet.beginn; merken('grafik', g); grafikZeigen(); groesse(); zeichne(); };
 $('tempo').value = merken('tempo') || 1; $('laut').value = merken('laut') ?? .8; grafikZeigen();
 canvas.addEventListener('webglcontextlost', () => {
   pause(); $('pause').hidden = true; $('start').classList.remove('weg'); $('neu').hidden = true; $('hilfe').textContent = 'Die Grafik wurde vom Gerät unterbrochen.';
@@ -152,7 +159,7 @@ canvas.addEventListener('webglcontextlost', () => {
 });
 
 async function beginnen() {
-  const wunsch = new URLSearchParams(location.search).get('raum'), alt = spiel.merker.lies('raum'), weiter = !wunsch && da(alt) && (alt !== START || !!spiel.merker.lies('handlung')), erster = da(wunsch) ? wunsch : weiter ? alt : START;
+  const wunsch = new URLSearchParams(location.search).get('raum'), alt = KAPITEL.find(k => k.id === spiel.merker.lies('handlung')?.kapitel)?.raum, weiter = !wunsch && da(alt), erster = da(wunsch) ? wunsch : weiter ? alt : START;
   lade.fortschritt = k => { $('balken').firstElementChild.style.width = k * 96 + '%'; };
   lade.vorladen(erster).catch(() => {}); await lade.gemeinsames(); groesse(); await einziehen(erster);
   for (const t of TEILE) try { await t.einrichten(spiel); } catch (f) { console.error('Teil', f); }

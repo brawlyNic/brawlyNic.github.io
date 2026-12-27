@@ -29,7 +29,8 @@ export function kugelZiel(mitte, radius, treffer) {
 // ---------- Modelle ----------
 async function modelle(spiel) {
   const hole = async n => { const a = await fetch('daten/' + n); if (!a.ok) throw new Error(n); return a.blob(); };
-  const bild = async (n, farbe) => { const t = new T.Texture(await createImageBitmap(await hole(n), { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.anisotropy = spiel.amHandy ? 4 : 8; if (farbe) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
+  const bild = async (n, farbe) => { const o = { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let b = await createImageBitmap(await hole(n), o); if (spiel.geraet.leicht && b.width > 1024) { const k = await createImageBitmap(b, { ...o, resizeWidth: b.width / 2, resizeHeight: b.height / 2, resizeQuality: 'medium' }); b.close(); b = k; }
+    const t = new T.Texture(b); t.flipY = false; t.anisotropy = spiel.geraet.feinheit; if (farbe) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
   const [roh, ...b] = await Promise.all([hole('waffen/waffen.bin').then(d => new Response(d.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), ...['waffe', 'hand'].flatMap(n => [bild(`waffen/${n}_f.webp`, true), bild(`waffen/${n}_m.webp`), bild(`waffen/${n}_n.webp`)])]);
   const l = new DataView(roh).getUint32(0, true), kopf = JSON.parse(new TextDecoder().decode(new Uint8Array(roh, 4, l))), ab = 4 + l, geo = {}, stoffVon = {};
   for (const t of kopf.teile) {
@@ -93,7 +94,7 @@ function anzeige(hud) {
 }
 
 export async function einrichten(spiel) {
-  const { szene, kamera, ich, amHandy } = spiel, welt = spiel.welt = weltstrahlen(spiel), klang = waffenton(spiel.klang), mod = await modelle(spiel), hud = anzeige(spiel.hud);
+  const { szene, kamera, ich } = spiel, welt = spiel.welt = weltstrahlen(spiel), klang = waffenton(spiel.klang), mod = await modelle(spiel), hud = anzeige(spiel.hud);
   const horcher = {}, melde = (n, w = {}) => { for (const f of horcher[n] || []) try { f(w); } catch (x) { console.error('waffen', n, x); } };
   const b = { pistole: false, granate: false, magazin: MAGAZIN, schuss: 0, granaten: 0 };
   let gesperrt = false, zielt = false, halt = null, schlag = 0, seitSchuss = 9, vormerk = 0, laden = null, ziehen = 1, wurf = null, wackeln = 0, streu = 0, zeit = 0, offen = false;
@@ -289,7 +290,7 @@ export async function einrichten(spiel) {
   addEventListener('keydown', e => { if (e.repeat || !frei()) return; if (e.code === 'KeyR') nachladen(); else if (e.code === 'KeyG') halten(); });
   addEventListener('keyup', e => { if (e.code === 'KeyG') loslassen(); });
   const abbrechen = () => { halt = null; wurfbahn.gruppe.visible = false; zielen(false); }; spiel.an('pause', abbrechen); addEventListener('blur', abbrechen);
-  const beruehrt = () => { if (!hud.w.classList.contains('w-touch')) { hud.w.classList.add('w-touch'); zahlen(); } }; if (amHandy) beruehrt(); c.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') beruehrt(); });
+  const bedienung = touch => { hud.w.classList.toggle('w-touch', touch); zahlen(); }; bedienung(spiel.geraet.touch); spiel.geraet.beiWechsel(bedienung);
   for (const [k, knopf] of Object.entries(hud.knopf)) {
     let x = 0, y = 0, id = null;
     knopf.addEventListener('pointerdown', e => { e.preventDefault(); if (!frei()) return; id = e.pointerId; x = e.clientX; y = e.clientY; knopf.setPointerCapture(id); if (k !== 'zielen') knopf.classList.add('an'); TUN[k](); });
@@ -315,7 +316,6 @@ export async function einrichten(spiel) {
   };
   // Bis der Trainingsraum die Waffen ausgibt, ist man von Anfang an bewaffnet
   b.pistole = b.granate = true; b.schuss = 36; b.granaten = 2; zahlen();
-  const hilfe = document.getElementById('hilfe'); if (hilfe) hilfe.textContent += amHandy ? ' Rechts unten: schießen, zielen, nachladen, Granate.' : ' Linksklick: schießen. Rechtsklick: zielen. R: nachladen. G: Granate.';
   // Alle Shader jetzt übersetzen, sonst ruckelt der erste Schuss
   const zu = []; for (const g of [halter, draussen, wurfbahn.gruppe]) g.traverse(o => { if (!o.visible) { o.visible = true; zu.push(o); } }); spiel.renderer.compile(szene, kamera); zu.forEach(o => { o.visible = false; });
   spiel.melde('waffen', waffen);

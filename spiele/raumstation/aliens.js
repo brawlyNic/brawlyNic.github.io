@@ -50,7 +50,7 @@ class Wege {
 export async function einrichten(spiel) {
   const ton = alienTon(spiel), leben = spiel.leben = lebenspunkte(spiel, ton), fx = alienEffekte(spiel), ich = spiel.ich, da = [], darsteller = [], warten = [], vorlagen = {};
   let raum = null, wege = {}, felder = {}, feldUhr = 0, schrittLaerm = 0, stimmeUhr = 8, angreifer = 0; const spieler = V(), kopf = V(), p1 = V(), p2 = V(), p3 = V(), zuletzt = V();
-  const hole = art => vorlagen[art] ? Promise.resolve(vorlagen[art]) : vorlage(art, spiel.renderer, spiel.amHandy).then(v => {
+  const hole = art => vorlagen[art] ? Promise.resolve(vorlagen[art]) : vorlage(art, spiel.renderer, spiel.geraet.leicht).then(v => {
     // Ein unsichtbares Wesen je Art hält Shader und Texturen bereit, sonst stockt das Bild beim ersten Auftritt
     const w = new KLASSEN[art](v, spiel.szene, spiel); w.netz.visible = false; for (const t of [v.f, v.e, v.n]) spiel.renderer.initTexture(t); try { spiel.renderer.compile(w.netz, spiel.kamera, spiel.szene); } catch { /* dann beim ersten Auftritt */ }
     vorlagen[art] = v; for (let i = warten.length - 1; i >= 0; i--) if (warten[i].art === art) { const [w] = warten.splice(i, 1); if (w.raum === raum) Object.assign(w.griff, { wesen: erschaffen(art, w.o) }); } return v; });

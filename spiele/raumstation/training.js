@@ -93,7 +93,7 @@ export function lehrgang(spiel, buehne) {
     name = REIHE[++nr]; u = UEBUNGEN[name]; zeit = 0; anteil = 0; spiel.merker.setze('training', nr); karte.classList.remove('gut'); karte.classList.add('an'); beschriften(); sagen(lob ? [lob, ...u.sagt] : u.sagt); lob = null; buehne.beginne(name);
   }
   function beschriften() {
-    touch = spiel.ich.touch || spiel.amHandy; titel.textContent = u.ziel; wie.textContent = touch ? u.touch : u.taste; bildUhr = 0;
+    touch = spiel.geraet.touch; titel.textContent = u.ziel; wie.textContent = touch ? u.touch : u.taste; bildUhr = 0;
     puls?.classList.remove('tr-puls'); puls = touch && u.knopf ? document.getElementById(u.knopf) : null; puls?.classList.add('tr-puls'); hand.className = u.geste === 'blick' ? 'blick' : '';
   }
   function vormachen() {                         // durchsichtiger Daumen zeigt die Geste, bis man sie selbst macht
@@ -113,7 +113,7 @@ export function lehrgang(spiel, buehne) {
     takt(dt) {
       if (fertig) return; zeit += dt;
       if (still > 0) { still -= dt; if (still <= 0) { balken.style.transform = 'scaleX(0)'; weiter(); } }
-      if (!u) return; if ((spiel.ich.touch || spiel.amHandy) !== touch) beschriften(); vormachen();
+      if (!u) return; if (spiel.geraet.touch !== touch) beschriften(); vormachen();
       if ((bildUhr -= dt) < 0) { bildUhr = .08; const c = g.canvas; g.clearRect(0, 0, c.width, c.height); g.save(); g.scale(1.12, 1.12); g.translate(2, 2); const b = griffbild(g, u.griffe, touch, u.geste, u.knopf, zeit); g.restore(); const w = Math.ceil(b * 1.12 + 8); if (Math.abs(w - c.width) > 3) c.width = w; }
     },
     /** Mit einer späteren Übung weitermachen (Nummer aus dem Spielstand oder Infinity für die letzte) */

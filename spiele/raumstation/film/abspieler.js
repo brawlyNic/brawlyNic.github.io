@@ -32,7 +32,7 @@ export function abspieler(spiel, szenen) {
   const { kamera, post } = spiel, optik = post.optik = new Optik(spiel.renderer), wurzel = document.createElement('div'), stil = document.createElement('style');
   stil.textContent = STIL; document.head.append(stil); wurzel.id = 'film'; wurzel.hidden = true;
   wurzel.innerHTML = '<div class="balken o"></div><div class="balken u"></div><div class="titel"></div><div class="text" aria-live="polite"><b></b><span></span></div><button class="weiter"></button>'; document.body.append(wurzel);
-  wurzel.lastElementChild.textContent = spiel.amHandy ? 'Überspringen' : 'Leertaste: Überspringen';      // mit gesperrtem Mauszeiger ist der Knopf nicht klickbar
+  const beschriften = touch => { wurzel.lastElementChild.textContent = touch ? 'Überspringen' : 'Leertaste: Überspringen'; }; beschriften(spiel.geraet.touch); spiel.geraet.beiWechsel(beschriften);      // mit gesperrtem Mauszeiger ist der Knopf nicht klickbar
   const [oben, unten, titel, text, knopf] = wurzel.children, puffer = {}, ende = post.ende.uniforms;
   let lauf = null, dauern = null, belegt = false;
   const zeichneSonst = post.zeichne.bind(post); post.zeichne = (s, k) => zeichneSonst(lauf?.szene || s, k);

@@ -2,17 +2,19 @@
 import { ablauf } from './ablauf.js';
 import { anzeige } from './anzeige.js';
 import { KAPITEL } from './geschichte.js';
+import { handgriffe } from './handgriffe.js';
 
 export async function einrichten(spiel) {
-  const { ich, merker, allgemein } = spiel; let h, frisch = true;
-  const text = anzeige(spiel, () => h.laden(), () => h.neu());
+  const { ich, merker, allgemein } = spiel; let h, frisch = true, strom = 1; const griffe = handgriffe(spiel);
+  const text = anzeige(spiel, () => h.laden(), () => { for (const k of ['training', 'fracht.kran']) merker.setze(k, 0); h.neu(); });
   // Im Beobachtungsdeck heißt die Tür zum nächsten Raum anders
   const tuer = () => spiel.raum.tueren.ausgang || spiel.raum.tueren.quartiertuer;
   const welt = {
     raeume: spiel.raeume, ich, get punkte() { return spiel.raum.punkte; }, get aliens() { return spiel.aliens; }, get vorrat() { return spiel.waffen; },
     blick: () => [-Math.sin(ich.drehung), -Math.cos(ich.drehung)],
     lies: () => merker.lies('handlung'), setze: d => merker.setze('handlung', d),
-    licht: v => { allgemein.strom.value = v; },
+    licht: v => { allgemein.strom.value = strom = v; }, bewege: griffe.bewege, fortschritt: griffe.fortschritt,
+    heile(menge) { if (menge) spiel.leben?.heilen(menge); },
     tuer(offen, ziel) {
       const t = tuer(); if (!t) return false;
       if (offen && t.ziel === ziel) return t.freigeben();
@@ -23,7 +25,7 @@ export async function einrichten(spiel) {
       else if (!frisch) { await spiel.blende(0, .3); ich.betreten(spiel.raum, spiel.raum.punkte.start, spiel.raum.punkte.blick || 0); spiel.blende(1, .6); }
       frisch = false; spiel.melde('variante', variante || '');
     },
-    szene: id => spiel.film?.(id),
+    async szene(id) { const da = await spiel.film?.(id); allgemein.strom.value = strom; return da; },     // Filme leuchten den Raum selbst aus
   };
   h = spiel.handlung = Object.assign(ablauf(welt, text), { text });
 

@@ -11,7 +11,11 @@ import numpy as np
 KINDS = ['lack', 'metall', 'boden', 'weich']
 karten = []          # alle Karten der Szene
 kollision = []       # (x, z, halbe Breite, halbe Tiefe, Drehung, Höhe)
+kasten_namen = {}    # Name -> Nummer in kollision
+tueren = {}           # Name -> Daten für raum.js, siehe bauteile.tuer
+bewegliche = {}      # Name -> Verschiebung im offenen Zustand
 _stapel = [np.eye(4)]
+_an = [None]
 
 
 def hexfarbe(h):
@@ -49,13 +53,27 @@ class lage:
         _stapel.pop()
 
 
+class beweglich:
+    """with beweglich(Name, Verschiebung): alles darin wird ein eigenes, verschiebbares Netz"""
+    def __init__(self, name, schub=(0, 0, 0)):
+        self.name = name; bewegliche[name] = [float(v) for v in _stapel[-1][:3, :3] @ np.asarray(schub, float)]
+
+    def __enter__(self):
+        _an.append(self.name)
+
+    def __exit__(self, *a):
+        _an.pop()
+
+
 def welt(p):
     m = _stapel[-1]
     return np.asarray(p, float) @ m[:3, :3].T + m[:3, 3]
 
 
-def block(x, z, bx, bz, h=2.0):
-    """Hindernis im aktuellen Koordinatensystem (Mitte, volle Breite/Tiefe)"""
+def block(x, z, bx, bz, h=2.0, name=None):
+    """Hindernis im aktuellen Koordinatensystem (Mitte, volle Breite/Tiefe). Mit Namen im Spiel als raum.kasten[name] schaltbar"""
+    if name:
+        kasten_namen[name] = len(kollision)
     m = _stapel[-1]; p = welt([(x, 0, z)])[0]
     kollision.append([round(float(v), 3) for v in
                       (p[0], p[2], bx / 2, bz / 2, math.atan2(-m[2, 0], m[0, 0]), h)])
@@ -81,7 +99,7 @@ def _karte(pos, nrm, st, wear, opt):
     f = o['farbe']
     if isinstance(f, str):
         f = hexfarbe(f)
-    karten.append(dict(pos=welt(pos), nrm=nrm, st=st - st.min(0), wear=wear,
+    karten.append(dict(an=_an[-1], pos=welt(pos), nrm=nrm, st=st - st.min(0), wear=wear,
                        farbe=f, versatz=(random.random() * 8, random.random() * 8),
                        **{k: o[k] for k in ('kind', 'rau', 'met', 'em', 'grp', 'dichte', 'bake')}))
 

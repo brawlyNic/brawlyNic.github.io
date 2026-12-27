@@ -45,7 +45,7 @@ Ereignisse: `raum(raum)` nach jedem Laden, `verlassen(raum)`, `takt(dt)` nach de
 ## Licht
 
 Das Licht der Räume ist vorberechnet. In `material.js`: `allgemein.strom` (0 bis 1) dimmt Grundlicht und Leuchten, `allgemein.flackern` die zweite
-Lichtgruppe. Bewegliche Dinge haben keine Lightmap: `spiel.beleuchte(objekt)` setzt für alle `MeshStandardMaterial` darunter
+Lichtgruppe. `allgemein.abnutzung` (Standard 1) bestimmt Schmutz und abgeplatzten Lack, im gepflegten Trainingsraum steht sie auf 0,1. Bewegliche Dinge haben keine Lightmap: `spiel.beleuchte(objekt)` setzt für alle `MeshStandardMaterial` darunter
 `envMap` und das Umgebungslicht aus den Lichtproben des Raums (6 Richtungen, je Bild an der Stelle des Objekts).
 Neue Lampen kosten in allen Shadern Zeit. Es gibt Helmlampe und Warnlampe, dazu das eine PointLight der Waffen (bleibt immer in der Szene).
 

@@ -44,7 +44,7 @@ const CSS = `
 #tr-hand::before{content:"";position:absolute;inset:-34px;border:2px dashed #7fe6ff88;border-radius:50%}
 #tr-hand.blick::before{inset:50% auto auto 50%;width:150px;height:0;border:0;border-top:2px dashed #7fe6ff88;border-radius:0;transform:translate(-50%,-50%)}
 @media(max-height:460px){#tr{padding:7px 14px 9px 10px;gap:10px}#tr canvas{height:42px}#tr b{font-size:19px}#tr span{font-size:15px}}
-@media(max-width:560px){#tr{left:12px;transform:translate(0,-14px);max-width:calc(100vw - 84px)}#tr.an{transform:none}}
+@media(max-width:560px){#tr{left:12px;top:calc(max(22px,env(safe-area-inset-top)) + 72px);transform:translate(0,-14px);max-width:calc(100vw - 84px)}#tr.an{transform:none}}
 .tr-puls{animation:trpuls 1.1s ease-in-out infinite}
 @keyframes trpuls{50%{box-shadow:0 0 0 7px #7fe6ff66,0 0 26px #7fe6ffaa}}
 @media(prefers-reduced-motion:reduce){.tr-puls{animation:none;box-shadow:0 0 0 5px #7fe6ff99}}`;

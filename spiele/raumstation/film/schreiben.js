@@ -18,14 +18,14 @@ function bahn(zeilen, { links = .1, oben = .74, hoehe = .15, abstand = .24 } = {
   return p;
 }
 export class Schreiber {
-  constructor(zeilen, { breite = 1024, hoehe = 512, fett = false, lage } = {}) {
-    this.c = document.createElement('canvas'); this.c.width = breite; this.c.height = hoehe; this.g = this.c.getContext('2d'); this.fett = fett; this.punkte = bahn(zeilen, lage, breite / hoehe); this.n = 0; this.tex = new T.CanvasTexture(this.c); this.leeren();
+  constructor(zeilen, { breite = 1024, hoehe = 512, fett = false, dick = fett ? 11 : 5.4, lage } = {}) {
+    this.c = document.createElement('canvas'); this.c.width = breite; this.c.height = hoehe; this.g = this.c.getContext('2d'); this.fett = fett; this.dick = dick; this.punkte = bahn(zeilen, lage, breite / hoehe); this.n = 0; this.tex = new T.CanvasTexture(this.c); this.leeren();
   }
   leeren() { const { g, c } = this, z = wuerfeln(7); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); if (!this.fett) for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(255,255,255,${z(.01, .035)})`; g.lineWidth = z(6, 46); const x = z(0, c.width), y = z(0, c.height); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + z(-200, 200), y + z(-80, 80), x + z(-300, 300), y + z(-60, 60)); g.stroke(); } this.n = 0; this.tex.needsUpdate = true; }
   /** k = 0..1; liefert die Stiftspitze [x, y] und ob sie gerade aufliegt */
   bis(k) {
     const ziel = Math.round(k * this.punkte.length); if (ziel < this.n) this.leeren(); const { g, c, fett } = this, z = wuerfeln(this.n * 31 + 5);
-    for (; this.n < ziel; this.n++) { const [x, y] = this.punkte[this.n], X = x * c.width, Y = (1 - y) * c.height; g.fillStyle = '#fff'; const r = fett ? 11 : 5.4; for (let i = 0; i < (fett ? 5 : 9); i++) { g.globalAlpha = fett ? .5 : z(.12, .6); const w = z(0, 6.28), q = r * Math.sqrt(z()); g.beginPath(); g.arc(X + Math.cos(w) * q, Y + Math.sin(w) * q, fett ? z(2, 6) : z(.6, 2.2), 0, 7); g.fill(); } this.tex.needsUpdate = true; }
+    for (; this.n < ziel; this.n++) { const [x, y] = this.punkte[this.n], X = x * c.width, Y = (1 - y) * c.height; g.fillStyle = '#fff'; const r = this.dick; for (let i = 0; i < (fett ? 12 : 9); i++) { g.globalAlpha = fett ? .7 : z(.12, .6); const w = z(0, 6.28), q = r * Math.sqrt(z()); g.beginPath(); g.arc(X + Math.cos(w) * q, Y + Math.sin(w) * q, fett ? r * z(.3, .75) : z(.6, 2.2), 0, 7); g.fill(); } this.tex.needsUpdate = true; }
     const p = this.punkte[Math.min(ziel, this.punkte.length - 1)]; return [p[0], p[1], this.punkte[Math.min(ziel, this.punkte.length - 1)][2]];
   }
 }

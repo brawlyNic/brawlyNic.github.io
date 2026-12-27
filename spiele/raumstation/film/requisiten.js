@@ -70,12 +70,30 @@ export function funkpult(stoff) {
 }
 
 /** Beschlagene Scheibe, auf die Edda mit Schmierfett schreibt. Ansicht von +z; sie schreibt von innen in Spiegelschrift. */
-export function schreibscheibe(breite, hoehe, saetze) {
-  const schreiber = saetze.map(zeilen => new Schreiber(zeilen, { fett: true, breite: 1024, hoehe: Math.round(1024 * hoehe / breite), lage: { links: .09, oben: .66, hoehe: .125, abstand: .21 } }));
+export function schreibscheibe(breite, hoehe, saetze, { dick = 11, lage = { links: .09, oben: .66, hoehe: .125, abstand: .21 } } = {}) {
+  const schreiber = saetze.map(zeilen => new Schreiber(zeilen, { fett: true, dick, breite: 1024, hoehe: Math.round(1024 * hoehe / breite), lage }));
   const u = { bild: { value: schreiber[0].tex }, wisch: { value: 0 }, dicht: { value: .7 }, licht: { value: new T.Color(.5, .08, .05) }, zeit: { value: 0 } };
   const m = new T.Mesh(new T.PlaneGeometry(breite, hoehe), new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D bild; uniform float wisch, dicht, zeit; uniform vec3 licht; varying vec2 vU;
 float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float r(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
 void main(){ float n = r(vU * 5.) * .5 + r(vU * 13.) * .3 + r(vU * 60.) * .2, laeufer = smoothstep(.93, .97, r(vec2(vU.x * 70., vU.y * 2.2 + zeit * .02))), w = smoothstep(wisch - .1, wisch, vU.x + .06 * sin(vU.y * 18.)); float bogen = .5 + .5 * sin((vU.y + vU.x * .3) * 60.);
-  float dunst = dicht * (.55 + .6 * n) * (1. - .75 * laeufer) * mix(.42 + .2 * bogen, 1., w); float s = texture2D(bild, vU).r; s = mix(s * (.10 + .14 * bogen), s, w); vec3 c = licht * dunst * (.5 + .5 * vU.y); gl_FragColor = vec4(mix(c, vec3(.012, .009, .008), s), max(dunst * .82, s * .96)); }` })); m.renderOrder = 4;
+  float dunst = dicht * (.55 + .6 * n) * (1. - .75 * laeufer) * mix(.42 + .2 * bogen, 1., w); vec3 c = licht * dunst * (.5 + .5 * vU.y); gl_FragColor = vec4(c, dunst * .86); }` })); m.renderOrder = 4;
+  // Das Fett steht als eigene Fläche mit Tiefe da, damit die Tiefenschärfe es scharf lässt
+  const fett = new T.Mesh(m.geometry, new T.ShaderMaterial({ uniforms: u, transparent: true, vertexShader: m.material.vertexShader, fragmentShader: `uniform sampler2D bild; uniform float wisch; uniform vec3 licht; varying vec2 vU;
+void main(){ float s = texture2D(bild, vU).r, w = smoothstep(wisch - .1, wisch, vU.x + .06 * sin(vU.y * 18.)); s = mix(s * (.10 + .10 * sin((vU.y + vU.x * .3) * 60.)), s, w); if (s < .06) discard; gl_FragColor = vec4((vec3(.21, .185, .135) + licht * .6) * (.45 + .55 * s) * (.8 + .4 * sin(vU.x * 90. + sin(vU.y * 70.) * 2.) * sin(vU.y * 55.)), smoothstep(.06, .5, s)); }` })); fett.position.z = .004; fett.renderOrder = 5; m.add(fett);
   return { scheibe: m, schreiber, u, satz(i, k) { u.bild.value = schreiber[i].tex; return schreiber[i].bis(k); } };
+}
+
+/** Eddas Karte, 46 x 34 cm: die Station über Nyx IV, von Hand ergänzt. Bild zeigt nach +z. Der Planet liegt unten links bei (-.10, -.09). */
+export function karte() {
+  const tex = leinwand(1104, 816, g => {
+    const z = wuerfeln(404), L = (f, b, ...p) => { g.strokeStyle = f; g.lineWidth = b; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }, blau = '#29435a', rot = '#a3281a';
+    g.fillStyle = '#c9bf9f'; g.fillRect(0, 0, 1104, 816); for (let i = 0; i < 46; i++) { L('rgba(41,67,90,.13)', 1.5, [i * 24, 0], [i * 24, 816]); L('rgba(41,67,90,.13)', 1.5, [0, i * 24], [1104, i * 24]); }
+    g.strokeStyle = blau; g.lineWidth = 6; for (const r of [150, 128]) { g.beginPath(); g.ellipse(740, 270, r * 1.5, r * .62, -.12, 0, 7); g.stroke(); } L(blau, 26, [740, 110], [740, 440]); L('#c9bf9f', 14, [740, 114], [740, 436]); for (let i = 0; i < 8; i++) L(blau, 4, [728, 130 + i * 42], [752, 130 + i * 42]); L(blau, 7, [530, 292], [728, 275]); L(blau, 7, [752, 262], [950, 246]); g.lineWidth = 5; g.strokeRect(690, 440, 100, 58); g.strokeRect(700, 64, 80, 46);
+    g.fillStyle = blau; g.font = '600 40px Saira, sans-serif'; g.fillText('EREBOS', 880, 120); g.font = '500 24px Saira, sans-serif'; g.fillText('ORBIT 412 km', 880, 154); g.fillText('REAKTOR', 806, 480);
+    g.fillStyle = '#8c6a46'; g.beginPath(); g.arc(270, 610, 168, 0, 7); g.fill(); g.save(); g.clip(); for (let i = 0; i < 16; i++) L(`rgba(60,36,20,${z(.15, .4)})`, z(5, 20), [90, 450 + i * 22], [270, 462 + i * 22 + z(-9, 9)], [450, 446 + i * 22]); g.restore(); g.fillStyle = '#f0e6c8'; g.font = '700 50px Saira, sans-serif'; g.textAlign = 'center'; g.fillText('NYX IV', 270, 626);
+    const b = []; for (let i = 0; i <= 26; i++) { const u = i / 26, x = 705 * (1 - u) ** 2 + 2 * 620 * u * (1 - u) + 432 * u * u, y = 505 * (1 - u) ** 2 + 2 * 690 * u * (1 - u) + 560 * u * u; b.push([x + z(-3, 3), y + z(-3, 3)]); } L(rot, 13, ...b); L(rot, 13, [486, 534], [432, 560], [482, 600]); for (let i = 0; i < 2; i++) { const p = []; for (let k = 0; k <= 30; k++) p.push([270 + Math.cos(k / 29 * 6.3) * (190 + i * 8 + z(-4, 4)), 610 + Math.sin(k / 29 * 6.3) * (184 + i * 7 + z(-4, 4))]); L(rot, 7, ...p); }
+    for (const x of [368, 736]) { L('rgba(60,45,20,.35)', 5, [x, 0], [x + 3, 816]); L('rgba(255,250,225,.4)', 3, [x + 5, 0], [x + 8, 816]); } L('rgba(60,45,20,.3)', 5, [0, 408], [1104, 404]); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(50,30,12,${z(.02, .1)})`; g.beginPath(); g.ellipse(z(0, 1104), z(0, 816), z(8, 70), z(6, 50), z(0, 3), 0, 7); g.fill(); }
+  });
+  const geo = new T.PlaneGeometry(.46, .34, 18, 12), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / .23, y = p.getY(i) / .17; p.setZ(i, .012 * Math.abs(((x + 1) * 1.5) % 1 - .5) + .008 * y * y * x - .02 * Math.max(0, x + y - 1.3)); } geo.computeVertexNormals();
+  return new T.Mesh(geo, new T.MeshStandardMaterial({ map: tex, roughness: .9, metalness: 0, side: T.DoubleSide }));
 }

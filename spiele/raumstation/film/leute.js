@@ -31,9 +31,10 @@ export const HALTUNG = {
 };
 const ARM = .275, UNTER = .25;
 
-function hand(b, haut) {      // rechte Hand, Handgelenk im Ursprung, Finger nach -y, Handfläche nach +z; leicht gekrümmt
+function hand(b, haut, zeigt = false) {      // rechte Hand, Handgelenk im Ursprung, Finger nach -y, Handfläche nach +z; leicht gekrümmt
   const F = (x, l, k) => [[x, -.085, 0], [x * 1.12, -.085 - l * .45, .008 + k * .02], [x * 1.12, -.085 - l * .78, .018 + k * .05], [x * 1.08, -.085 - l * .95, .03 + k * .08]];
   const finger = [F(-.030, .078, .5), F(-.010, .088, .42), F(.011, .082, .5), F(.030, .064, .62)], daumen = [[-.026, -.025, .008], [-.052, -.056, .022], [-.055, -.088, .036]];
+  if (zeigt) { finger[0] = F(-.030, .082, .06); for (const [i, x] of [[1, -.010], [2, .011], [3, .030]]) finger[i] = [[x, -.082, 0], [x, -.112, .026], [x, -.088, .046], [x, -.060, .036]]; daumen.splice(0, 3, [-.026, -.030, .010], [-.040, -.062, .034], [-.012, -.086, .050]); }      // nur der Zeigefinger gestreckt
   b.stil({ f: haut, tafel: 0, rau: .62, met: 0 }); b.sdf((x, y, z) => {
     let d = glied(x, y, z, [-.014, -.03, 0], [-.018, -.08, 0], .026, .022, .62); d = weich(d, glied(x, y, z, [.014, -.03, 0], [.018, -.08, 0], .026, .021, .62), .02); d = weich(d, glied(x, y, z, [0, .03, 0], [0, -.02, 0], .024, .026, .75), .02);
     for (const f of [...finger, daumen]) { let e = 1; for (let i = 1; i < f.length; i++) e = weich(e, glied(x, y, z, f[i - 1], f[i], .0112 - i * .0008, .0106 - i * .0008), .004); d = weich(d, e, .009); } return d; }, [-.08, -.2, -.04], [.06, .06, .11], .005);
@@ -67,12 +68,14 @@ export class Figur {
     this.arme = [1, -1].map(s => {
       const a = { s, schulter: new T.Vector3(s * .175, B[1] + .085, B[2] + .012), ober: new T.Group(), unter: new T.Group(), hand: new T.Group() }, u = new Bau(), v = new Bau(), w = new Bau();
       u.stil({ f: anzug, tafel: 0, rau: .92, met: 0 }); u.sdf((x, y, z) => glied(x, y, z, [0, 0, 0], [0, -ARM, 0], .062, .049) + falten(x, y, z, 7), [-.09, -ARM - .08, -.09], [.09, .09, .09], .0165);
-      v.stil({ f: anzug, tafel: 0, rau: .92, met: 0 }); v.sdf((x, y, z) => Math.max(glied(x, y, z, [0, 0, 0], [0, -UNTER + .015, 0], .049, .038) + falten(x, y, z, 2), -UNTER + .02 - y), [-.08, -UNTER - .04, -.08], [.08, .08, .08], .0155); v.stil({ f: edda ? '#4d5348' : '#2c3d49', tafel: 0, rau: .9 }); v.bei(0, -UNTER + .012, 0, 0, 0, 0, q => q.dreh([[.034, 0], [.041, .004], [.042, .03], [.038, .034]], 18));
+      v.stil({ f: anzug, tafel: 0, rau: .92, met: 0 }); v.sdf((x, y, z) => Math.max(glied(x, y, z, [0, 0, 0], [0, -UNTER + .015, 0], .049, .038) + falten(x, y, z, 2), -UNTER + .02 - y), [-.08, -UNTER - .04, -.08], [.08, .08, .08], .0155); v.stil({ f: edda ? '#4d5348' : '#2c3d49', tafel: 0, rau: .9 }); v.bei(0, -UNTER + .012, 0, 0, 0, 0, q => q.dreh([[0, .005], [.034, 0], [.041, .004], [.042, .03], [.038, .034]], 18));
       hand(w, haut); const wn = w.netz(stoff); wn.scale.x = s;
-      a.ober.add(u.netz(stoff)); a.unter.add(v.netz(stoff)); a.hand.add(wn); g.add(a.ober, a.unter, a.hand); return a;
+      a.ober.add(u.netz(stoff)); a.unter.add(v.netz(stoff)); a.hand.add(wn); a.offen = wn; a.bauZeigend = () => { const q = new Bau(); hand(q, haut, true); const n = q.netz(stoff); n.scale.x = s; a.hand.add(n); return n; }; g.add(a.ober, a.unter, a.hand); return a;
     });
     for (const s of [0, 1]) this.greife(s, this.arme[s].schulter.clone().add(new T.Vector3((s ? -1 : 1) * .06, -.46, .08)));
   }
+  /** Hand mit gestrecktem Zeigefinger statt offener Hand; Netz entsteht beim ersten Gebrauch (am besten schon beim Vorbereiten aufrufen) */
+  zeige(seite, ja = true) { const a = this.arme[seite]; if (ja) a.zeigend ||= a.bauZeigend(); if (a.zeigend) a.zeigend.visible = ja; a.offen.visible = !ja; return this; }
   /** Hand zum Punkt (Figurkoordinaten). seite 0 = links (+x), 1 = rechts. dreh = Euler der Hand, sonst folgt sie dem Unterarm */
   greife(seite, p, { ellbogen = [seite ? -.5 : .5, -1, -.35], dreh = null } = {}) {
     const a = this.arme[seite], S = a.schulter, d = v1.copy(p).sub(S), l = Math.min(d.length(), (ARM + UNTER) * .995), x = (l * l + ARM * ARM - UNTER * UNTER) / (2 * l), hoch = Math.sqrt(Math.max(0, ARM * ARM - x * x)); d.normalize(); const e = v2.fromArray(ellbogen); e.addScaledVector(d, -e.dot(d)).normalize();

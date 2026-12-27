@@ -30,26 +30,28 @@ Die Minuten sind geplant und noch nicht gemessen. Zwischenszenen sind enthalten.
 |---|---|---|---|---|---|---|
 | 1 | Probelauf | Trainingsraum auf der Lumen (`training`) | 8 | Laufen, umschauen, benutzen, schießen, Granate werfen | nur Zielscheiben | sauber, hell, sicher |
 | 2 | Niemand antwortet | Beobachtungsdeck C-07 (`deck`) | 10 | Notstrom herstellen, Logbuch lesen, Tür zu den Quartieren öffnen | keine, nur Geräusche und eine Silhouette | leer, wartend |
-| 3 | Einundvierzig Betten | Quartiere (`quartiere`) | 15 | Kajas Kabine finden, Sprachschloss umgehen | erste Kriecher aus den Schächten, 2 Läufer | eng, privat |
-| 4 | Schwere Fracht | Frachtraum (`fracht`) | 17 | Drei Energiezellen zum Kran, Tor freiräumen | Läufer in drei Wellen, Granaten kommen dazu | hoch, unübersichtlich |
-| 5 | Was hier wächst | Gärten (`gaerten`) | 20 | Drei Ventile schließen, Ursprung finden | 1 Lauscher (meiden), Kriecher im Bewuchs, Brut | schön und falsch |
+| 3 | Einundvierzig Betten | Quartiere (`quartiere`) | 15 | Kajas Kabine finden, Sprachschloss umgehen | erste Kriecher aus den Schächten, dann 1 Jäger | eng, privat |
+| 4 | Schwere Fracht | Frachtraum (`fracht`) | 17 | Drei Energiezellen zum Kran, Tor freiräumen | drei Wellen aus Kriechern und Jägern | hoch, unübersichtlich |
+| 5 | Was hier wächst | Gärten (`gaerten`) | 20 | Drei Ventile schließen, Ursprung finden | 2 streifende Jäger (schleichen), Kriecher im Bewuchs | schön und falsch |
 | 6 | Kaja | Krankenstation (`labor`) | 15 | Kajas ganze Aufnahme zusammensetzen, entkommen | erst still, dann Ansturm | kalt, traurig |
-| 7 | Edda | Reaktor (`reaktor`) | 17 | Kühlung umleiten, Triebwerke scharf machen, Edda schützen | lange Verteidigung, 1 Lauscher | heiß, laut |
-| 8 | Nyx im Fenster | Beobachtungsdeck, verändert (`deck`) | 8 | Kurs in die Atmosphäre setzen | Läufer von außen auf dem Glas, Kriecher | Rot, Station kippt |
-| 9 | Das letzte Wort | Hangar (`hangar`) | 10 | Funk abschalten, den Chor besiegen, Lumen erreichen | Chor (Endgegner), Läufer | Zeitdruck |
+| 7 | Edda | Reaktor (`reaktor`) | 17 | Kühlung umleiten, Triebwerke scharf machen, Edda schützen | lange Verteidigung, am Ende 2 Jäger | heiß, laut |
+| 8 | Nyx im Fenster | Beobachtungsdeck, verändert (`deck`) | 8 | Kurs in die Atmosphäre setzen | Kriecher, 2 Jäger | Rot, Station kippt |
+| 9 | Das letzte Wort | Hangar (`hangar`) | 10 | Funk abschalten, die Brutmutter besiegen, Lumen erreichen | Brutmutter (Endgegner, „der Chor“), Kriecher | Zeitdruck |
 
 Zusammen 120 Minuten. Warum am Ende der Hangar: Beim Andocken an Schleuse 2 reißt der Kragen, Lotse zieht die Lumen ab und kann nur dort landen.
 Fehlt ein Raum noch, endet das Spiel nach dem letzten fertigen Kapitel mit „Fortsetzung folgt“.
+
+Waffen: Die Pistole und zwei Granaten hat man ab dem Training. Munition und weitere Granaten liegen ab Kapitel 2 in den Räumen.
 
 ## Aliens
 
 | `id` | Rolle |
 |---|---|
-| `kriecher` | klein, schnell, kommt aus Schächten und von der Decke, einzeln oder zu dritt |
-| `laeufer` | mannsgroßer Jäger, Hauptgegner, greift im Rudel an, bleibt vor dem Angriff stehen und horcht |
-| `lauscher` | groß, blind, sehr gefährlich, hört Rennen und Schüsse. Wer steht oder geht, kommt vorbei |
-| `chor` | verwachsener Schwarm im Hangar, spricht mit allen Stimmen der Besatzung |
+| `kriecher` | hundegroß, flach, sechs Glieder, kommt in Gruppen von 2 bis 5 aus Schächten |
+| `jaeger` | 2,4 m, augenlos, geht aufrecht und sprintet auf allen vieren, Kern im Brustkorb. Allein oder zu zweit |
+| `brutmutter` | 4 m, mit dem schwarzen Geflecht verwachsen, im Hangar. Die Besatzung nannte sie „den Chor“, weil sie mit allen Stimmen spricht |
 
+Alle sind ein einziger Organismus. Das Geflecht nimmt Biomasse auf und formt daraus Körper, die menschliche Anatomie nachahmen.
 Gemeinsame Regel: Sie sehen nicht, sie hören. Rennen, Schüsse und Granaten locken an, eine Granate taugt auch zur Ablenkung. Vor dem Angriff hört man
 manchmal Bruchstücke menschlicher Sätze.
 
@@ -57,11 +59,11 @@ manchmal Bruchstücke menschlicher Sätze.
 
 | `id` | Wann | Sek. | Inhalt |
 |---|---|---|---|
-| `s01_funkspruch` | Spielstart | 45 | Schwarzes Bild, Rauschen, Kajas zerhackter Funkspruch. Lumen treibt vor Sternen, Jonas Handschuh am Regler |
+| `s01_funkspruch` | Spielstart, vor dem Training | 45 | Schwarzes Bild, Rauschen, Kajas zerhackter Funkspruch. Lumen treibt vor Sternen, Jonas Handschuh am Regler |
 | `s02_anflug` | nach dem Training | 75 | Lumen fliegt auf die dunkle Station vor Nyx IV zu, ein Ring steht still. Andocken an Schleuse 2, der Kragen reißt, Lumen legt ab |
 | `s03_glas` | Ende Kapitel 2 | 35 | Etwas läuft außen über das Panoramafenster. Kajas Stimme an der Tür: „Bitte öffnen.“ Die Tür geht auf, niemand steht da |
 | `s04_kabine` | Mitte Kapitel 3 | 40 | Kajas Kabine: Foto von zwei Geschwistern, Rekorder, kaltes Essen. Im Schacht atmet etwas im Takt der Aufnahme |
-| `s05_container` | Kapitel 4, dritte Zelle | 45 | Ein Container öffnet sich von innen. Erster ganzer Blick auf einen Läufer. Er sagt mit Männerstimme: „Ist da jemand?“ |
+| `s05_container` | Kapitel 4, dritte Zelle | 45 | Ein Container öffnet sich von innen. Erster ganzer Blick auf einen Jäger. Er sagt mit Männerstimme: „Ist da jemand?“ |
 | `s06_gaerten` | Beginn Kapitel 5 | 50 | Langsame Fahrt durch blühende Beete unter Nyxlicht, dann hängen Helme im Geäst |
 | `s07_wahrheit` | Mitte Kapitel 6 | 90 | Kajas ungekürzte Aufnahme. Kaja verriegelt sich und schickt sie ab. Schnitt: Der Funk knackt, ihre Stimme sagt „Jona, hier ist Kaja.“ |
 | `s08_edda` | Beginn Kapitel 7 | 60 | Edda hinter Glas, Finger an den Lippen. Sie schreibt mit Fett auf die Scheibe |

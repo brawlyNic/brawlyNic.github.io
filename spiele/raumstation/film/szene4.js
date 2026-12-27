@@ -30,6 +30,6 @@ export const s04 = {
   toene: [
     [.05, k => { k.strom(240, 'lowpass', 41, { laut: .06, ein: 2, weg: 1 }); k.flaeche([146.8, 220, 277.2, 329.6], 24, { laut: .10, ein: 4, weg: 7, hell: [300, 1100, 800], art: 'triangle' }); }], [3.5, k => k.klick(.3)], [3.55, k => k.strom(3200, 'bandpass', 23, { laut: .022, ein: .05, weg: .1, q: .7 })], [11, k => k.piep(880, .014, .08)], [12.8, k => k.piep(880, .014, .08)], [18.6, k => k.piep(880, .014, .08)],
     [21, k => k.flaeche([49, 73.4], 21, { laut: .16, ein: 5, weg: 1.4, hell: [110, 260, 200] })], [25.6, k => k.klick(.35)], [26.7, k => k.klick(.3)], [27.4, k => k.metall(.07, 233, 3, -.4)], [30.6, k => { k.stoss(500, 'lowpass', .16, .2, .4, { seite: -.2 }); k.metall(.05, 180, 3, -.2); }], ...[29.6, 30.8, 32, 33.1, 34.2].map(t => [t, k => k.herz(.4)]), [31.8, k => k.cluster(494, 6.4, { laut: .045, spann: 5, ziel: 1 })], [33, k => k.atem(true, .05)],
-    [38.1, k => { k.schlag(1.5, 36); k.metall(.55, 96, 3); k.reissen(.3, 1.2, 80); }], [39.5, k => k.schlag(1.2, 28)],
+    [38.1, k => { k.schlag(1.2, 36); k.metall(.42, 96, 3); k.reissen(.22, 1.2, 80); }], [39.5, k => k.schlag(1.2, 28)],
   ],
 };

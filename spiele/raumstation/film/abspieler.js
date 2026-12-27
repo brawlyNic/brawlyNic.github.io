@@ -88,7 +88,7 @@ export function abspieler(spiel, szenen) {
 
   async function beginnen(id) {
     const def = szenen[id]; if (!def) throw new Error('Szene fehlt: ' + id); if (lauf) throw new Error('Es läuft schon eine Szene');
-    const l = lauf = { def, t: 0, spiel, kamera, vorher: { nah: kamera.near, fern: kamera.far, helm: spiel.helm.intensity, dunst: ende.dunst.value.w, sfarbe: ende.sfarbe.value.clone(), belichtung: ende.belichtung.value, blende: 1 }, gesamt: def.einstellungen.reduce((s, e) => s + e.dauer, 0), schwarz: 0, pegel: 0, dauern: {}, zeile: null };
+    const l = lauf = { def, t: 0, spiel, kamera, vorher: { nah: kamera.near, fern: kamera.far, helm: spiel.helm.intensity, dunst: ende.dunst.value.w, sfarbe: ende.sfarbe.value.clone(), belichtung: ende.belichtung.value, blende: 1, strom: allgemein.strom.value, raum: spiel.raum }, gesamt: def.einstellungen.reduce((s, e) => s + e.dauer, 0), schwarz: 0, pegel: 0, dauern: {}, zeile: null };
     // Raumwechsel mitten im Film: neue Grundwerte übernehmen
     l.abmelden = spiel.an('raum', r => { l.vorher.dunst = ende.dunst.value.w; l.vorher.sfarbe = ende.sfarbe.value.clone(); l.vorher.belichtung = ende.belichtung.value; void r; });
     document.body.classList.add('film'); wurzel.hidden = false; post.blende = 0; l.wartet = true;
@@ -100,12 +100,12 @@ export function abspieler(spiel, szenen) {
   }
   async function aufraeumen(l) {
     l.abmelden(); l.lampeZurueck?.(); await l.def.ende?.(l); spiel.kameraFuehrung = null; lauf = null; l.aussen?.weg(); optik.weg(); optik.an = false; kamera.near = l.vorher.nah; kamera.far = l.vorher.fern; spiel.helm.intensity = l.vorher.helm;
-    ende.dunst.value.w = l.vorher.dunst; ende.sfarbe.value.copy(l.vorher.sfarbe); ende.belichtung.value = l.vorher.belichtung; allgemein.strom.value = 1; titel.style.opacity = 0;
+    ende.dunst.value.w = l.vorher.dunst; ende.sfarbe.value.copy(l.vorher.sfarbe); ende.belichtung.value = l.vorher.belichtung; allgemein.strom.value = spiel.raum === l.vorher.raum ? l.vorher.strom : 1; titel.style.opacity = 0;
     text.classList.remove('an'); knopf.classList.remove('an'); oben.style.height = unten.style.height = 0; setTimeout(() => { if (!lauf) wurzel.hidden = true; }, 700); document.body.classList.remove('film'); spiel.groesse();
   }
   const film = async id => {
       if (!(id in szenen) || lauf || belegt) return false;
-      belegt = true; try { return await abspielen(id); } finally { belegt = false; }
+      belegt = true; spiel.stimme?.stopp(); try { return await abspielen(id); } finally { belegt = false; }
   };
   const abspielen = async id => {
       if (post.blende > 0 && spiel.laeuft) await spiel.blende(0, .5);

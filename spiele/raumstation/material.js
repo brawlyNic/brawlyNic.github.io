@@ -1,11 +1,12 @@
 // Oberflächen der Station: vorberechnetes Licht (Lightmaps) + Spiegelungen aus einer Umgebungsaufnahme + Abnutzung.
 import * as T from './three.min.js';
 
-export const SONNE = { value: new T.Vector3(.34, -.42, .84) };
 export const allgemein = {
   licht0: { value: null }, licht1: { value: null }, lichtMax: { value: new T.Vector2(12, 6) },
   flackern: { value: 1 }, punkt: { value: 800 }, zeit: { value: 0 }, spiegel: { value: 1 },
-  sondenOrt: { value: new T.Vector3(0, 1.9, 3) },
+  strom: { value: 1 },                                   // dimmt Grundlicht, Leuchten und Bildschirme (0 bis 1)
+  // je Raum aus raum.bin: Aufnahmeort der Spiegelung, Quader der Wände, Richtung zum Hauptlicht
+  sondenOrt: { value: new T.Vector3() }, spiegelMin: { value: new T.Vector3() }, spiegelMax: { value: new T.Vector3() }, leitlicht: { value: new T.Vector3(0, 1, 0) },
 };
 
 const VERTEX_KOPF = `
@@ -31,7 +32,7 @@ vOrt = (modelMatrix * vec4(position, 1.)).xyz; vNw = normal;
 #include <uv_vertex>`;
 
 const FRAGMENT_KOPF = `
-uniform sampler2D licht0, licht1; uniform vec2 lichtMax; uniform float flackern, spiegel; uniform vec3 sondenOrt;
+uniform sampler2D licht0, licht1; uniform vec2 lichtMax; uniform float flackern, spiegel, strom; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht;
 #ifdef KLEBER
 uniform sampler2D tafel; varying vec2 vAuv;
 #else
@@ -41,7 +42,7 @@ varying vec2 vLm; varying vec4 vEig; varying vec3 vOrt; varying vec3 vNw;
 vec3 detail, muster; float abrieb, schmutz;
 // Spiegelrichtung so verbiegen, dass die Aufnahme zu den Wänden des Raums passt
 vec3 raumSpiegel(vec3 r) {
-  vec3 a = (vec3(5.4, 4.3, 9.) - vOrt) / r, b = (vec3(-5.4, -.02, -9.) - vOrt) / r, m = max(a, b);
+  vec3 a = (spiegelMax - vOrt) / r, b = (spiegelMin - vOrt) / r, m = max(a, b);
   float t = max(min(min(m.x, m.y), m.z), 0.);
   return vOrt + r * t - sondenOrt;
 }
@@ -76,14 +77,14 @@ diffuseColor.rgb = mix(lack, vec3(.42, .43, .43) * (.6 + .7 * muster.r), abrieb)
     normal = normalize(normal * sqrt(max(1. - dot(n, n), .05)) + t * g * n.x + bt * g * n.y); } }`);
     f('emissivemap_fragment', kleber ? '' : `
 { float e = vEig.b * vEig.b * 32.; float gr = vEig.a * 2.55;
-  if (gr > .5 && gr < 1.5) e *= flackern;
+  if (gr > .5 && gr < 1.5) e *= flackern; if (gr < 1.5) e *= strom;
   totalEmissiveRadiance = vFarbe.rgb * e; if (e > .01) { diffuseColor.rgb *= .2; metalnessFactor = 0.; } }`);
     f('lights_fragment_maps', `
 vec3 l0 = texture2D(licht0, vLm).rgb, l1 = texture2D(licht1, vLm).rgb;
-vec3 vor = l0 * l0 * l0 * lichtMax.x + l1 * l1 * l1 * lichtMax.y * flackern;
+vec3 vor = l0 * l0 * l0 * lichtMax.x + l1 * l1 * l1 * lichtMax.y * flackern; vor *= strom;
 vec3 nw = inverseTransformDirection(normal, viewMatrix);
 // Lightmaps kennen die feinen Oberflächen nicht: Helligkeit nach der Hauptlichtrichtung nachformen
-vor *= clamp(1. + 1.5 * dot(nw - normalize(vNw), vec3(-.12, .62, -.77)), .35, 1.9);
+vor *= clamp(1. + 1.5 * dot(nw - normalize(vNw), leitlicht), .35, 1.9);
 irradiance += vor * PI;
 #if defined(ENVMAP_TYPE_PMREM) && defined(RE_IndirectSpecular)
 { vec3 r = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix);
@@ -102,16 +103,16 @@ export function stationMaterial(n, mu, staerke = 1) {
   return einbauen(m, { detailN: { value: n }, detailM: { value: mu } }, false);
 }
 export function kleberMaterial(tafel) {
-  return einbauen(new T.MeshStandardMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    { tafel: { value: tafel } }, true);
+  const u = { tafel: { value: tafel } }, m = einbauen(new T.MeshStandardMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), u, true);
+  m.userData.tafel = u.tafel; return m;
 }
 
 export function schirmMaterial(tafel) {
-  return new T.ShaderMaterial({
-    uniforms: { tafel: { value: tafel }, zeit: allgemein.zeit },
+  const m = new T.ShaderMaterial({
+    uniforms: { tafel: { value: tafel }, zeit: allgemein.zeit, strom: allgemein.strom },
     vertexShader: `attribute vec2 auv; attribute vec4 eig; varying vec2 vU; varying vec4 vE; varying vec3 vN, vV;
       void main(){ vU = auv; vE = eig * 255.; vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = -p.xyz; gl_Position = projectionMatrix * p; }`,
-    fragmentShader: `uniform sampler2D tafel; uniform float zeit; varying vec2 vU; varying vec4 vE; varying vec3 vN, vV;
+    fragmentShader: `uniform sampler2D tafel; uniform float zeit, strom; varying vec2 vU; varying vec4 vE; varying vec3 vN, vV;
       float z(float n){ return fract(sin(n * 91.7) * 4375.5); }
       void main(){
         float id = floor(vE.x / 20. + .5), t = zeit + id * 3.7, y = vU.y * 1024.;
@@ -126,6 +127,7 @@ export function schirmMaterial(tafel) {
         c *= .93 + .07 * sin(y * .02 - t * 2.4) + .03 * sin(t * 47.);
         if (id > 1.5 && id < 2.5) c *= .55 + .6 * smoothstep(-.3, .5, sin(zeit * 3.2));
         float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), 3.);
-        gl_FragColor = vec4(c * 1.9 * vE.z / 127. + vec3(.004, .009, .012) + f * vec3(.03, .045, .06), 1.); }`,
+        gl_FragColor = vec4(c * 1.9 * vE.z / 127. * strom + vec3(.004, .009, .012) + f * vec3(.03, .045, .06), 1.); }`,
   });
+  m.userData.tafel = m.uniforms.tafel; return m;
 }

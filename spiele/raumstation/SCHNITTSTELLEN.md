@@ -63,3 +63,12 @@ Aufkleber und Bildschirmbilder sind gemeinsam (`atlas.json`, `aufkleber.html`). 
 Die gemeinsamen Motive bleiben darin nutzbar, wenn sie im eigenen Atlas einen Platz haben (Türen brauchen `streifen` und `krallen`).
 
 Ausprobieren: `index.html?raum=<name>` startet in diesem Raum, `#standbild` hält die Schleife an (`erebos.takt(dt)`, `erebos.zeichne()`).
+
+## Zwischenszenen (`film/`)
+
+`await spiel.film('s02_anflug')` spielt eine Szene und liefert `true` (Ende oder übersprungen) oder `false`, wenn es sie noch nicht gibt.
+`spiel.film.hat(id)`, `spiel.film.laeuft()`. Vorschau: `index.html?film=s02_anflug`, Standbild: `#standbild` und `erebos.film.zeige(id, sekunde)`, `erebos.zeichne()`.
+
+- `abspieler.js` Ablauf, Kamera, Untertitel, Überspringen. Der Kopf der Datei beschreibt, wie eine Szene aufgebaut ist. `szene1.js`, `szene2.js` sind Vorbilder.
+- `draussen.js` Station und Lumen in Metern, `optik.js` Tiefenschärfe, `filmton.js` Musik und Geräusche, `bau.js` Modellbaukasten.
+- `texte.js` gesprochene Zeilen. `werkzeug/raumstation/stimmen.py` erzeugt daraus `film/stimmen/*.mp3` (künstliche Stimmen, Supertonic 3).

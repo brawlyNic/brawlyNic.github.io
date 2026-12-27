@@ -127,7 +127,7 @@ export async function einrichten(spiel) {
   /** Punkt an der Waffe dorthin rechnen, wo er im Bild der Welt erscheint */
   const sichtbar = (x, y, z, aus = V()) => { waffe.localToWorld(aus.set(x, y, z)); kamera.worldToLocal(aus); aus.x *= mod.sicht.zoomW.value; aus.y *= mod.sicht.zoomW.value; return kamera.localToWorld(aus); };
   const zielStrahl = (o, d, weite) => { let best = null, ziel = null; for (const z of waffen.ziele) { const t = z.strahl?.(o, d, best ? best.abstand : weite); if (t && t.abstand < (best ? best.abstand : weite)) { best = t; ziel = z; } } return best && { treffer: best, ziel }; };
-  const boden = p => { const t = welt.strahl(v3.copy(p).addScaledVector(HOCH, .05), V(0, -1, 0), 6); return t ? t.punkt.y : -9; };
+  const boden = p => { const t = welt.strahl(v3.copy(p).addScaledVector(HOCH, .05), V(0, -1, 0), 6); return Math.max(t ? t.punkt.y : -9, spiel.raum.boden(p.x, p.z)); };
   const laerm = (ort, weite) => { for (const z of waffen.ziele) z.laerm?.(ort, weite); melde('laerm', { ort, reichweite: weite }); };
 
   // ---------- Schießen ----------
@@ -168,7 +168,10 @@ export async function einrichten(spiel) {
   const wurfOrt = aus => { const o = kamera.getWorldPosition(V()), h = kamera.localToWorld(aus.set(-.16, -.04, -.38)), r = v1.subVectors(h, o), l = r.length(), t = welt.strahl(o, r.divideScalar(l), l + .05); return t ? aus.copy(o).addScaledVector(r, Math.max(.02, t.abstand - .08)) : h; };
   /** Ein Schritt Flug mit Abprallen. Liefert die Aufprallstärke oder 0 */
   function flug(g, dt, r = .034) {
-    let wucht = 0, rest = dt; g.v.y -= 9.81 * dt;
+    let wucht = 0, rest = dt; g.v.y -= 9.81 * dt; const grund = spiel.raum.boden(g.p.x, g.p.z) + r, [x0, x1, z0, z1] = spiel.raum.grenzen;
+    // Gitter und Plattenfugen haben Löcher: Der Boden der Raumdaten hält, was der Strahl nicht trifft. Ebenso die Raumgrenzen
+    if (g.p.y < grund) { g.p.y = grund; g.n = HOCH; if (g.v.y < 0) { wucht = -g.v.y; g.v.y *= wucht < .7 ? 0 : -.36; const k = wucht < .7 ? Math.exp(-dt * 3.2) : .72; g.v.x *= k; g.v.z *= k; } if (g.v.length() < .16) { g.v.set(0, 0, 0); g.ruht = true; return wucht; } }
+    if (g.p.x < x0 - 1.2 || g.p.x > x1 + 1.2) { g.p.x = klemm(g.p.x, x0 - 1.2, x1 + 1.2); g.v.x *= -.3; } if (g.p.z < z0 - 1.2 || g.p.z > z1 + 1.2) { g.p.z = klemm(g.p.z, z0 - 1.2, z1 + 1.2); g.v.z *= -.3; }
     for (let i = 0; i < 3 && rest > 1e-5; i++) {
       const s = g.v.length(); if (s < 1e-4) break; const d = v2.copy(g.v).divideScalar(s), weg = s * rest; let t = welt.strahl(g.p, d, weg + r); const z = zielStrahl(g.p, d, t ? t.abstand : weg + r); if (z) t = { ...z.treffer, normale: z.treffer.normale || d.clone().negate() };
       if (!t) { g.p.addScaledVector(d, weg); break; }
@@ -311,5 +314,9 @@ export async function einrichten(spiel) {
     schiessen, nachladen, zielen, halten, loslassen,
   };
   // Bis der Trainingsraum die Waffen ausgibt, ist man von Anfang an bewaffnet
-  b.pistole = b.granate = true; b.schuss = 36; b.granaten = 2; zahlen(); spiel.melde('waffen', waffen);
+  b.pistole = b.granate = true; b.schuss = 36; b.granaten = 2; zahlen();
+  const hilfe = document.getElementById('hilfe'); if (hilfe) hilfe.textContent += amHandy ? ' Rechts unten: schießen, zielen, nachladen, Granate.' : ' Linksklick: schießen. Rechtsklick: zielen. R: nachladen. G: Granate.';
+  // Alle Shader jetzt übersetzen, sonst ruckelt der erste Schuss
+  const zu = []; for (const g of [halter, draussen, wurfbahn.gruppe]) g.traverse(o => { if (!o.visible) { o.visible = true; zu.push(o); } }); spiel.renderer.compile(szene, kamera); zu.forEach(o => { o.visible = false; });
+  spiel.melde('waffen', waffen);
 }

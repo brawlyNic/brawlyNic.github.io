@@ -68,7 +68,7 @@ Neue Lampen kosten in allen Shadern Zeit. Es gibt Helmlampe und Warnlampe, dazu 
 | `BELEGUNG` | Tasten und Knöpfe als Liste: `{ id, name, taste, touch, knopf }` |
 
 `welt.strahl(ursprung, richtung, weite)` liefert den nächsten Punkt der Raumgeometrie `{ abstand, punkt, normale, stoff }`, `welt.frei(a, b)` prüft freie Sicht.
-Fest ist alles in `raum.meshes`, dazu jedes Mesh in `raum.gruppe` mit `userData.fest = 'glas' | 'metall' | 'weich'`. Türen zählen an ihrer aktuellen Stelle.
+Granaten bleiben immer über `raum.boden(x, z)` und höchstens 1,2 m außerhalb von `raum.grenzen`. Fest ist alles in `raum.meshes`, dazu jedes Mesh in `raum.gruppe` mit `userData.fest = 'glas' | 'metall' | 'weich'`. Türen zählen an ihrer aktuellen Stelle.
 
 Modelle und Texturen: `python werkzeug/raumstation/waffen.py spiele/raumstation/daten/waffen` (wie `backen.py`, dazu `pip install scikit-image fonttools brotli`).
 

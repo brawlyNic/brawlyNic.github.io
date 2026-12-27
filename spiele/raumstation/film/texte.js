@@ -1,5 +1,5 @@
 // Gesprochene Zeilen der Zwischenszenen. Wortlaut kommt aus geschichte.js (SZENEN). Nach Änderungen werkzeug/raumstation/stimmen.py laufen lassen.
-export const NAMEN = { kaja: 'Kaja', lotse: 'Lotse' };
+export const NAMEN = { kaja: 'Kaja', lotse: 'Lotse', okoye: 'Okoye', wilk: 'Wilk', echo: 'Kaja', chor: 'Stimmen' };
 export const TEXTE = {
   s01_1: ['kaja', 'Jona …', 'funk'],
   s01_2: ['kaja', '… komm …', 'funk'],
@@ -15,6 +15,26 @@ export const TEXTE = {
   s02_5: ['lotse', 'Der Kragen reißt. Ich muss ablegen.'],
   s02_6: ['lotse', 'Jona, geh rein. Jetzt.'],
   s02_7: ['lotse', 'Ich finde einen anderen Platz.'],
+  s03_1: ['okoye', 'Freigabe Okoye. Bitte öffnen.', 'tuer'],
+  s03_2: ['echo', 'Komm einfach durch', 'echo'],
+  s04_1: ['kaja', 'Spring, ich fang dich.', 'rekorder'],
+  s04_2: ['kaja', 'Ich habe dich nicht gefangen. Tut mir leid.', 'rekorder'],
+  s04_3: ['kaja', 'Lass die Tür offen.', 'rekorder'],
+  s04_4: ['echo', 'Lass die Tür offen.', 'echo'],
+  s05_1: ['wilk', 'Ist da jemand?', 'tuer'],
+  s05_2: ['wilk', 'Ist da jemand? Ist da jemand?', 'brust'],
+  s06_1: ['echo', 'Ich bin in den Gärten', 'echo'],
+  s06_2: ['echo', 'Komm einfach durch', 'echo'],
+  s07_1: ['kaja', 'Jona, hier ist Kaja. Bitte komm nicht her.', 'nah'],
+  s07_2: ['kaja', 'Ich bin in den Gärten auf etwas gestoßen, das zuhört.', 'nah'],
+  s07_3: ['kaja', 'Es lernt unsere Stimmen.', 'nah'],
+  s07_4: ['kaja', 'Wenn du mich am Funk hörst, bin ich es nicht.', 'nah'],
+  s07_5: ['kaja', 'Es will ein Schiff. Gib ihm keins.', 'nah'],
+  s07_6: ['kaja', 'Mach es gut.', 'nah'],
+  s07_7: ['echo', 'Jona, hier ist Kaja.', 'echo'],
+  s10_1: ['chor', 'Ist da jemand? Bitte öffnen. Geh zum Hangar.', 'chor'],
+  s10_2: ['chor', 'Spring, ich fang dich.', 'chor'],
+  s10_3: ['chor', 'Lass die Tür offen.', 'chor'],
   s09_1: ['lotse', 'Jona? Ich empfange dich wieder.'],
   s09_2: ['lotse', 'Die Station verlässt ihre Bahn. War das Absicht?'],
   s09_3: ['lotse', 'Verstanden. Ich lande im Hangar. Beeil dich.'],

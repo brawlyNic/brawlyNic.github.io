@@ -19,7 +19,7 @@ export const s02 = {
   id: 's02_anflug', anschluss: true,
   zeilen: [[3.0, 's02_1'], [12.2, 's02_2'], [22.6, 's02_3'], [31.6, 's02_4'], [44.6, 's02_5'], [48.4, 's02_6'], [56.0, 's02_7']],
   async vorbereiten(f) { f.aliens = f.spiel.aliens; },
-  warten: [[57.6, async f => { if (f.spiel.raum.name !== 'deck' && f.spiel.raeume.includes('deck')) await f.spiel.wechseln('deck'); f.da = true; const m = f.spiel.raum.name === 'deck' && f.spiel.aliens?.darsteller; if (m) try { f.jaeger = f.spiel.aliens.darsteller('jaeger'); } catch (e) { console.warn('Darsteller fehlt', e); } }]],
+  warten: [[57.6, async f => { if (f.spiel.raum.name !== 'deck' && f.spiel.raeume.includes('deck')) await f.spiel.wechseln('deck'); f.da = true; const m = f.spiel.raum.name === 'deck' && f.spiel.aliens?.darsteller; if (m) try { f.jaeger = await f.spiel.aliens.darsteller('jaeger'); } catch (e) { console.warn('Darsteller fehlt', e); } }]],
   async ende(f) { f.jaeger?.weg(); if (!f.da && f.spiel.raum.name !== 'deck' && f.spiel.raeume.includes('deck')) await f.spiel.wechseln('deck').catch(() => {}); },
   einstellungen: [
     // Nyx IV, davor die dunkle Station. Die Lumen zieht über die Kamera hinweg ins Bild.
@@ -78,5 +78,5 @@ function flackern(f, t) {
   // Dunkelphasen; in der dritten steht der Jäger vor dem Fenster, in der vierten ist er weg
   const aus = [[1.2, 1.5], [2.6, 3.1], [3.2, 3.32], [5.0, 5.75], [6.3, 7.4]], dunkel = aus.some(([a, b]) => t > a && t < b), z = Math.sin(t * 83) * Math.sin(t * 37);
   allgemein.strom.value = dunkel ? .035 + .05 * Math.max(0, z) : .5 + .06 * z; allgemein.flackern.value = dunkel ? .05 : 1; f.schwarz = 1;
-  const j = f.jaeger; if (j) { const da = t > 5.0 && t < 7.15; if (!f.gestellt) { j.setze?.(-.4, 0, -3.1, 0); f.gestellt = true; } j.maul = 0; for (const m of [j.gruppe || j.objekt || j.mesh]) if (m) m.visible = da; if (da) j.schau?.(f.kamera.position); }
+  const j = f.jaeger; if (j) { const da = t > 5.0 && t < 7.15; if (!f.gestellt) { j.setze?.(-1.75, null, -4.9, .3); f.gestellt = true; } j.maul = 0; if (j.netz) j.netz.visible = da; if (da) j.schau?.(f.kamera.position); }
 }

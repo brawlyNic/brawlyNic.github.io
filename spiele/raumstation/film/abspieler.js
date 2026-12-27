@@ -32,7 +32,7 @@ export function abspieler(spiel, szenen) {
   wurzel.innerHTML = '<div class="balken o"></div><div class="balken u"></div><div class="titel"></div><div class="text" aria-live="polite"><b></b><span></span></div><button class="weiter"></button>'; document.body.append(wurzel);
   wurzel.lastElementChild.textContent = spiel.amHandy ? 'Überspringen' : 'Leertaste: Überspringen';      // mit gesperrtem Mauszeiger ist der Knopf nicht klickbar
   const [oben, unten, titel, text, knopf] = wurzel.children, puffer = {}, ende = post.ende.uniforms;
-  let lauf = null, dauern = null;
+  let lauf = null, dauern = null, belegt = false;
   const zeichneSonst = post.zeichne.bind(post); post.zeichne = (s, k) => zeichneSonst(lauf?.szene || s, k);
   addEventListener('keydown', e => { if (lauf && spiel.laeuft && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); if (!e.repeat) ueberspringen(); } }, true);
   knopf.onclick = () => ueberspringen();
@@ -99,14 +99,17 @@ export function abspieler(spiel, szenen) {
     text.classList.remove('an'); knopf.classList.remove('an'); oben.style.height = unten.style.height = 0; setTimeout(() => { if (!lauf) wurzel.hidden = true; }, 700); document.body.classList.remove('film'); spiel.groesse();
   }
   const film = async id => {
-      if (!(id in szenen) || lauf) return false;
+      if (!(id in szenen) || lauf || belegt) return false;
+      belegt = true; try { return await abspielen(id); } finally { belegt = false; }
+  };
+  const abspielen = async id => {
       if (post.blende > 0 && spiel.laeuft) await spiel.blende(0, .5);
       let l; try { spiel.kameraFuehrung = fuehrung; l = await beginnen(id); } catch (f) { console.error('Zwischenszene', id, f); if (lauf) await aufraeumen(lauf); spiel.kameraFuehrung = null; await spiel.blende(1, .5); return false; }
       l.ton = filmton(spiel.klang); l.offen = true; const fertig = new Promise(r => { l.fertig = r; }); l.wartet = false; setTimeout(() => { if (lauf === l) knopf.classList.add('an'); }, 1200);
       await fertig; const hart = l.def.anschluss && l.raus === undefined; l.fest = true; l.ton?.ende(hart ? 2.5 : .5); if (!hart) post.blende = 0; await aufraeumen(l); if (!hart) await spiel.blende(1, .8); else post.blende = 1; return true;
   };
   return Object.assign(film, {
-    spiele: film, hat: id => id in szenen, laeuft: () => !!lauf,
+    spiele: film, liste: Object.keys(szenen), hat: id => id in szenen, laeuft: () => !!lauf,
     /** Standbild für Tests: erst zeige(id, t), dann spiel.zeichne(); zeige(null) räumt auf */
     async zeige(id, t) { if (lauf && lauf.def.id !== id) await aufraeumen(lauf); if (!id) return; if (!lauf) { spiel.kameraFuehrung = fuehrung; const l = await beginnen(id); l.offen = l.fest = true; for (const w of l.def.warten || []) await w[1](l); } lauf.t = t; stelle(lauf, t, 0); return lauf; },
   });

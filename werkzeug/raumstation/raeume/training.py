@@ -484,6 +484,7 @@ def aufbauen():
 PUNKTE = dict(start=[0, 0, 9.6], markierung=[-3.6, 0, 7.6], terminal=[HB - .65, 1.1, 7.5], waffe=[-2.3, 1.04, THEKE + .02], schiessstand=[-2.3, 0, THEKE + .95],
               granaten=[3.3, 1.12, THEKE], wurfziel=[3.55, GRUBE[4], -7.1], ausgang=[0, 1, -LZ + .8], tor=[0, 0, THEKE], bildwand=[0, 3.32, THEKE + .187],
               zielplaetze=[[-4.6, 0, -5.2], [-3.0, 0, -7.2], [-1.9, 0, -9.2], [-4.2, 0, -9.4]])
+BODEN = [[*GRUBE[:4], GRUBE[4], GRUBE[4], '']]
 GRENZEN = [-5.8, 5.8, -15.2, 11.6]
 SPIEGEL = [[-6.1, -.02, -12], [6.1, 4.3, 12]]; SONDE = [0, 1.9, 4.6 + 3.2]; LEITLICHT = [0, 1, .1]
 DUNST = [.05, .06, .066, .002]; BELICHTUNG = 3.3

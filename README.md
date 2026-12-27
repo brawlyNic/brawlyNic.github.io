@@ -24,6 +24,9 @@ Zum Ausprobieren `#updates` an die Adresse eines Spiels haengen.
 
 ## Raumstation (Erebos)
 
+Das Spiel steht absichtlich nicht auf der Startseite und ist nur über den Link `/spiele/raumstation/` erreichbar. Das Vorschaubild
+`bilder/raumstation.webp` liegt für einen späteren Eintrag in `SPIELE` (`index.html`) bereit.
+
 Das Spiel liegt direkt in `spiele/raumstation/` und kommt nicht aus einem Projektordner, `aktualisieren.ps1` fasst es nur für den
 Update-Dialog an. Räume, Licht und Texturen in `spiele/raumstation/daten/` sind erzeugt: Wer einen Raum ändert, ändert
 `werkzeug/raumstation/raeume/<Raum>.py` und startet dort `./bauen.sh <Raum>` (braucht Blender als Python-Paket, `pip install bpy`).

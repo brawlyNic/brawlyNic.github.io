@@ -26,10 +26,10 @@ export function lebenspunkte(spiel, ton) {
   const zeigen = () => { const p = Math.ceil(punkte); el.firstElementChild.textContent = p; el.style.setProperty('--l', punkte / MAX); el.classList.toggle('voll', p >= MAX); el.classList.toggle('wenig', p <= 30); }; zeigen();
   function puls(laut) { const c = spiel.klang.ctx; if (!c || c.state !== 'running') return; for (const [w, g] of [[0, 1], [.16, .7]]) { const t = c.currentTime + w, o = c.createOscillator(), a = c.createGain(); o.frequency.setValueAtTime(62, t); o.frequency.exponentialRampToValueAtTime(34, t + .12); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(laut * g, t + .012); a.gain.exponentialRampToValueAtTime(.0001, t + .2); o.connect(a).connect(spiel.klang.ausgang); o.start(t); o.stop(t + .22); } }
   const leben = {
-    max: MAX, unverwundbar: false, get punkte() { return punkte; }, get tot() { return tot; },
+    max: MAX, unverwundbar: false, haerte: 1, get punkte() { return punkte; }, get tot() { return tot; },
     /** ort: woher der Schaden kommt (Vector3), satz: Text, falls der Spieler daran stirbt */
     schaden(menge, von, satz) {
-      if (tot || leben.unverwundbar || spiel.kameraFuehrung || !(menge > 0)) return; punkte = Math.max(0, punkte - menge); seit = 0; rot = Math.min(1, rot + .25 + menge / 45); ort = von ? { x: von.x, z: von.z } : null; zeiger = von ? 1 : 0; kipp += (Math.random() < .5 ? -1 : 1) * Math.min(.16, menge / 260);
+      if (tot || leben.unverwundbar || spiel.kameraFuehrung || !(menge > 0)) return; menge *= leben.haerte * (spiel.geraet.touch ? .75 : 1); punkte = Math.max(0, punkte - menge); seit = 0; rot = Math.min(1, rot + .25 + menge / 45); ort = von ? { x: von.x, z: von.z } : null; zeiger = von ? 1 : 0; kipp += (Math.random() < .5 ? -1 : 1) * Math.min(.16, menge / 260);
       spiel.waffen?.ruetteln?.(Math.min(.8, menge / 45)); if (spiel.amHandy) navigator.vibrate?.(Math.min(120, 20 + menge * 2)); ton.spiele('schlag', null, { laut: Math.min(1, .35 + menge / 60), hall: .2 }); zeigen(); spiel.melde('verletzt', menge, von); if (punkte <= 0) sterben(satz);
     },
     heilen(menge) { if (tot) return 0; const v = punkte; punkte = Math.min(MAX, punkte + menge); zeigen(); return punkte - v; },

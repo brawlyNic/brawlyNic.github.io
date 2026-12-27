@@ -14,6 +14,7 @@ export async function einrichten(spiel) {
     blick: () => [-Math.sin(ich.drehung), -Math.cos(ich.drehung)],
     lies: () => merker.lies('handlung'), setze: d => merker.setze('handlung', d),
     licht: v => { allgemein.strom.value = strom = v; }, bewege: griffe.bewege, fortschritt: griffe.fortschritt,
+    schone(k) { if (spiel.leben) spiel.leben.haerte = k; },       // wer oft hintereinander stirbt, steckt etwas mehr ein
     heile(menge) { if (menge) spiel.leben?.heilen(menge); },
     tuer(offen, ziel) {
       const t = tuer(); if (!t) return false;

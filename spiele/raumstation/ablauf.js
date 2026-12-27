@@ -6,11 +6,11 @@ const REICHWEITE = 1.9, NOTVORRAT = 24, KNAPP = 8, REDEZEIT = 25;
 const echtesFehlen = new Set();
 
 /** welt: { raeume, punkte, ich, blick() → [x, z], wechsle(raum, variante) → Promise, tuer(offen, zielraum) → true, wenn die Tür selbst weiterführt,
- *  licht(0..1), bewege?(schritt, ort, 0..1), fortschritt?(0..1), heile?(punkte), szene(id) → Promise<true, wenn gezeigt>, aliens?: { neu, anzahl, leeren }, vorrat?: { sammeln, bestand, setzen }, lies(), setze(stand) } */
+ *  licht(0..1), bewege?(schritt, ort, 0..1), fortschritt?(0..1), heile?(punkte), schone?(Anteil des Schadens), szene(id) → Promise<true, wenn gezeigt>, aliens?: { neu, anzahl, leeren }, vorrat?: { sammeln, bestand, setzen }, lies(), setze(stand) } */
 export function ablauf(welt, anzeige, kapitel = KAPITEL) {
   const h = { kap: 0, schritt: 0, logs: [], funde: new Set(), zeit: 0, laeuft: false, nutzen: false, druck: false, ziele: [] };
   const gemeldet = new Set(), eigene = new Set();       // eigene: Griffe, die ein Raum selbst anmeldet
-  let s = null, offen = [], stelle = 0, uhr = 0, frist = 0, welle = 0, naechste = 0, nachschub = 0, halten = 0, ziel = null, traegt = null, durchgang = 0, selbst = false, greift = null, leer = true;
+  let s = null, offen = [], stelle = 0, uhr = 0, frist = 0, welle = 0, naechste = 0, nachschub = 0, halten = 0, ziel = null, traegt = null, durchgang = 0, selbst = false, greift = null, leer = true, pech = 0;      // pech: Niederlagen im selben Schritt
 
   const K = () => kapitel[h.kap];
   const ort = name => {
@@ -74,7 +74,7 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
     if (h.schritt >= k.schritte.length) { betreten(h.kap + 1, 0); return; }
     s = k.schritte[h.schritt]; stelle = uhr = welle = naechste = nachschub = halten = 0; traegt = null; frist = s.frist || 0;
     offen = (s.orte || []).map((name, i) => ({ name, i })).filter(o => ort(o.name));
-    if (abWelle && s.wellen) { welle = Math.min(abWelle, s.wellen.length - 1); uhr = welle * (s.alle || 0); }
+    if (abWelle && s.wellen) { welle = Math.min(abWelle, s.wellen.length - 1); uhr = welle * (s.alle || 0); if (!s.alle) naechste = 3; }
     leer = true; speichern(); welt.fortschritt?.(h.schritt / Math.max(1, k.schritte.length - 1)); anzeige.ziel(s.ziel || null);
     if (s.start) wirken(s.start);
     if (s.art === 'ausgang') { selbst = gibtEs(h.kap + 1) && welt.tuer(true, kapitel[h.kap + 1].raum); return; }
@@ -90,7 +90,7 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
     if (d === durchgang && s === schritt) { h.laeuft = true; weiter(); }
   }
   function weiter() {
-    const alt = s; s = null; welt.heile?.(/kampf|halte/.test(alt.art) ? 100 : alt.orte ? 25 : 0); wirken(alt.danach); if (alt.ziel) anzeige.erledigt(); h.schritt++; beginnen();
+    const alt = s; s = null; pech = 0; welt.schone?.(1); welt.heile?.(/kampf|halte/.test(alt.art) ? 100 : alt.orte ? 25 : 0); wirken(alt.danach); if (alt.ziel) anzeige.erledigt(); h.schritt++; beginnen();
   }
 
   function erreicht(o) {
@@ -165,7 +165,7 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
   };
 
   h.melde = name => { if (s?.art === 'signal' && s.name === name && h.laeuft) weiter(); else gemeldet.add(name); };
-  h.verloren = grund => { if (!h.laeuft) return; h.laeuft = false; h.nutzen = false; anzeige.stille(); anzeige.verloren(grund || 'Es hat dich gehört.'); };
+  h.verloren = grund => { if (!h.laeuft) return; h.laeuft = false; h.nutzen = false; pech++; welt.schone?.(Math.max(.4, 1 - pech * .15)); anzeige.stille(); anzeige.verloren(grund || 'Es hat dich gehört.'); };
   /** Der Spieler ist durch eine Tür in einen anderen Raum gegangen */
   h.angekommen = raum => { if (h.laeuft && s?.art === 'ausgang' && kapitel[h.kap + 1]?.raum === raum) weiter(); };
   h.neu = (kap = Math.max(0, kapitel.findIndex((k, i) => gibtEs(i)))) => { h.logs = []; h.funde.clear(); gemeldet.clear(); h.zeit = 0; anzeige.stille(); anzeige.archiv([]); return betreten(kap, 0); };

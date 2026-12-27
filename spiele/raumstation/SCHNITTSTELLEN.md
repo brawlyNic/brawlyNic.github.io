@@ -14,7 +14,8 @@ werden in der Konsole gemeldet, das Spiel läuft weiter.
 | `szene, kamera, renderer, post, klang` | three.js-Szene, Kamera, Nachbearbeitung, Ton |
 | `ich` | Spieler: `x, z, hoehe, drehung, neigung, aktiv, gesperrt` (`gesperrt = true` hält ihn an) |
 | `raum` | aktiver Raum, siehe unten |
-| `laeuft, zeit, amHandy` | Zustand |
+| `laeuft, zeit` | Zustand |
+| `geraet` | `art` (`handy`, `tablet`, `laptop`), `touch` (Finger oder Tastatur und Maus, kann im Spiel wechseln), `leicht`, `beiWechsel(fn)`. Steht in `geraet.js`, `amHandy` ist dasselbe wie `geraet.touch`. In CSS: `html.touch`. Ausprobieren: `index.html?version=handy` |
 | `hud` | `<div>` für Anzeigen, wird in Filmen und in der Pause ausgeblendet |
 | `an(ereignis, fn)` | anmelden, liefert eine Funktion zum Abmelden |
 | `melde(ereignis, ...werte)` | Ereignis auslösen |
@@ -82,7 +83,7 @@ Modelle und Texturen: `python werkzeug/raumstation/waffen.py spiele/raumstation/
 | `aliens.anzahl()`, `leeren()`, `beiTod = wesen => {}` | nur Lebende zählen; alles entfernen (belebt auch den Spieler wieder) |
 | `aliens.strahl`, `schaden`, `explosion`, `laerm` | ruft die Waffe auf. Kopf x2, offener Kern x3, Glieder x0,6. Eigene Granaten verletzen auch den Spieler |
 | `await aliens.darsteller(art)` | Wesen ohne eigenen Willen für Filme: `setze(x, y oder null, z, drehung)`, `gehe(x, z, tempo)`, `halt()`, `schau(Vector3 oder null)`, `spiele(name)`, `maul` und `kiefer` (0 bis 1), `erregt`, `laut(name)`, `weg()` |
-| `leben.punkte`, `tot`, `schaden(menge, ort, satz)`, `heilen(menge)`, `voll()`, `unverwundbar` | Lebenspunkte des Spielers, höchstens 100. Von allein heilt er bis 45 |
+| `leben.punkte`, `tot`, `schaden(menge, ort, satz)`, `heilen(menge)`, `voll()`, `unverwundbar`, `haerte` (Anteil des Schadens, am Handy zusätzlich 0,75) | Lebenspunkte des Spielers, höchstens 100. Von allein heilt er bis 45 |
 
 Bewegungen: `bruellen`, `schlag`, `umarmung`, `sprung`, `wittern`, `taumeln`, `sterben`, bei der Brutmutter auch `wurzeln` und `rufen`.
 Laute: `klicken`, `atmen`, `knurren`, `schrei`, `quieken`, `roecheln`, `nass`, `knacken`, `stimme`, `chor`.
@@ -143,6 +144,8 @@ Was die Handlung von anderen Teilen erwartet. Fehlt etwas, spielt sie ohne weite
 - `spiel.melde('tot', satz?)`, wenn der Spieler stirbt: Schirm „Verloren“, dann zurück zum Speicherpunkt.
 - Die Handlung meldet `variante('absturz')`, wenn das Beobachtungsdeck in Kapitel 8 kippt, sonst `variante('')`, und schließt die Tür `ausgang`,
   bis das Kapitel geschafft ist.
+
+`handgriffe.js` bewegt dazu Schotts, Kran, Ventile, Klappen, Stäbe und Klammern. Nach einer Niederlage geht ein Kampf bei der letzten Welle weiter.
 
 ## Zwischenszenen (`film/`)
 

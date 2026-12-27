@@ -491,13 +491,13 @@ def container(l=5.8, b=2.4, h=2.5, stil=None, offen=False, schild=None, sperren_
         with lage(verschiebe(i * (b / 2 - .12), 0, l / 2 - .06)), (beweglich(f"{fluegel}_{'l' if i < 0 else 'r'}") if fluegel else lage()), lage(drehe('y', w), verschiebe(-i * (b / 4 - .06), 0, 0)):
             tb = b / 2 - .13
             kasten((0, h / 2 + .02, 0), (tb, h - .32, .05), .012, **s)
-            for y in (.45, 1.15, 1.85):
+            for y in (.45, 1.15, 1.85) if h > 2 else (.62,):
                 kasten((0, y, .032), (tb - .12, .5, .02), .008, 'h', **s)
             for x in (-.22, .22):
                 schlauch([(x, .2, .075), (x, h - .18, .075)], .018, 8, **STAHL)
-                for y in (.32, 1.2, h - .32):
+                for y in ((.32, 1.2, h - .32) if h > 2 else (.32, h - .32)):
                     kasten((x, y, .065), (.09, .06, .05), .008, 'h', **EISEN)
-                kasten((x + .09, 1.02, .085), (.22, .035, .02), .006, **STAHL)
+                kasten((x + .09, min(1.02, h * .5), .085), (.22, .035, .02), .006, **STAHL)
             if nummer and i > 0 and not offen:
                 kleber(nummer, 0, 2.08, tb * .8, tb * .4, .0445)
     if sperren_:

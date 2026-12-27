@@ -48,7 +48,9 @@ export function anzeige(spiel, laden, neu) {
       zeilen.forEach(([wer, t], i) => reihe.push({ wer, kopf, text: Array.isArray(t) ? t.join(' … ') : t, fertig: i === zeilen.length - 1 ? fertig : null }));
       if (!zeilen.length) fertig();
     }),
-    stille() { const alle = [jetzt, ...reihe]; reihe = []; jetzt = null; rest = 0; funkFeld.hidden = true; alle.forEach(z => z?.fertig?.()); },
+    /** Ist alles gesagt? */
+    leer: () => !jetzt && !reihe.length,
+    stille() { spiel.stimme?.stopp?.(); const alle = [jetzt, ...reihe]; reihe = []; jetzt = null; rest = 0; funkFeld.hidden = true; alle.forEach(z => z?.fertig?.()); },
     ziel(t) { zielFeld.classList.remove('fertig'); zielFeld.firstChild.textContent = t || ''; },
     erledigt() { zielFeld.classList.add('fertig'); klang?.erledigt?.(); },
     uhr(sek, eilig) { const u = zielFeld.lastChild; u.hidden = sek == null; if (sek == null) return; const n = Math.ceil(sek), t = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; if (u.textContent !== t) u.textContent = t; u.classList.toggle('eilig', eilig); },
@@ -87,6 +89,7 @@ export function anzeige(spiel, laden, neu) {
         const alt = jetzt; jetzt = reihe.shift() || null; funkFeld.hidden = !jetzt;
         if (jetzt) {
           const w = SPRECHER[jetzt.wer]; funkFeld.textContent = ''; funkFeld.className = w.art === 'schrift' ? 'schrift' : ''; rest = DAUER(jetzt.text);
+          const d = w.art === 'stimme' ? spiel.stimme?.(jetzt.wer, jetzt.text) || 0 : 0; if (d) rest = Math.max(rest, d + .5); if (reihe[0]) spiel.stimme?.bereit?.(reihe[0].wer, reihe[0].text);
           if (jetzt.kopf) bau('small', '', funkFeld).textContent = jetzt.kopf;
           if (w.art !== 'schrift' || jetzt.kopf) { const b = bau('b', '', funkFeld); b.textContent = w.name + ': '; b.style.color = w.farbe; } else funkFeld.style.color = w.farbe;
           if (w.art !== 'schrift') funkFeld.style.color = ''; funkFeld.append(jetzt.text); klang?.funk?.(jetzt.wer);

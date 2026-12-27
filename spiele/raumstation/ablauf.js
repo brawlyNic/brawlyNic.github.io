@@ -2,7 +2,7 @@
 // welt (Raum, Spieler, Aliens, Vorrat, gebaut in handlung.js) und anzeige (Text auf dem Schirm).
 import { LOGS, SZENEN, ORTE, KAPITEL } from './geschichte.js';
 
-const REICHWEITE = 1.9, NOTVORRAT = 24, KNAPP = 8;
+const REICHWEITE = 1.9, NOTVORRAT = 24, KNAPP = 8, REDEZEIT = 25;
 const echtesFehlen = new Set();
 
 /** welt: { raeume, punkte, ich, blick() → [x, z], wechsle(raum, variante) → Promise, tuer(offen, zielraum) → true, wenn die Tür selbst weiterführt,
@@ -10,7 +10,7 @@ const echtesFehlen = new Set();
 export function ablauf(welt, anzeige, kapitel = KAPITEL) {
   const h = { kap: 0, schritt: 0, logs: [], funde: new Set(), zeit: 0, laeuft: false, nutzen: false, druck: false, ziele: [] };
   const gemeldet = new Set(), eigene = new Set();       // eigene: Griffe, die ein Raum selbst anmeldet
-  let s = null, offen = [], stelle = 0, uhr = 0, frist = 0, welle = 0, naechste = 0, nachschub = 0, halten = 0, ziel = null, traegt = null, durchgang = 0, selbst = false, greift = null;
+  let s = null, offen = [], stelle = 0, uhr = 0, frist = 0, welle = 0, naechste = 0, nachschub = 0, halten = 0, ziel = null, traegt = null, durchgang = 0, selbst = false, greift = null, leer = true;
 
   const K = () => kapitel[h.kap];
   const ort = name => {
@@ -51,13 +51,13 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
 
   // ---------- Speichern ----------
   function speichern() {
-    welt.setze({ kapitel: K().id, schritt: h.schritt, logs: h.logs, funde: [...h.funde], zeit: Math.round(h.zeit), vorrat: welt.vorrat?.bestand() });
+    welt.setze({ kapitel: K().id, schritt: h.schritt, logs: h.logs, funde: [...h.funde], welle: Math.max(0, welle - 1), zeit: Math.round(h.zeit), vorrat: welt.vorrat?.bestand() });
   }
   const gibtEs = kap => kap < kapitel.length && welt.raeume.includes(kapitel[kap].raum);
   h.stand = () => { const d = welt.lies(), kap = kapitel.findIndex(k => k.id === d?.kapitel); return kap >= 0 && gibtEs(kap) && d.schritt < kapitel[kap].schritte.length ? { ...d, kap } : null; };
 
   // ---------- Ablauf ----------
-  async function betreten(kap, schritt) {
+  async function betreten(kap, schritt, abWelle = 0) {
     const d = ++durchgang; h.laeuft = false; s = null; ziel = null; anzeige.ziel(null); anzeige.griff(null);
     if (!gibtEs(kap)) {
       welt.setze(null); anzeige.ende(kap >= kapitel.length, h.zeit); return;
@@ -66,23 +66,25 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
     for (const alt of K().schritte.slice(0, h.schritt)) hell = alt.danach?.licht ?? hell; eigene.clear(); welt.aliens?.leeren();
     await welt.wechsle(K().raum, K().variante); if (d !== durchgang) return;
     welt.licht(hell); welt.tuer(false); K().schritte.forEach((q, i) => { for (const o of q.orte || []) welt.bewege?.(q, o, i < h.schritt ? 1 : 0); });
-    anzeige.kapitel(K().titel, K().ort); h.laeuft = true; beginnen();
+    anzeige.kapitel(K().titel, K().ort); h.laeuft = true; beginnen(abWelle);
   }
-  function beginnen() {
+  /** abWelle: nach einer Niederlage geht ein langer Kampf bei der letzten Welle weiter, nicht von vorn */
+  function beginnen(abWelle = 0) {
     const k = K();
     if (h.schritt >= k.schritte.length) { betreten(h.kap + 1, 0); return; }
     s = k.schritte[h.schritt]; stelle = uhr = welle = naechste = nachschub = halten = 0; traegt = null; frist = s.frist || 0;
     offen = (s.orte || []).map((name, i) => ({ name, i })).filter(o => ort(o.name));
-    speichern(); welt.fortschritt?.(h.schritt / Math.max(1, k.schritte.length - 1)); anzeige.ziel(s.ziel || null);
+    if (abWelle && s.wellen) { welle = Math.min(abWelle, s.wellen.length - 1); uhr = welle * (s.alle || 0); }
+    leer = true; speichern(); welt.fortschritt?.(h.schritt / Math.max(1, k.schritte.length - 1)); anzeige.ziel(s.ziel || null);
     if (s.start) wirken(s.start);
     if (s.art === 'ausgang') { selbst = gibtEs(h.kap + 1) && welt.tuer(true, kapitel[h.kap + 1].raum); return; }
-    if (s.art === 'szene') szene(s);
-    else if (s.art === 'funk') { anzeige.funk(s.zeilen); weiter(); }
+    if (s.art === 'szene') return;            // beginnt in takt, sobald der laufende Funkspruch zu Ende ist
+    if (s.art === 'funk') { anzeige.funk(s.zeilen); weiter(); }
     else if (s.art === 'signal' && gemeldet.delete(s.name)) weiter();
     else if ((s.orte && !offen.length) || (s.art === 'geh' && !ort(s.ort)) || (/kampf|halte/.test(s.art) && !welt.aliens)) weiter();
   }
   async function szene(schritt) {
-    const d = durchgang; h.laeuft = false; anzeige.griff(null); anzeige.marken([]);
+    const d = durchgang; h.laeuft = false; anzeige.stille(); anzeige.griff(null); anzeige.marken([]);
     // Solange eine Szene noch nicht gebaut ist, laufen ihre Sätze als Untertitel
     try { if (await welt.szene?.(schritt.id) !== true) await anzeige.funk(SZENEN[schritt.id].text); } catch (f) { console.error(f); }
     if (d === durchgang && s === schritt) { h.laeuft = true; weiter(); }
@@ -124,10 +126,14 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
   h.takt = dt => {
     if (!h.laeuft || !s) return;
     h.zeit += dt; uhr += dt;
+    if (s.art === 'szene') { if (anzeige.leer?.() !== false || uhr > REDEZEIT) szene(s); return; }
     if (frist && (frist -= dt) <= 0) { h.verloren('Die Station ist auseinandergebrochen.'); return; }
 
     // Wer im Kampf leergeschossen ist, bekommt alle 20 Sekunden ein Magazin, sonst käme man nicht weiter
     if (welt.vorrat && uhr > nachschub && welt.aliens?.anzahl() > 0) { const b = welt.vorrat.bestand(); if ((b.schuss || 0) + (b.magazin || 0) < KNAPP) { geben({ munition: 12 }); nachschub = uhr + 20; } }
+
+    // Sobald alles still ist, kommt man zu Atem
+    if (welt.aliens) { const still = welt.aliens.anzahl() === 0; if (still && !leer) welt.heile?.(40); leer = still; }
 
     const l = griffe(), [bx, bz] = welt.blick(); let nah = null, wert = -Infinity;
     for (const g of l) {
@@ -151,9 +157,9 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
     if (s.art === 'geh') { if (abstand(ort(s.ort)) < (s.weite || 1.7)) weiter(); }
     else if (s.art === 'kampf') {
       if (uhr < naechste || welt.aliens.anzahl() > 0) return;
-      if (welle < s.wellen.length) { erscheinen(s.wellen[welle++]); naechste = uhr + 1.5; } else weiter();
+      if (welle < s.wellen.length) { erscheinen(s.wellen[welle++]); naechste = uhr + 1.5; speichern(); } else weiter();
     } else if (s.art === 'halte') {
-      if (welle < s.wellen.length && uhr >= welle * s.alle) erscheinen(s.wellen[welle++]);
+      if (welle < s.wellen.length && uhr >= welle * s.alle) { erscheinen(s.wellen[welle++]); speichern(); }
       if (uhr >= s.sekunden) weiter();
     }
   };
@@ -167,7 +173,7 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
     const d = h.stand(); if (!d) return h.neu();
     h.logs = d.logs.filter(id => LOGS[id]); h.funde = new Set(d.funde); h.zeit = d.zeit; anzeige.stille(); anzeige.archiv(h.logs);
     if (d.vorrat && welt.vorrat) { welt.vorrat.setzen(d.vorrat); if ((d.vorrat.schuss || 0) < NOTVORRAT) welt.vorrat.sammeln(NOTVORRAT - (d.vorrat.schuss || 0), 0); }
-    return betreten(d.kap, d.schritt);
+    return betreten(d.kap, d.schritt, d.welle || 0);
   };
   return h;
 }

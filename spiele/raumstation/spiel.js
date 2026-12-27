@@ -80,7 +80,7 @@ async function einziehen(name, tuer) {
   lade.einsetzen(neu, szene, post);
   const t = neu.kopf.tueren?.[tuer], p = neu.punkte;
   if (t) ich.betreten(neu, [t.ort[0] - t.raus[0] * .9, 0, t.ort[2] - t.raus[1] * .9], Math.atan2(t.raus[0], t.raus[1]) * 180 / Math.PI); else ich.betreten(neu, p.start, p.blick || 0);
-  beleuchtet.forEach(b => b.raum(neu)); code.betreten?.(spiel, neu); spiel.merker.setze('raum', name); spiel.melde('raum', neu);
+  beleuchtet.forEach(b => b.raum(neu)); await code.betreten?.(spiel, neu); spiel.merker.setze('raum', name); spiel.melde('raum', neu);
   takt(.016); zeichne();
   for (const n of Object.keys(neu.tueren)) if (da(neu.tueren[n].ziel)) lade.vorladen(neu.tueren[n].ziel).catch(() => {});
 }

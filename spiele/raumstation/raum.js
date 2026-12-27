@@ -1,6 +1,6 @@
 // Lädt einen Raum (Geometrie, vorberechnetes Licht, Türen, Lichtproben), nimmt seine Spiegelung auf und räumt ihn wieder weg.
 import * as T from './three.min.js';
-import { allgemein, stationMaterial, kleberMaterial, schirmMaterial } from './material.js';
+import { allgemein, stationMaterial, kleberMaterial, schirmMaterial, blattMaterial } from './material.js';
 
 const GEMEINSAM = { kleber: 'kleber.webp', schirme: 'schirme.webp', planet: 'planet.webp' }, RAUM = { raum: 'raum.bin', licht0: 'licht0.webp', licht1: 'licht1.webp' };
 for (const k of ['lack', 'metall', 'boden', 'weich']) for (const e of ['n', 'm']) GEMEINSAM[k + '_' + e] = `${k}_${e}.webp`;
@@ -32,7 +32,7 @@ export function lader(renderer, feinheit) {
     const da = await holeAlle(GEMEINSAM);
     await Promise.all(Object.keys(da).map(async n => { bilder[n] = await textur(da[n], { kachel: /_/.test(n) || n === 'planet' }); }));
     for (const k in KACHEL) { const m = stoffe[k] = stationMaterial(bilder[k + '_n'], bilder[k + '_m'], STAERKE[k]); m.defines.KACHEL = (1 / 1024 / KACHEL[k]).toFixed(8); }
-    stoffe.kleber = kleberMaterial(bilder.kleber); stoffe.schirm = schirmMaterial(bilder.schirme);
+    stoffe.kleber = kleberMaterial(bilder.kleber); stoffe.schirm = schirmMaterial(bilder.schirme); stoffe.blatt = blattMaterial();
   }
 
   async function laden(name) {
@@ -42,7 +42,10 @@ export function lader(renderer, feinheit) {
     const r = { name, kopf, punkte: kopf.punkte, gruppe: new T.Group(), meshes: [], kollision: kopf.kollision, grenzen: kopf.grenzen, licht0, licht1, lichtMax: kopf.lichtMax, tueren: {}, beweglich: {}, kasten: {}, tafeln: {}, umgebung: null };
     for (const [n, i] of Object.entries(kopf.kasten || {})) r.kasten[n] = kopf.kollision[i];
     for (const n of kopf.tafeln || []) r.tafeln[n] = await textur(await hole(`${name}/${n}.webp`));
-    for (const [n, schub] of Object.entries(kopf.beweglich || {})) { const g = r.beweglich[n] = new T.Group(); g.userData.schub = new T.Vector3(...schub); r.gruppe.add(g); }
+    for (const [n, schub] of Object.entries(kopf.beweglich || {})) {
+      const g = r.beweglich[n] = new T.Group(), dreh = g.userData.dreh = new T.Group(), kern = g.userData.kern = new T.Group(); g.userData.schub = new T.Vector3(...schub);
+      dreh.position.set(...schub.slice(3)); kern.position.copy(dreh.position).negate(); g.add(dreh.add(kern)); r.gruppe.add(g);
+    }
     for (const teil of kopf.teile) {
       const g = new T.BufferGeometry(), d = new Int32Array(p, ab + teil.index, teil.anzahl), ix = teil.ecken > 65535 ? new Uint32Array(d.length) : new Uint16Array(d.length);
       for (let i = 0, s = 0; i < d.length; i++) ix[i] = s += d[i];
@@ -50,7 +53,7 @@ export function lader(renderer, feinheit) {
       for (const [f, [o, art, n]] of Object.entries(teil.felder)) g.setAttribute(NAME[f] || f, new T.BufferAttribute(new ARTEN[art](p, ab + o, teil.ecken * n), n, f !== 'uv'));
       const m = new T.Mesh(g, stoffe[teil.name]); m.scale.setScalar(kopf.spanne); m.position.fromArray(kopf.ursprung); m.frustumCulled = false; m.name = teil.name;
       if (teil.name === 'kleber') m.renderOrder = 1;
-      (teil.an ? r.beweglich[teil.an] : r.gruppe).add(m); r.meshes.push(m);
+      (teil.an ? r.beweglich[teil.an].userData.kern : r.gruppe).add(m); if (teil.name !== 'blatt') r.meshes.push(m);
     }
     r.boden = bodenhoehe(kopf.boden || []); r.probe = lichtproben(kopf.proben);
     r.entsorgen = () => {
@@ -63,7 +66,7 @@ export function lader(renderer, feinheit) {
   /** Licht, Spiegelung und Lichtsäulen auf diesen Raum einstellen. Danach darf gezeichnet werden. */
   function einsetzen(r, szene, post) {
     const k = r.kopf, a = allgemein;
-    a.licht0.value = r.licht0; a.licht1.value = r.licht1; a.lichtMax.value.fromArray(k.lichtMax); a.flackern.value = 1; a.strom.value = 1;
+    a.licht0.value = r.licht0; a.licht1.value = r.licht1; a.lichtMax.value.fromArray(k.lichtMax); a.flackern.value = 1; a.strom.value = a.abnutzung.value = 1;
     a.sondenOrt.value.fromArray(k.sonde); a.spiegelMin.value.fromArray(k.spiegel[0]); a.spiegelMax.value.fromArray(k.spiegel[1]); a.leitlicht.value.fromArray(k.leitlicht).normalize();
     stoffe.kleber.userData.tafel.value = r.tafeln.kleber || bilder.kleber; stoffe.schirm.userData.tafel.value = r.tafeln.schirme || bilder.schirme;
     post.raum(k); szene.add(r.gruppe); r.gruppe.updateMatrixWorld(true);
@@ -80,9 +83,9 @@ export function lader(renderer, feinheit) {
 
 /** Flächen und Rampen: [x0, x1, z0, z1, Höhe bei x0/z0, Höhe bei x1/z1, 'x' oder 'z'] */
 const bodenhoehe = liste => (x, z) => {
-  let h = 0;
+  let h = -Infinity;
   for (const [x0, x1, z0, z1, a, b, achse] of liste) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) h = Math.max(h, a + (b - a) * (achse === 'x' ? (x - x0) / (x1 - x0) : achse === 'z' ? (z - z0) / (z1 - z0) : 0));
-  return h;
+  return h === -Infinity ? 0 : h;                 // auch Gruben: Höhe unter 0
 };
 
 /** Umgebungslicht an einer Stelle: 18 Werte, je Richtung (+x −x +y −y +z −z) eine Farbe */

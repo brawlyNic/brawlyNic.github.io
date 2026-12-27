@@ -54,9 +54,9 @@ class lage:
 
 
 class beweglich:
-    """with beweglich(Name, Verschiebung): alles darin wird ein eigenes, verschiebbares Netz"""
-    def __init__(self, name, schub=(0, 0, 0)):
-        self.name = name; bewegliche[name] = [float(v) for v in _stapel[-1][:3, :3] @ np.asarray(schub, float)]
+    """with beweglich(Name, Verschiebung): alles darin wird ein eigenes, verschiebbares Netz, drehbar um punkt"""
+    def __init__(self, name, schub=(0, 0, 0), punkt=(0, 0, 0)):
+        self.name = name; bewegliche[name] = [round(float(v), 4) for v in (*(_stapel[-1][:3, :3] @ np.asarray(schub, float)), *welt([punkt])[0])]
 
     def __enter__(self):
         _an.append(self.name)
@@ -79,7 +79,7 @@ def block(x, z, bx, bz, h=2.0, name=None):
                       (p[0], p[2], bx / 2, bz / 2, math.atan2(-m[2, 0], m[0, 0]), h)])
 
 
-STANDARD = dict(kind='lack', farbe='#b4b8b3', rau=.55, met=0., em=0., grp=0, dichte=1., bake=True)
+STANDARD = dict(kind='lack', farbe='#b4b8b3', rau=.55, met=0., em=0., grp=0, dichte=1., bake=True, versteckt=False)
 
 
 def _karte(pos, nrm, st, wear, opt):
@@ -101,7 +101,7 @@ def _karte(pos, nrm, st, wear, opt):
         f = hexfarbe(f)
     karten.append(dict(an=_an[-1], pos=welt(pos), nrm=nrm, st=st - st.min(0), wear=wear,
                        farbe=f, versatz=(random.random() * 8, random.random() * 8),
-                       **{k: o[k] for k in ('kind', 'rau', 'met', 'em', 'grp', 'dichte', 'bake')}))
+                       **{k: o[k] for k in ('kind', 'rau', 'met', 'em', 'grp', 'dichte', 'bake', 'versteckt')}))
 
 
 def _quad(a, b, c, d):

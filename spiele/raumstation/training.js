@@ -5,25 +5,25 @@
 export const UEBUNGEN = {
   umschauen: { titel: 'Umschauen', ziel: 'Sieh die drei Lichter an', taste: 'Maus bewegen', touch: 'Rechts über den Bildschirm wischen', griffe: ['maus'], geste: 'blick',
     sagt: ['Guten Morgen, Jona. Hier ist Lotse.', 'Noch vierzig Minuten bis Erebos. Wir prüfen, ob du wach bist.', 'Sieh dir die drei Lichter an.'] },
-  laufen: { titel: 'Laufen', ziel: 'Lauf von Marke zu Marke', taste: 'W A S D', touch: 'Linken Daumen auflegen und ziehen', griffe: ['wasd'], geste: 'lauf',
+  laufen: { titel: 'Laufen', ziel: 'Lauf von Marke zu Marke', taste: 'Mit W A S D', touch: 'Linken Daumen auflegen und ziehen', griffe: ['wasd'], geste: 'lauf',
     sagt: ['Augen gut. Jetzt die Beine.'] },
   rennen: { titel: 'Rennen', ziel: 'Renn eine Runde auf der dunklen Bahn', taste: 'Umschalt halten und laufen', touch: 'Linken Daumen weit nach außen ziehen', griffe: ['umschalt', 'wasd'], geste: 'rennen',
     sagt: ['Und jetzt schnell.', 'Rennen ist laut. Merk dir das für später.'] },
-  terminal: { titel: 'Benutzen', ziel: 'Schalte am Terminal die Schießbahn ein', taste: 'E', touch: 'Knopf unten in der Mitte antippen', griffe: ['e'],
+  terminal: { titel: 'Benutzen', ziel: 'Schalte am Terminal die Schießbahn ein', taste: 'E drücken', touch: 'Knopf unten in der Mitte antippen', griffe: ['e'],
     sagt: ['Die Schießbahn ist aus. Das Terminal steht unter meinem Fenster.'] },
-  pistole: { titel: 'Pistole', ziel: 'Nimm die Pistole von Platz 1', taste: 'E', touch: 'Knopf unten in der Mitte antippen', griffe: ['e'],
+  pistole: { titel: 'Pistole', ziel: 'Nimm die Pistole von Platz 1', taste: 'E drücken', touch: 'Knopf unten in der Mitte antippen', griffe: ['e'],
     sagt: ['Danke. Ich hatte sie eigentlich wegen des Stroms aus.', 'Auf Platz 1 liegt etwas für dich.'] },
   schiessen: { titel: 'Schießen', ziel: 'Triff drei Scheiben', taste: 'Linke Maustaste', touch: 'Feuer antippen, dabei weiter umschauen', griffe: ['mauslinks'], knopf: 'w-feuer', geste: 'blick',
     sagt: ['Lauf nach vorn, Finger lang. Du kennst das.', 'Drei Scheiben.'] },
   zielen: { titel: 'Zielen', ziel: 'Triff beide hinteren Scheiben, während du zielst', taste: 'Rechte Maustaste halten, dann schießen', touch: 'Zielen antippen, dann Feuer', griffe: ['mausrechts', 'mauslinks'], knopf: 'w-zielen',
     sagt: ['Jetzt die hinteren. Zielen macht ruhig.'] },
-  nachladen: { titel: 'Nachladen', ziel: 'Lade die Pistole nach', taste: 'R', touch: 'Nachladen antippen', griffe: ['r'], knopf: 'w-laden',
+  nachladen: { titel: 'Nachladen', ziel: 'Lade die Pistole nach', taste: 'R drücken', touch: 'Nachladen antippen', griffe: ['r'], knopf: 'w-laden',
     sagt: ['Zwölf Schuss im Magazin. Lade nach, bevor es leer ist.'] },
-  granaten: { titel: 'Granaten', ziel: 'Hol die Granaten von Platz 2', taste: 'E', touch: 'Knopf unten in der Mitte antippen', griffe: ['e'],
+  granaten: { titel: 'Granaten', ziel: 'Hol die Granaten von Platz 2', taste: 'E drücken', touch: 'Knopf unten in der Mitte antippen', griffe: ['e'],
     sagt: ['Platz 2. Bitte vorsichtig, ich wohne hier.'] },
   werfen: { titel: 'Werfen', ziel: 'Wirf eine Granate in die Grube', taste: 'G halten, zielen, loslassen', touch: 'Granate halten, zielen, loslassen', griffe: ['g'], knopf: 'w-granate',
     sagt: ['Solange du hältst, siehst du die Flugbahn.', 'In die Grube. Nicht auf mich.'] },
-  schleuse: { titel: 'Bereit', ziel: 'Geh durch das Tor zur Schleuse', taste: 'W A S D', touch: 'Linken Daumen auflegen und ziehen', griffe: ['tor'],
+  schleuse: { titel: 'Bereit', ziel: 'Geh durch das Tor zur Schleuse', taste: 'Mit W A S D', touch: 'Linken Daumen auflegen und ziehen', griffe: ['tor'],
     sagt: ['Alle Werte in Ordnung. Die Schleuse ist offen.'] },
 };
 export const LOB = { rennen: 'Puls hundertvierzig. Bestanden.', schiessen: 'Drei von drei.', zielen: 'Sauber.', werfen: 'Die Grube war ohnehin fällig.' };
@@ -87,9 +87,9 @@ export function lehrgang(spiel, buehne) {
   const g = karte.querySelector('canvas').getContext('2d'), [titel, wie, balken] = [karte.querySelector('b'), karte.querySelector('span'), karte.querySelector('i')];
   let nr = -1, u = null, name = '', zeit = 0, still = 1.2, anteil = 0, bildUhr = 0, puls = null, touch = null, fertig = false, zu = false;
 
-  const sagen = zeilen => { const text = spiel.text; if (text?.funk) Promise.resolve(text.funk(zeilen.map(z => ['lotse', z]))).catch(() => {}); else zeilen.reduce((p, z) => p.then(() => { if (zu) return; spiel.hinweis('Lotse: ' + z, 3); return new Promise(f => setTimeout(f, 2900)); }), Promise.resolve()); };
+  const sagen = zeilen => { const text = spiel.handlung?.text; if (text) text.funk(zeilen.map(z => ['lotse', z])); else zeilen.reduce((p, z) => p.then(() => { if (zu) return; spiel.hinweis('Lotse: ' + z, 3); return new Promise(f => setTimeout(f, 2900)); }), Promise.resolve()); };
   function weiter() {
-    name = REIHE[++nr]; u = UEBUNGEN[name]; zeit = 0; anteil = 0; karte.classList.remove('gut'); karte.classList.add('an'); beschriften(); sagen(u.sagt); buehne.beginne(name);
+    name = REIHE[++nr]; u = UEBUNGEN[name]; zeit = 0; anteil = 0; spiel.merker.setze('training', nr); karte.classList.remove('gut'); karte.classList.add('an'); beschriften(); sagen(u.sagt); buehne.beginne(name);
   }
   function beschriften() {
     touch = spiel.ich.touch || spiel.amHandy; titel.textContent = u.ziel; wie.textContent = touch ? u.touch : u.taste; bildUhr = 0;
@@ -115,7 +115,9 @@ export function lehrgang(spiel, buehne) {
       if (!u) return; if ((spiel.ich.touch || spiel.amHandy) !== touch) beschriften(); vormachen();
       if ((bildUhr -= dt) < 0) { bildUhr = .08; const c = g.canvas; g.clearRect(0, 0, c.width, c.height); g.save(); g.scale(1.12, 1.12); g.translate(2, 2); const b = griffbild(g, u.griffe, touch, u.geste, u.knopf, zeit); g.restore(); const w = Math.ceil(b * 1.12 + 8); if (Math.abs(w - c.width) > 3) c.width = w; }
     },
-    ueberspringen() { if (fertig) return; nr = REIHE.length - 2; still = 0; weiter(); },
+    /** Mit einer späteren Übung weitermachen (Nummer aus dem Spielstand oder Infinity für die letzte) */
+    springen(n) { if (fertig) return; nr = Math.max(0, Math.min(n, REIHE.length - 1)) - 1; spiel.handlung?.text.stille(); still = .4; u = null; name = ''; },
+    vorbei: n => REIHE.indexOf(n) < (still > 0 && !u ? nr + 1 : nr),
     weg() { zu = true; puls?.classList.remove('tr-puls'); karte.remove(); hand.remove(); stil.remove(); },
   };
 }

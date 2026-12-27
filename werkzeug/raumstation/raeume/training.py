@@ -352,7 +352,7 @@ def theke():
         for x in (-.44, .44):
             kasten((x, .08, .225), (.08, .1, .03), .008, 'h', **STAHL)
     for x, n in ((-2.3, 'platz1'), (3.3, 'platz2')):
-        with lage(verschiebe(x, .5, z + .27)):
+        with lage(verschiebe(x, .5, z + .3)):
             kasten((0, 0, 0), (.8, .3, .02), .006, 'h', **HELL); kleber(n, 0, 0, .74, .2467, .0135)
     # Tor im Mittelgang
     for s in (-1, 1):
@@ -486,4 +486,4 @@ PUNKTE = dict(start=[0, 0, 9.6], markierung=[-3.6, 0, 7.6], terminal=[HB - .65, 
               zielplaetze=[[-4.6, 0, -5.2], [-3.0, 0, -7.2], [-1.9, 0, -9.2], [-4.2, 0, -9.4]])
 GRENZEN = [-5.8, 5.8, -15.2, 11.6]
 SPIEGEL = [[-6.1, -.02, -12], [6.1, 4.3, 12]]; SONDE = [0, 1.9, 4.6 + 3.2]; LEITLICHT = [0, 1, .1]
-DUNST = [.05, .06, .066, .002]; BELICHTUNG = 2.6
+DUNST = [.05, .06, .066, .002]; BELICHTUNG = 3.3

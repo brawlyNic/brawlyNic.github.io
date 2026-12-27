@@ -2,7 +2,8 @@
 import * as T from '../three.min.js';
 import { weltall } from '../effekte.js';
 import { allgemein } from '../material.js';
-import { Bau, wuerfeln, farbe } from './bau.js';
+import { Bau, wuerfeln } from './bau.js';
+import { Schreiber } from './schreiben.js';
 
 export const SONNE_AUSSEN = new T.Vector3(-.62, .5, .42).normalize();      // wie in weltall()
 const RAUSCH = `
@@ -12,14 +13,14 @@ float wert(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); 
 export const licht = {
   sonne: { value: SONNE_AUSSEN }, sonneFarbe: { value: new T.Color(3.1, 2.8, 2.45) }, planetRichtung: { value: new T.Vector3(-.25, -.25, -.93).normalize() }, planetFarbe: { value: new T.Color(.05, .10, .15) },
   schattenBild: { value: null }, schattenVon: { value: new T.Matrix4() }, schattenAn: { value: 0 }, schattenPx: { value: 1 / 2048 }, schattenWeg: { value: .1 },
-  lampe: { value: new Float32Array(16) }, lampeFarbe: { value: Array.from({ length: 4 }, () => new T.Color(0, 0, 0)) }, zeit: allgemein.zeit, glut: { value: 1 },
+  lampe: { value: new Float32Array(16) }, lampeFarbe: { value: Array.from({ length: 4 }, () => new T.Color(0, 0, 0)) }, zeit: allgemein.zeit, glut: { value: 1 }, hitze: { value: new T.Vector3() },      // Flugrichtung mal Stärke: Glühen beim Eintritt in die Atmosphäre
 };
 // Lackierte Hülle: Plattenstöße in zwei Größen, Laufspuren, Brandspuren, Sonne mit Schatten, Planetenschein und bis zu vier Lampen
 export const huellenstoff = (o = {}) => new T.ShaderMaterial({
   uniforms: licht, side: o.side ?? 0,
   vertexShader: `attribute vec2 tuv; attribute vec4 farbe, eig; varying vec2 vT; varying vec4 vF, vE; varying vec3 vN, vP;
     void main(){ vT = tuv; vF = farbe; vE = eig; vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * p; }`,
-  fragmentShader: `uniform vec3 sonne, sonneFarbe, planetRichtung, planetFarbe; uniform highp sampler2D schattenBild; uniform mat4 schattenVon; uniform float schattenAn, schattenPx, schattenWeg, zeit, glut; uniform vec4 lampe[4]; uniform vec3 lampeFarbe[4];
+  fragmentShader: `uniform vec3 sonne, sonneFarbe, planetRichtung, planetFarbe; uniform highp sampler2D schattenBild; uniform mat4 schattenVon; uniform vec3 hitze; uniform float schattenAn, schattenPx, schattenWeg, zeit, glut; uniform vec4 lampe[4]; uniform vec3 lampeFarbe[4];
     varying vec2 vT; varying vec4 vF, vE; varying vec3 vN, vP; ${RAUSCH}
     float strich(float d, float w, float b){ return 1. - smoothstep(w, w + b, d); }
     float schatten(vec3 p){ if (schattenAn < .5) return 1.; vec4 q = schattenVon * vec4(p, 1.); vec3 s = q.xyz * .5 + .5; if (any(lessThan(s, vec3(0.))) || any(greaterThan(s, vec3(1.)))) return 1.;
@@ -46,6 +47,7 @@ export const huellenstoff = (o = {}) => new T.ShaderMaterial({
       c += alb * planetFarbe * (.5 + .5 * dot(n, planetRichtung)) + alb * vec3(.0022, .003, .004); float rand = pow(1. - max(dot(n, v), 0.), 4.); c += planetFarbe * rand * .3 * max(dot(n, planetRichtung) + .3, 0.);
       for (int i = 0; i < 4; i++) { if (lampe[i].w <= 0.) continue; vec3 l = lampe[i].xyz - vP; float d2 = dot(l, l); float ab = pow(clamp(1. - d2 / (lampe[i].w * lampe[i].w), 0., 1.), 2.) / (d2 + .02 * lampe[i].w); c += schein(alb, rau, met, n, v, l * inversesqrt(d2), lampeFarbe[i] * ab); }
       if (sch > .7) { float r = 1. - abs(wert(vT * 1.3 + 3.) * 2. - 1.), q = wert(vT * .4) * wert(vT * 13.); c += vec3(5., .9, .10) * glut * pow(smoothstep(.90, 1., r), 2.) * smoothstep(.22, .5, q) * 1.6 * (sch - .5) * (.6 + .4 * sin(zeit * .9 + vT.x)); }
+      float heiss = length(hitze); if (heiss > .001) { float q = max(dot(n, hitze / heiss) + .25, 0.); c += mix(vec3(5., .8, .08), vec3(9., 5., 2.2), clamp(q * heiss - .4, 0., 1.)) * q * q * heiss * (.6 + .6 * wert(vT * .8 + zeit * vec2(3., 1.))); }
       gl_FragColor = vec4(c, 1.); }`,
 });
 
@@ -67,21 +69,38 @@ export class Lichter {
 export function wolke(n, art) {
   const g = new T.BufferGeometry(), z = wuerfeln(n * 7 + art.length), a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = z();
   g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('sa', new T.BufferAttribute(a, 4));
-  const u = { alter: { value: -1 }, gr: allgemein.punkt, richtung: { value: new T.Vector3(0, 0, 1) }, tempo: { value: 6 }, dauer: { value: 3 }, breite: { value: .6 }, gross: { value: 1 }, hell: { value: 1 } }, funke = art === 'funken';
+  const u = { alter: { value: -1 }, gr: allgemein.punkt, richtung: { value: new T.Vector3(0, 0, 1) }, tempo: { value: 6 }, dauer: { value: 3 }, breite: { value: .6 }, gross: { value: 1 }, hell: { value: 1 } }, funke = art === 'funken', feuer = art === 'feuer';
   const m = new T.Points(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     vertexShader: `attribute vec4 sa; uniform float alter, gr, tempo, dauer, breite, gross; uniform vec3 richtung; varying float vA; varying vec2 vS;
       void main(){ float start = sa.w * dauer * ${funke ? '.35' : '.8'}, t = alter - start, leben = ${funke ? '.5 + sa.z * 1.4' : '1.4 + sa.z * 1.6'}, l = t / leben; float w = sa.x * 6.283, k = sqrt(sa.y) * breite; vec3 a = normalize(cross(richtung, vec3(.3, .8, .1))), b = cross(richtung, a);
         vec3 v = (richtung + (a * cos(w) + b * sin(w)) * k) * tempo * (.35 + .9 * fract(sa.z * 7.)); vec3 p = position + v * ${funke ? 't' : '(1. - exp(-t * 1.1)) / 1.1'};
         vec4 q = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; float s = gr * gross * ${funke ? '.075' : '(.25 + l * 2.2)'} / max(-q.z, .1); gl_PointSize = clamp(s, 1.5, 600.); vA = t < 0. || l > 1. ? 0. : ${funke ? '(1. - l)' : 'smoothstep(0., .12, l) * (1. - l) * (1. - l)'}; vS = sa.xy * 9.; if (vA <= 0.) gl_Position = vec4(9.); }`,
     fragmentShader: `uniform float hell; varying float vA; varying vec2 vS; ${RAUSCH} void main(){ vec2 u = gl_PointCoord - .5; float d = length(u) * 2.; ${funke ? 'gl_FragColor = vec4(vec3(12., 5.6, 1.9) * hell * vA * pow(max(1. - d, 0.), 2.), 1.);'
-      : 'float w = vS.x * 3., c = cos(w), s = sin(w); u = mat2(c, -s, s, c) * u; vec2 q = u * 3.2 + vS; q += .7 * vec2(wert(q * 1.3 + 4.), wert(q * 1.3 + 9.)); float n = wert(q) * .5 + wert(q * 2.1 + 3.) * .3 + wert(q * 4.3 + 7.) * .2; gl_FragColor = vec4(vec3(.72, .8, .86) * hell * pow(max(1. - d, 0.), 1.3) * smoothstep(.22, .95, n) * vA * .2, 1.);'} }` }));
+      : feuer ? 'float w = vS.x * 3. + vA * 2., c = cos(w), s = sin(w); u = mat2(c, -s, s, c) * u; float n = wert(u * 4. + vS) * .6 + wert(u * 9. + vS) * .4, q = smoothstep(1., .1, d + (n - .5) * .9) * smoothstep(.15, .75, n); gl_FragColor = vec4(mix(vec3(1.6, .16, .01), vec3(7., 3.2, .9), clamp(vA * 1.6 * q, 0., 1.)) * q * vA * hell * .55, 1.);' : 'float w = vS.x * 3., c = cos(w), s = sin(w); u = mat2(c, -s, s, c) * u; vec2 q = u * 3.2 + vS; q += .7 * vec2(wert(q * 1.3 + 4.), wert(q * 1.3 + 9.)); float n = wert(q) * .5 + wert(q * 2.1 + 3.) * .3 + wert(q * 4.3 + 7.) * .2; gl_FragColor = vec4(vec3(.72, .8, .86) * hell * pow(max(1. - d, 0.), 1.3) * smoothstep(.22, .95, n) * vA * .2, 1.);'} }` }));
   m.frustumCulled = false; m.renderOrder = 6; m.userData = u; return m;
+}
+
+// Leuchtende Bänder von a nach b, immer zur Kamera gedreht: Triebwerksflammen, Feuerschweife
+export class Streifen {
+  constructor(n = 40) {
+    this.n = n; this.i = 0; const a = f => new Float32Array(n * 4 * f), g = new T.BufferGeometry(); this.d = { a: a(3), b: a(3), farbe: a(4), art: a(4) };
+    for (const [k, f] of [['a', 3], ['b', 3], ['farbe', 4], ['art', 4]]) g.setAttribute(k, new T.BufferAttribute(this.d[k], f)); g.setAttribute('position', new T.BufferAttribute(a(3), 3)); const ix = []; for (let i = 0; i < n; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); g.setIndex(ix);
+    this.mesh = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { zeit: allgemein.zeit }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+      vertexShader: `attribute vec3 a, b; attribute vec4 farbe, art; varying vec4 vF; varying vec3 vU; void main(){ vec4 p = viewMatrix * vec4(a, 1.), q = viewMatrix * vec4(b, 1.); vec3 r = q.xyz - p.xyz; vec3 m = mix(p.xyz, q.xyz, art.x); vec3 s = normalize(cross(r, m) + vec3(1e-6)); float w = mix(farbe.a, art.z, art.x);
+        vF = farbe; vU = vec3(art.x, art.y, art.w); vec3 e = m + s * art.y * w - normalize(r) * (1. - art.x) * farbe.a * .6; gl_Position = projectionMatrix * vec4(e, 1.); }`,
+      fragmentShader: `uniform float zeit; varying vec4 vF; varying vec3 vU; ${RAUSCH} void main(){ float n = wert(vec2(vU.x * 9. - zeit * 7., vU.y * 2.5 + vU.z * 17.)) * .6 + wert(vec2(vU.x * 26. - zeit * 16., vU.y * 6. + vU.z * 31.)) * .4;
+        float r = abs(vU.y) * (1. + .5 * n * vU.x), quer = pow(max(1. - r, 0.), 1.7), kern = exp(-r * r * 22.) * exp(-vU.x * 5.); float l = pow(1. - vU.x, 1.8) * smoothstep(0., .035, vU.x); gl_FragColor = vec4((vF.rgb * quer * mix(1., n * 1.7, min(vU.x * 2.5, 1.)) + (vF.rgb * .6 + dot(vF.rgb, vec3(.5))) * kern) * l, 1.); }` }));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
+  }
+  leer() { this.d.farbe.fill(0); this.d.art.fill(0); this.d.a.fill(0); this.d.b.fill(0); this.i = 0; }
+  an(a, b, breitA, breitB, r, g, bl) { const i = this.i++; if (i >= this.n) return; const A = a.toArray ? a.toArray() : a, B = b.toArray ? b.toArray() : b; for (let e = 0; e < 4; e++) { const k = i * 4 + e; this.d.a.set(A, k * 3); this.d.b.set(B, k * 3); this.d.farbe.set([r, g, bl, breitA], k * 4); this.d.art.set([e >> 1, e & 1 ? 1 : -1, breitB, i * .37], k * 4); } }
+  fertig() { for (const k in this.d) this.mesh.geometry.attributes[k].needsUpdate = true; }
 }
 
 // ---------- Station Erebos (Maße wie das Hologramm auf dem Beobachtungsdeck, mal 120) ----------
 const WEISS = '#c3c7c4', GRAU = '#6f777a', DUNKEL = '#2a2f33', ORANGE = '#c8551c', SCHWARZ = '#121416';
 const KAPUTT = [.35, 1.25];           // Sektor C, auf dem Hologramm rot
-export const RING = { innen: 62.4, aussen: 74.4, hoch: 4.2 }, SCHLEUSE = 1.571;
+export const RING = { innen: 62.4, aussen: 74.4, hoch: 4.2 }, SCHLEUSE = 1.571, HANGAR = 80, BAHNDUESEN = [[11.5, 0], [-11.5, 0], [0, 11.5], [0, -11.5]];
 function station(stoff) {
   const b = new Bau(), z = wuerfeln(4417), N = 60, w0 = 6.28318 / N;
   for (let i = 0; i < N; i++) {
@@ -142,6 +161,11 @@ function station(stoff) {
     for (const x of [-3.7, 3.7]) for (const y of [-2.8, 2.8]) { b.stil({ f: '#ffe2b0', em: 11, tafel: 0, weg: x > 0 && y > 0 ? .8 : 0 }); b.kasten(x, y, 2.1, .7, .35, .14); }
     b.stil({ f: SCHWARZ, tafel: 1 }); for (let k = -3; k <= 3; k++) b.kasten(k * 1.1, 3.55, 2.02, .5, .28, .05);
   });
+  // Hangar am linken Ringende, Tor zeigt nach -x
+  b.bei(-HANGAR, 0, 0, 0, 0, 0, () => { b.s.u = 9; b.stil({ f: WEISS, tafel: 1.4, met: .15 }); for (const y of [-8.2, 8.2]) b.kasten(6, y, 0, 24, 3.4, 26, .9); for (const s of [-1, 1]) b.kasten(6, 0, s * 11.6, 24, 13.6, 3.2, .7); b.stil({ f: DUNKEL, tafel: 1, met: .5 }); b.kasten(16, 0, 0, 1, 14, 21);
+    b.stil({ f: ORANGE, tafel: 1 }); for (const y of [-6.7, 6.7]) b.kasten(-5.9, y, 0, .4, .5, 20, .05); b.stil({ f: '#ffd9a0', em: 5, tafel: 0 }); for (const y of [-6.3, 6.3]) for (let k = -3; k <= 3; k++) b.kasten(-4 + (k & 1) * 6, y, k * 2.8, 3, .1, .3); b.stil({ f: '#ff2a14', em: 14, tafel: 0, weg: .2 }); for (const s of [-1, 1]) b.kasten(-6.2, 8.9, s * 11.6, .5, .5, .5); });
+  // Bahntriebwerke unten an der Nabe
+  for (const [x, z2] of BAHNDUESEN) { b.stil({ f: GRAU, met: .6, tafel: .8 }); b.kasten(x * .86, -35.5, z2 * .86, 5, 9, 5, .9); b.bei(x, -41, z2, 3.14159, 0, 0, () => { b.stil({ f: DUNKEL, met: .75, tafel: .6 }); b.dreh([[2, -1.5], [1.5, 0], [1.4, .8], [3.1, 5.6], [2.9, 5.7], [1.2, 1], [.02, .8]], 26); for (const y of [2, 3.2, 4.4]) b.dreh([[1.5 + y * .28, y], [1.66 + y * .28, y + .12], [1.5 + y * .28, y + .24]], 26); }); }
   return b.netz(stoff);
 }
 
@@ -239,10 +263,27 @@ function tor(stoff) {
   return { gruppe: g, stelle(k) { halb[0].position.x = -2.5 * (1 - k); halb[1].position.x = 2.5 * (1 - k); } };
 }
 
+// ---------- Schleusenraum der Lumen für die letzte Einstellung: Edda schreibt, hinten die Innentür ----------
+export const VORRAUM = new T.Vector3(0, 900, 1400);
+function vorraum(stoff) {
+  const g = new T.Group(), b = new Bau(), z = wuerfeln(31); g.position.copy(VORRAUM);
+  b.stil({ f: '#7f8683', tafel: .55, met: .25, rau: .5 }); b.kasten(0, -.05, 0, 3.4, .1, 7, 0); b.kasten(0, 2.65, 0, 3.4, .1, 7, 0); for (const s of [-1, 1]) b.kasten(s * 1.7, 1.3, 0, .1, 2.7, 7, 0);
+  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { b.stil({ f: '#454c4e', tafel: .3, met: .5 }); b.kasten(s * 1.58, 1.3, -2.9 + k * 1.3, .2, 2.6, .16, .04); b.stil({ f: k % 2 ? '#c3c7c4' : '#8d9290', tafel: .35 }); b.kasten(s * 1.62, 1.75, -2.25 + k * 1.3, .1, .8, .9, .04); b.stil({ f: '#5d6466', tafel: .3, met: .5 }); b.kasten(s * 1.55, .5, -2.25 + k * 1.3, .22, .7, .8, .06); if (z() < .6) { b.stil({ f: '#ffb05a', em: 1.4, tafel: 0 }); b.kasten(s * 1.43, .72, -2.4 + k * 1.3, .02, .03, .1); } }
+  b.stil({ f: '#2b3032', tafel: .3, met: .5 }); for (const s of [-1, 1]) { b.kasten(s * 1.25, 1.3, -3.45, .9, 2.7, .3, .05); b.leitung([[s * 1.2, 2.45, -3.3], [s * 1.2, 2.45, 3]], .05); } b.kasten(0, 2.4, -3.45, 1.7, .6, .3, .05);
+  b.stil({ f: '#0b0d0e', tafel: .4, met: .2, rau: .9 }); b.kasten(0, 1.2, -7.6, 3, 3, .1); for (const s of [-1, 1]) { b.kasten(s * 1.1, 1.2, -5.6, .1, 3, 4); b.kasten(s * .98, 1.2, -5.2, .14, 2.6, .14, .03); } b.kasten(0, -.05, -5.6, 2.4, .1, 4); b.kasten(0, 2.5, -5.6, 2.4, .1, 4);      // dunkler Gang hinter der Tür
+  g.add(b.netz(stoff)); const tuer = new T.Group(), halb = []; for (const s of [-1, 1]) { const q = new Bau(); q.stil({ f: '#a9aeac', tafel: .4, met: .35 }); q.kasten(s * .42, 1.05, 0, .84, 2.1, .1, .03); q.stil({ f: '#c8551c', tafel: 0, rau: .5 }); q.kasten(s * .1, 1.05, .055, .07, 1.7, .012, .003); q.stil({ f: '#2b3032', tafel: 0, met: .6 }); q.kasten(s * .5, 1.45, .055, .32, .24, .02, .01); const m = q.netz(stoff); tuer.add(m); halb.push(m); } tuer.position.z = -3.5; g.add(tuer);
+  // Tafel mit Schrift, Eddas Hand mit Kreide
+  const schreiber = new Schreiber(['ICH HABE', 'NICHTS', 'GESAGT.'], { lage: { links: .12, oben: .72, hoehe: .17, abstand: .26 } });
+  const brett = new T.Group(), rahmen = new Bau(); rahmen.stil({ f: '#6b4a2c', tafel: 0, rau: .7, met: 0 }); for (const s of [-1, 1]) { rahmen.kasten(0, s * .108, 0, .44, .016, .018, .004); rahmen.kasten(s * .212, 0, 0, .016, .216, .018, .004); } rahmen.stil({ f: '#14181a', tafel: 0, rau: .75, met: 0 }); rahmen.kasten(0, 0, -.004, .42, .21, .006); brett.add(rahmen.netz(stoff));
+  const flaeche = new T.Mesh(new T.PlaneGeometry(.41, .205), new T.ShaderMaterial({ uniforms: { bild: { value: schreiber.tex }, hell: { value: 1 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D bild; uniform float hell; varying vec2 vU; void main(){ float k = texture2D(bild, vU).r; gl_FragColor = vec4((vec3(.010, .013, .014) + vec3(.62, .60, .54) * k) * hell * (.75 + .4 * vU.x), 1.); }' })); flaeche.position.z = .003; brett.add(flaeche);
+  const hand = new T.Group(), h = new Bau(); h.stil({ f: '#7a5c3e', tafel: 0, rau: .9, met: 0 }); h.sdf(handschuh, [-2, -1, -5], [21, 16, 32], .42); h.stil({ f: '#8a8f86', tafel: 0, rau: .85 }); h.zwischen([7.6, 6.5, 12], [9.6, 7.4, 16.5], l => h.dreh([[3.6, 0], [4, .4], [4.1, l * .5], [4.0, l - .4], [3.6, l]], 26)); h.stil({ f: '#e6e2d6', tafel: 0, rau: .95 }); h.rohr([-.5, -1.2, .6], [1.6, 4.4, -.8], .42, 12); const hm = h.netz(stoff); hm.position.set(.5, 1.2, -.6); hand.add(hm); hand.scale.setScalar(.0088); hand.rotation.set(1.35, 0, -.35, 'ZXY'); brett.add(hand);
+  g.add(brett); return { gruppe: g, brett, hand, schreiber, hell: flaeche.material.uniforms.hell, tuer(k) { halb[0].position.x = -.8 * k; halb[1].position.x = .8 * k; } };
+}
+
 export function draussen(renderer, planetBild) {
   const szene = new T.Scene(), stoff = huellenstoff(), all = weltall(planetBild); all.gruppe.scale.setScalar(12); all.gruppe.traverse(o => { if (o.material?.uniforms?.bild) o.material.fragmentShader = o.material.fragmentShader.replace('* 1.7;', '* .62;'); }); szene.add(all.gruppe);
-  const w = { szene, all, station: station(stoff), lumen: lumen(stoff), cockpit: cockpit(stoff), tor: tor(stoff), lichter: new Lichter(), funken: wolke(420, 'funken'), gas: wolke(130, 'gas'), licht };
-  w.station.rotation.set(0, 0, 0); szene.add(w.station, w.lumen, w.cockpit.gruppe, w.tor.gruppe, w.lichter.mesh, w.funken, w.gas); w.tor.gruppe.visible = false;
+  const w = { szene, all, station: station(stoff), lumen: lumen(stoff), cockpit: cockpit(stoff), tor: tor(stoff), vorraum: vorraum(stoff), feuer: wolke(170, 'feuer'), streifen: new Streifen(), lichter: new Lichter(), funken: wolke(420, 'funken'), gas: wolke(130, 'gas'), licht };
+  w.station.rotation.set(0, 0, 0); szene.add(w.station, w.lumen, w.cockpit.gruppe, w.tor.gruppe, w.lichter.mesh, w.streifen.mesh, w.funken, w.gas, w.feuer, w.vorraum.gruppe); w.vorraum.gruppe.visible = false; w.tor.gruppe.visible = false;
   // Trümmerfeld vor Sektor C
   const b = new Bau(), z = wuerfeln(77); for (let i = 0; i < 130; i++) { const a = z(KAPUTT[0], KAPUTT[1]), r = 74 + Math.pow(z(), 2) * 80, p = [Math.cos(a) * r, z(-1, 1) * (4 + (r - 74) * .35), Math.sin(a) * r], g = z(.2, 1) * (r < 90 ? 1.6 : 1.1); b.s.u = i * 3; b.stil({ f: z() < .5 ? WEISS : GRAU, weg: z(.1, 1), tafel: .9, met: .3 }); b.bei(...p, z(0, 6), z(0, 6), z(0, 6), () => b.kasten(0, 0, 0, g * z(.5, 2.4), g * z(.05, .4), g * z(.5, 1.8), .04)); }
   w.truemmer = b.netz(stoff); szene.add(w.truemmer);
@@ -250,13 +291,14 @@ export function draussen(renderer, planetBild) {
   const px = 2048, ziel = new T.WebGLRenderTarget(px, px, { depthTexture: new T.DepthTexture(px, px, T.UnsignedIntType) }), sk = new T.OrthographicCamera(-1, 1, 1, -1, 1, 600), nur = new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }' });
   w.schatten = (mitte, r) => {
     sk.left = sk.bottom = -r; sk.right = sk.top = r; sk.far = 300 + r * 2; sk.updateProjectionMatrix(); sk.position.copy(mitte).addScaledVector(SONNE_AUSSEN, 150 + r); sk.lookAt(mitte); sk.updateMatrixWorld();
-    const aus = [all.gruppe, w.lichter.mesh, w.funken, w.gas, w.cockpit.schirmNetz].filter(o => o?.visible); aus.forEach(o => { o.visible = false; });
+    const aus = [all.gruppe, w.lichter.mesh, w.streifen.mesh, w.funken, w.gas, w.feuer].filter(o => o?.visible); aus.forEach(o => { o.visible = false; });
     licht.schattenBild.value = null; szene.overrideMaterial = nur; const vor = renderer.getRenderTarget(); renderer.setRenderTarget(ziel); renderer.render(szene, sk); renderer.setRenderTarget(vor); szene.overrideMaterial = null; aus.forEach(o => { o.visible = true; });
     licht.schattenBild.value = ziel.depthTexture; licht.schattenVon.value.multiplyMatrices(sk.projectionMatrix, sk.matrixWorldInverse); licht.schattenAn.value = 1; licht.schattenPx.value = 1 / px * Math.min(1, 1.4); licht.schattenWeg.value = r / px * 5;
   };
   w.lampe = (i, p, reich, r, g, bl) => { licht.lampe.value.set([p.x ?? p[0], p.y ?? p[1], p.z ?? p[2], reich], i * 4); licht.lampeFarbe.value[i].setRGB(r, g, bl); };
+  w.ring = null; all.gruppe.traverse(o => { if (o.geometry?.type === 'RingGeometry') w.ring = o; });
   w.himmel = (x, y, z, gross) => { all.gruppe.scale.setScalar(gross); all.gruppe.position.set(x, y, z); };
-  w.dunkel = () => { w.himmel(0, 0, 0, 12); licht.lampe.value.fill(0); w.lichter.leer(); w.funken.userData.alter.value = w.gas.userData.alter.value = -1; licht.glut.value = 1; licht.schattenAn.value = 0; };
+  w.dunkel = () => { w.himmel(0, 0, 0, 12); licht.lampe.value.fill(0); w.lichter.leer(); w.streifen.leer(); licht.hitze.value.set(0, 0, 0); w.feuer.userData.alter.value = -1; w.vorraum.gruppe.visible = false; w.ring.visible = true; w.station.position.set(0, 0, 0); w.station.rotation.set(0, 0, 0); w.funken.userData.alter.value = w.gas.userData.alter.value = -1; licht.glut.value = 1; licht.schattenAn.value = 0; };
   w.weg = () => { szene.traverse(o => { o.geometry?.dispose(); }); ziel.dispose(); ziel.depthTexture.dispose(); };
   return w;
 }

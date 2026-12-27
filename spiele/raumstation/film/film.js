@@ -2,9 +2,11 @@
 import { abspieler } from './abspieler.js';
 import { s01 } from './szene1.js';
 import { s02 } from './szene2.js';
+import { s09 } from './szene9.js';
+import { s11 } from './szene11.js';
 
 export async function einrichten(spiel) {
-  spiel.film = abspieler(spiel, { [s01.id]: s01, [s02.id]: s02 });
+  spiel.film = abspieler(spiel, Object.fromEntries([s01, s02, s09, s11].map(s => [s.id, s])));
   const wunsch = new URLSearchParams(location.search).get('film');           // Vorschau: index.html?film=s02_anflug
   if (wunsch && spiel.film.hat(wunsch)) spiel.an('start', () => spiel.film(wunsch));
 }

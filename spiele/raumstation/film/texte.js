@@ -15,4 +15,11 @@ export const TEXTE = {
   s02_5: ['lotse', 'Der Kragen reißt. Ich muss ablegen.'],
   s02_6: ['lotse', 'Jona, geh rein. Jetzt.'],
   s02_7: ['lotse', 'Ich finde einen anderen Platz.'],
+  s09_1: ['lotse', 'Jona? Ich empfange dich wieder.'],
+  s09_2: ['lotse', 'Die Station verlässt ihre Bahn. War das Absicht?'],
+  s09_3: ['lotse', 'Verstanden. Ich lande im Hangar. Beeil dich.'],
+  s11_1: ['kaja', 'Ich bin ganz nah dran, nach Hause zu kommen.', 'rekorder'],
+  s11_2: ['lotse', 'Erebos ist verglüht. Zwei Personen an Bord.'],
+  s11_3: ['lotse', 'Kurs nach Hause. Ruht euch aus.'],
+  s11_4: ['lotse', 'Sprachzugang bestätigt. Willkommen, Edda.'],
 };

@@ -70,7 +70,7 @@ export function abspieler(spiel, szenen) {
     ende.dunst.value.w = aussen ? 0 : l.vorher.dunst; ende.sfarbe.value.copy(l.vorher.sfarbe).multiplyScalar(aussen ? 0 : 1); ende.belichtung.value = aussen ? 2 : l.vorher.belichtung; allgemein.strom.value = 1;
     spiel.helm.intensity = 0; l.stoss = 0; l.schwarz = 1; l.titel = 0; if (aussen) { l.aussen.dunkel(); l.aussen.all.takt(t); }
     fahre(e, k, t); e.bild?.(l, u, k, dt); if (l.stoss) fahre(e, k, t); if (e.nachlauf) e.nachlauf(l, u, k);
-    if (aussen) l.aussen.lichter.fertig(); post.blende = l.schwarz; titel.style.opacity = l.titel; if (l.titel) titel.textContent = 'EREBOS';
+    if (aussen) { l.aussen.lichter.fertig(); l.aussen.streifen.fertig(); } post.blende = l.schwarz; titel.style.opacity = l.titel; if (l.titel) titel.textContent = 'EREBOS';
     let z = null; for (const [ab2, n] of l.def.zeilen) if (t >= ab2 && t < ab2 + (l.dauern[n] || 2) + .7) z = n; untertitel(z);
   }
   function fuehrung(dt) {

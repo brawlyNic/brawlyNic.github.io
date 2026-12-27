@@ -45,6 +45,16 @@ def funk(x, z):
     return y
 
 
+def rekorder(x, z):
+    """Kleines Aufnahmegerät: warm, nah, mit etwas Bandrauschen."""
+    x = np.concatenate([np.zeros(int(.15 * RATE)), x, np.zeros(int(.25 * RATE))]); y = np.tanh(band(x / np.abs(x).max(), 210, 4600) * 1.8) * .7 + band(z.normal(size=len(x)), 900, 6000) * .012
+    r = int(.06 * RATE); y[:r] *= np.linspace(0, 1, r); y[-r:] *= np.linspace(1, 0, r)
+    return y
+
+
+ARTEN = {'funk': funk, 'rekorder': rekorder}
+
+
 def main():
     m = Path(sys.argv[1]); nur = sys.argv[2:]
     js = subprocess.run(['node', '--input-type=module', '-e', f"import('{(FILM / 'texte.js').as_uri()}').then(m => console.log(JSON.stringify(m.TEXTE)))"], capture_output=True, text=True, check=True).stdout
@@ -56,7 +66,7 @@ def main():
         g = so.GenerationConfig(); g.sid, g.speed = STIMME[wer]; g.num_steps = 24; g.extra = {'lang': 'de'}
         satz = re.sub(r'^\s*…\s*|\s*…\s*$', '', (sprich[0] if sprich and sprich[0] else text)).strip(); satz += '' if satz[-1] in '.!?' else '.'
         a = tts.generate(satz, g); x = schneiden(np.array(a.samples, dtype=np.float64)); assert a.sample_rate == RATE
-        x = (funk if art == 'funk' else bordrechner)(x, np.random.default_rng(zlib.crc32(k.encode()))); x *= .8 / np.abs(x).max()
+        x = ARTEN.get(art, bordrechner)(x, np.random.default_rng(zlib.crc32(k.encode()))); x *= .8 / np.abs(x).max()
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-ar', '32000', '-b:a', '56k', str(ziel / f'{k}.mp3')], input=x.astype('<f4').tobytes(), check=True)
         dauer[k] = round(len(x) / RATE, 2); print(k, dauer[k], satz)
     liste.write_text(json.dumps(dauer, indent=1) + '\n')

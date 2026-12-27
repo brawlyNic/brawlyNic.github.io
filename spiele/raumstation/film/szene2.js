@@ -71,7 +71,7 @@ export const s02 = {
     ...[42.5, 43.4, 44.2, 45, 45.7, 46.4, 47, 47.6, 48.2, 48.8, 49.4, 50].map(t => [t, k => k.herz(.42)]),
     [47.6, k => { k.strom(1500, 'highpass', 6, { laut: .10, ein: .1, weg: 3, bis: 500 }); k.atem(true, .12); }], [49.2, k => k.atem(false, .12)], [50, k => k.metall(.3, 96, 1.4)], [51.4, k => k.strom(300, 'bandpass', 2.4, { laut: .4, ein: .2, weg: .2, q: 2, bis: 520 })], [53.6, k => { k.schlag(1.2, 33); k.metall(.5, 49, 4); }], [54.4, k => k.stoss(900, 'lowpass', .2, 1.4, .5)],
     [55.4, k => k.strom(1500, 'bandpass', 2.6, { laut: .035, ein: .1, weg: .1, q: .6 })], [58, k => { k.flaeche([36.7, 38.9], 22, { laut: .34, ein: 5, weg: 5, hell: [120, 260, 200] }); k.atem(true, .09); }], [60, k => k.atem(false, .08)], [61, k => k.metall(.07, 330, 4, .5)], [63.6, k => k.klick(.08, -.5)], [64.6, k => k.metall(.06, 247, 5, -.5)],
-    [67.4, k => k.cluster(740, 7.2, { laut: .045, spann: 7, ziel: 1 })], [69.7, k => k.stoss(600, 'bandpass', .1, .3, .6, { seite: .3, q: 3 })], [71.9, k => k.sog(2, .22)], [74, k => { k.schlag(1.3, 32); k.cluster(1240, 1.4, { laut: .12, spann: 1 }); k.stoss(3000, 'bandpass', .22, .5, .7, { q: 1.5 }); }], [77.5, k => k.atem(false, .13)], [79.4, k => k.klick(.25)],
+    [67.4, k => k.cluster(740, 7.6, { laut: .045, spann: 7, ziel: 1 })], [69.7, k => k.stoss(600, 'bandpass', .1, .3, .6, { seite: .3, q: 3 })], [72.8, k => k.sog(2, .22)], [74.85, k => { k.schlag(1.3, 32); k.cluster(1240, 1.4, { laut: .12, spann: 1 }); k.stoss(3000, 'bandpass', .22, .5, .7, { q: 1.5 }); }], [77.5, k => k.atem(false, .13)], [79.4, k => k.klick(.25)],
   ],
 };
 function flackern(f, t) {

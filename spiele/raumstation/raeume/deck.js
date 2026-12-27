@@ -11,7 +11,7 @@ export default {
   aufbauen(spiel, raum) {
     const p = raum.punkte, g = raum.gruppe;
     all = weltall(spiel.bilder.planet); g.add(all.gruppe);
-    const glas = fensterglas(); glas.renderOrder = 2; g.add(glas);
+    const glas = fensterglas(); glas.renderOrder = 2; glas.userData.fest = 'glas'; g.add(glas);
     holo = hologramm(); holo.gruppe.position.fromArray(p.holo);
     funke = funken(p.funken); const d = dampf(p.dampf); d.renderOrder = funke.mesh.renderOrder = 3;
     warn = spiel.warnlampe; warn.position.fromArray(p.warnlicht); warn.intensity = 34;

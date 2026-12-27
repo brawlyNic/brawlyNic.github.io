@@ -49,6 +49,29 @@ Lichtgruppe. Bewegliche Dinge haben keine Lightmap: `spiel.beleuchte(objekt)` se
 `envMap` und das Umgebungslicht aus den Lichtproben des Raums (6 Richtungen, je Bild an der Stelle des Objekts).
 Neue Lampen kosten in allen Shadern Zeit. Es gibt Helmlampe und Warnlampe, dazu das eine PointLight der Waffen (bleibt immer in der Szene).
 
+## Waffen (`waffen.js`, `welt.js`)
+
+`spiel.waffen` und `spiel.welt` gibt es, sobald der Teil Waffen eingerichtet ist (steht in `teile.js` vorn). `spiel.melde('waffen', waffen)` sagt Bescheid.
+
+| Aufruf | Wirkung |
+| --- | --- |
+| `waffen.ziele.add(ziel)` / `.delete(ziel)` | Trefferziel anmelden. `strahl(ursprung, richtung, weite)` liefert `null` oder `{ abstand, punkt, normale, ... }`; `schaden(treffer, menge, richtung)`, `explosion(ort, radius, menge)` und `laerm(ort, reichweite)` ruft die Waffe auf. Pistole 25, Granate 160 bei 4,5 m Radius, ohne Abfall und ohne Wände gerechnet |
+| `kugelZiel(mitte, radius, treffer)` | fertiges Übungsziel (Export), `treffer(punkt, art, schaden)` |
+| `geben(name)`, `nehmen(name)` | `'pistole'` oder `'granate'` freischalten oder sperren |
+| `vorrat(schuss, granaten)` | Vorrat setzen |
+| `sammeln(schuss, granaten)` | dazugeben, liefert was wirklich eingesteckt wurde |
+| `bestand()`, `setzen(bestand)` | lesen und wiederherstellen: `{ pistole, granate, magazin, schuss, granaten }` |
+| `gesperrt`, `versteckt` | Bedienung sperren; Waffe und Anzeige ausblenden |
+| `auf(name, fn)` | `schuss`, `treffer`, `leer`, `zielen`, `nachgeladen`, `wurf`, `explosion`, `laerm` |
+| `modell(name)` | `'pistole'`, `'granate'`, `'magazin'` zum Hinlegen, schon beleuchtet. Beim Entfernen `modell.userData.lichtAus()` aufrufen |
+| `sprengen(ort, radius?, menge?)`, `ruetteln(0 bis 1)` | Explosion auslösen; Bild erschüttern |
+| `BELEGUNG` | Tasten und Knöpfe als Liste: `{ id, name, taste, touch, knopf }` |
+
+`welt.strahl(ursprung, richtung, weite)` liefert den nächsten Punkt der Raumgeometrie `{ abstand, punkt, normale, stoff }`, `welt.frei(a, b)` prüft freie Sicht.
+Granaten bleiben immer über `raum.boden(x, z)` und höchstens 1,2 m außerhalb von `raum.grenzen`. Fest ist alles in `raum.meshes`, dazu jedes Mesh in `raum.gruppe` mit `userData.fest = 'glas' | 'metall' | 'weich'`. Türen zählen an ihrer aktuellen Stelle.
+
+Modelle und Texturen: `python werkzeug/raumstation/waffen.py spiele/raumstation/daten/waffen` (wie `backen.py`, dazu `pip install scikit-image fonttools brotli`).
+
 ## Neuer Raum
 
 1. `werkzeug/raumstation/raeume/<name>.py`: `aufbauen()`, `PUNKTE`, `GRENZEN`, wahlweise `BODEN`, `SPIEGEL`, `SONDE`, `LEITLICHT`, `DUNST`, `STRAHLEN`, `LICHTER`.

@@ -1,7 +1,7 @@
 // Trainingsraum auf der Lumen: Marken, Ziele, Bildwand, Licht der Schießbahn und das Tor. Texte und Reihenfolge der Übungen stehen in ../training.js
 import * as T from '../three.min.js';
 import { allgemein } from '../material.js';
-import { lehrgang, bildwand, terminalbild, DANEBEN } from '../training.js';
+import { lehrgang, bildwand, terminalbild, DANEBEN, NACHSCHUB } from '../training.js';
 
 const RUNDE = [[-3.6, 7.6], [-3.6, 1.6], [3.6, 1.6]], BAHN = [[3.6, 7.6], [-3.6, 7.6], [-3.6, 1.6], [3.6, 1.6]];
 const LICHTER = [[-4.9, 3.3, 5.2], [4.7, 2.5, 3.2], [0, 4.0, 6.1]];
@@ -82,16 +82,17 @@ function waffenda() {              // die Waffen melden sich nach dem ersten Rau
   for (const [n, art, dreh] of [['waffe', 'pistole', [0, .5, Math.PI / 2]], ['granaten', 'granate', [Math.PI / 2, 0, .4]]]) {
     const o = new T.Group(), zahl = art === 'granate' ? 2 : 1;
     for (let i = 0; i < zahl; i++) { const m = w.modell(art); m.rotation.set(...dreh); m.position.set(zahl > 1 ? i * .2 - .1 : 0, art === 'granate' ? .035 : .025, 0); o.add(m); }
-    o.position.fromArray(s.raum.punkte[n]); s.raum.gruppe.add(o); s.modelle[art] = o; s.weg.push(s.spiel.beleuchte(o, { hoehe: .3 }));
+    o.position.fromArray(s.raum.punkte[n]); s.raum.gruppe.add(o); s.modelle[art] = o; s.weg.push(() => o.children.forEach(m => m.userData.lichtAus?.()));
   }
-  nachholen(s.lehre.vorbei);
+  waffenstand();
   [...s.scheiben, ...s.dummys].forEach(z => { w.ziele.add(z); s.weg.push(() => w.ziele.delete(z)); });
   const ab = (e, f) => { const a = w.auf(e, f); if (typeof a === 'function') s?.weg.push(a); };
-  ab('zielen', e => { if (s) s.zielt = typeof e === 'boolean' ? e : e?.an ?? !s.zielt; });
+  ab('zielen', e => { if (s) s.zielt = e.an; });
+  ab('leer', () => { if (s?.lehre && !s.gemeldet) { waffenstand(); s.lehre.sagen([NACHSCHUB]); } });
   ab('nachgeladen', () => { if (s?.lehre?.name === 'nachladen') s.lehre.fortschritt(1); });
   ab('explosion', e => {
-    if (s?.lehre?.name !== 'werfen') return; const o = e.ort || e, [x, y, z] = s.raum.punkte.wurfziel;
-    if (Math.abs(o.x - x) < 2.2 && Math.abs(o.z - z) < 2.9) { s.dummys.forEach(d => d.ab()); s.lehre.fortschritt(1); } else { s.lehre.sagen([DANEBEN]); w.vorrat(undefined, 2); }
+    if (s?.lehre?.name !== 'werfen') return; const o = e.ort, [x, , z] = s.raum.punkte.wurfziel;
+    if (Math.abs(o.x - x) < 2.2 && Math.abs(o.z - z) < 2.9) { s.dummys.forEach(d => d.ab()); s.lehre.fortschritt(1); } else { s.lehre.sagen([DANEBEN]); waffenstand(); }
   });
 }
 /** Etwas zum Benutzen anbieten: gemeinsamer Baustein der Handlung, sonst selbst */
@@ -107,22 +108,22 @@ const bahnAn = sofort => { s.bahnSoll = 1; if (sofort) s.bahn = 1; else { s.spie
 
 const buehne = {
   beginne(n) {
-    const p = s.raum.punkte, w = s.waffen, l = s.lehre; s.schritt = s.renn = s.treffer = 0; zeigeAuf(null); s.spiel.handlung?.text.ziel('');
+    const p = s.raum.punkte, w = s.waffen, l = s.lehre; s.schritt = s.renn = s.treffer = 0; zeigeAuf(null); s.spiel.handlung?.text.ziel(''); waffenstand();
     if (n === 'umschauen') s.lichter.forEach(m => { m.visible = true; });
     if (n === 'terminal') { zeigeAuf(p.terminal, .5); griff(p.terminal, 'Schießbahn einschalten', () => { bahnAn(); l.fortschritt(1); }); }
-    if (n === 'pistole') { zeigeAuf(p.waffe); griff(p.waffe, 'Pistole nehmen', () => { if (s.modelle.pistole) s.modelle.pistole.visible = false; w?.geben('pistole'); w?.vorrat(48, 0); l.fortschritt(1); }); }
+    if (n === 'pistole') { zeigeAuf(p.waffe); griff(p.waffe, 'Pistole nehmen', () => { if (s.modelle.pistole) s.modelle.pistole.visible = false; w?.geben('pistole'); l.fortschritt(1); }); }
     if (n === 'schiessen') { s.scheiben.slice(0, 3).forEach((o, i) => { o.los = () => l.fortschritt(++s.treffer / 3); setTimeout(() => o.auf(), 250 + i * 260); }); }
     if (n === 'zielen') s.scheiben.slice(2).forEach((o, i) => { o.los = () => { if (s.zielt || !w) l.fortschritt(++s.treffer / 2); else { s.spiel.hinweis(l.touch ? 'Erst Zielen antippen, dann Feuer' : 'Halte beim Schießen die rechte Maustaste'); setTimeout(() => s && o.auf(), 900); } }; setTimeout(() => o.auf(), 250 + i * 260); });
-    if (n === 'granaten') { zeigeAuf(p.granaten, .5); griff(p.granaten, 'Granaten nehmen', () => { if (s.modelle.granate) s.modelle.granate.visible = false; w?.geben('granate'); w?.vorrat(undefined, 2); l.fortschritt(1); }); }
+    if (n === 'nachladen' && w?.bestand().magazin > 6) w.setzen({ ...w.bestand(), magazin: 5 });      // sonst gäbe es nichts nachzuladen
+    if (n === 'granaten') { zeigeAuf(p.granaten, .5); griff(p.granaten, 'Granaten nehmen', () => { if (s.modelle.granate) s.modelle.granate.visible = false; w?.geben('granate'); l.fortschritt(1); }); }
     if (n === 'werfen') { zeigeAuf([p.wurfziel[0], 0, p.wurfziel[2]], 1.0); s.dummys.forEach((o, i) => { o.los = null; setTimeout(() => o.auf(), 200 + i * 200); }); }
-    if (n === 'schleuse') { bahnAn(true); oeffnen(); zeigeAuf(p.ausgang, .8); }
+    if (n === 'schleuse') { bahnAn(true); oeffnen(); s.raum.tueren.ausgang.grund = ''; zeigeAuf(p.ausgang, .8); }
   },
   beende(n) {
     zeigeAuf(null); s.marke.userData.an(0); if (n === 'umschauen') setTimeout(() => s?.lichter.forEach(m => { m.visible = false; }), 700);
-    if (n === 'schiessen' || n === 'zielen') s.waffen?.vorrat(48, undefined);
   },
 };
-function oeffnen() { s.torSoll = 1; s.raum.kasten.tor[6] = false; if (!s.spiel.handlung) s.raum.tueren.ausgang?.freigeben(); s.spiel.klang.tuer?.(); s.waffen?.vorrat(48, 2); }
+function oeffnen() { s.torSoll = 1; s.raum.kasten.tor[6] = false; if (!s.spiel.handlung) s.raum.tueren.ausgang?.freigeben(); s.spiel.klang.tuer?.(); }
 
 function pruefen(dt) {
   const n = s.lehre.name, i = s.spiel.ich, kam = s.spiel.kamera, l = s.lehre;
@@ -145,18 +146,18 @@ function pruefen(dt) {
 }
 
 export default {
-  titel: 'Trainingsraum', untertitel: 'Bergungsschiff Lumen, 40 Minuten vor Erebos',
+  titel: 'Trainingsraum', untertitel: 'Bergungsschiff Lumen',
   aufbauen,
   betreten(spiel) {
     const stand = spiel.merker.lies('training') || 0;       // angefangenes Training geht bei der letzten Übung weiter
-    s.lehre = lehrgang(spiel, buehne); if (stand) { s.lehre.springen(stand); nachholen(s.lehre.vorbei); }
+    s.lehre = lehrgang(spiel, buehne); if (stand) { s.lehre.springen(stand); nachholen(); }
     // Wer die Steuerung kennt, überspringt das Training im Pausenmenü
     const b = document.createElement('button'); b.className = 'neben'; b.textContent = 'Training überspringen'; b.onclick = () => { b.remove(); document.getElementById('weiter').click(); ueberspringen(); };
     document.getElementById('pause').append(b); s.weg.push(() => b.remove());
   },
   takt(dt, spiel) {
     if (!s) return; waffenda(); const t = spiel.zeit, kam = spiel.kamera, l = s.lehre;
-    if (l && !l.fertig && spiel.laeuft && !spiel.kameraFuehrung && !spiel.ich.gesperrt) { l.takt(dt); pruefen(dt); s.nahe?.(); }
+    if (l && !l.fertig && spiel.laeuft && !spiel.kameraFuehrung && !spiel.ich.gesperrt && spiel.handlung?.laeuft !== false) { l.takt(dt); pruefen(dt); s.nahe?.(); }
     // Danach übernimmt die Handlung: Sie zeigt den Anflug, öffnet die Schleuse und wechselt den Raum
     if (l?.fertig && !s.gemeldet) { s.gemeldet = true; spiel.handlung?.melde('training'); }
     // Lampen der Schießbahn springen nacheinander an
@@ -170,11 +171,12 @@ export default {
 };
 function ueberspringen() {
   s.griffe.forEach(f => f()); s.griffe = []; s.lichter.forEach(m => { m.visible = false; }); [...s.scheiben, ...s.dummys].forEach(o => o.ab()); s.marke.userData.an(0);
-  s.lehre.springen(Infinity); nachholen(s.lehre.vorbei);
+  s.lehre.springen(Infinity); nachholen();
 }
-/** Stellt her, was die schon geschafften Übungen bewirkt haben. vorbei(name) sagt, ob eine Übung erledigt ist */
-function nachholen(vorbei) {
-  const w = s.waffen; if (vorbei('terminal')) bahnAn(true); if (!w) return;
+function nachholen() { if (s.lehre.vorbei('terminal')) bahnAn(true); waffenstand(); }
+/** Waffen und Munition so, wie es zur laufenden Übung passt */
+function waffenstand() {
+  const w = s.waffen, vorbei = s.lehre.vorbei; if (!w) return;
   for (const [art, n] of [['pistole', 'pistole'], ['granate', 'granaten']]) { const da = vorbei(n); da ? w.geben(art) : w.nehmen(art); s.modelle[art].visible = !da; }
-  if (vorbei('pistole')) w.vorrat(48, vorbei('granaten') ? 2 : 0);
+  w.vorrat(vorbei('pistole') ? 36 : 0, vorbei('granaten') ? 2 : 0);
 }

@@ -27,6 +27,7 @@ export const UEBUNGEN = {
     sagt: ['Alle Werte in Ordnung. Die Schleuse ist offen.'] },
 };
 export const LOB = { rennen: 'Puls hundertvierzig. Bestanden.', schiessen: 'Drei von drei.', zielen: 'Sauber.', werfen: 'Die Grube war ohnehin fällig.' };
+export const NACHSCHUB = 'Leer. Ich lege dir etwas nach.';
 export const DANEBEN = 'Daneben. Ich habe Ersatz. Noch einmal.';
 const REIHE = Object.keys(UEBUNGEN);
 
@@ -85,11 +86,11 @@ export function lehrgang(spiel, buehne) {
   karte.innerHTML = '<canvas width="330" height="116"></canvas><div><b></b><span></span></div><i></i>';
   const hand = document.createElement('div'); hand.id = 'tr-hand'; hand.setAttribute('aria-hidden', 'true'); spiel.hud.append(karte, hand);
   const g = karte.querySelector('canvas').getContext('2d'), [titel, wie, balken] = [karte.querySelector('b'), karte.querySelector('span'), karte.querySelector('i')];
-  let nr = -1, u = null, name = '', zeit = 0, still = 1.2, anteil = 0, bildUhr = 0, puls = null, touch = null, fertig = false, zu = false;
+  let nr = -1, u = null, name = '', zeit = 0, still = 1.2, anteil = 0, bildUhr = 0, puls = null, touch = null, lob = null, fertig = false, zu = false;
 
-  const sagen = zeilen => { const text = spiel.handlung?.text; if (text) text.funk(zeilen.map(z => ['lotse', z])); else zeilen.reduce((p, z) => p.then(() => { if (zu) return; spiel.hinweis('Lotse: ' + z, 3); return new Promise(f => setTimeout(f, 2900)); }), Promise.resolve()); };
+  const sagen = zeilen => { const text = spiel.handlung?.text; if (text) { text.stille(); text.funk(zeilen.map(z => ['lotse', z])); } else zeilen.reduce((p, z) => p.then(() => { if (zu) return; spiel.hinweis('Lotse: ' + z, 3); return new Promise(f => setTimeout(f, 2900)); }), Promise.resolve()); };
   function weiter() {
-    name = REIHE[++nr]; u = UEBUNGEN[name]; zeit = 0; anteil = 0; spiel.merker.setze('training', nr); karte.classList.remove('gut'); karte.classList.add('an'); beschriften(); sagen(u.sagt); buehne.beginne(name);
+    name = REIHE[++nr]; u = UEBUNGEN[name]; zeit = 0; anteil = 0; spiel.merker.setze('training', nr); karte.classList.remove('gut'); karte.classList.add('an'); beschriften(); sagen(lob ? [lob, ...u.sagt] : u.sagt); lob = null; buehne.beginne(name);
   }
   function beschriften() {
     touch = spiel.ich.touch || spiel.amHandy; titel.textContent = u.ziel; wie.textContent = touch ? u.touch : u.taste; bildUhr = 0;
@@ -106,7 +107,7 @@ export function lehrgang(spiel, buehne) {
     /** Fortschritt 0 bis 1. Bei 1 gilt die Übung als geschafft */
     fortschritt(k) {
       if (!u || still > 0 || k <= anteil) return; anteil = k; balken.style.transform = `scaleX(${k})`;
-      if (k >= 1) { karte.classList.add('gut'); still = name === 'schleuse' ? 0 : 1.1; puls?.classList.remove('tr-puls'); spiel.klang.klang?.(660, .12, .5, .5); setTimeout(() => spiel.klang.klang?.(990, .1, .7, .6), 110); if (LOB[name]) sagen([LOB[name]]); buehne.beende(name); if (name === 'schleuse') { fertig = true; karte.classList.remove('an'); } }
+      if (k >= 1) { karte.classList.add('gut'); still = name === 'schleuse' ? 0 : 1.1; puls?.classList.remove('tr-puls'); spiel.klang.klang?.(660, .12, .5, .5); setTimeout(() => spiel.klang.klang?.(990, .1, .7, .6), 110); lob = LOB[name]; buehne.beende(name); if (name === 'schleuse') { fertig = true; karte.classList.remove('an'); } }
     },
     sagen,
     takt(dt) {

@@ -36,7 +36,7 @@ Ereignisse: `raum(raum)` nach jedem Laden, `verlassen(raum)`, `takt(dt)` nach de
 - `meshes`: Geometrie mit Index, `position` und `lm` (Mesh trägt Maßstab und Ursprung). Türblätter hängen in eigenen Gruppen.
 - `kollision`: `[x, z, halbe Breite, halbe Tiefe, Winkel, Höhe, an]`. Eintrag 6 auf `false` schaltet den Kasten ab.
 - `kasten[name]`: benannte Kollisionskästen (`block(..., name='tor')`), schaltbar mit `raum.kasten.tor[6] = false`.
-- `beweglich[name]`: Gruppe mit allem, was in Python in `with beweglich(name, verschiebung):` steht. `position` bewegt sie, `userData.schub` ist die Verschiebung.
+- `beweglich[name]`: Gruppe mit allem, was in Python in `with beweglich(name, verschiebung):` steht. `position` bewegt sie, `userData.schub` ist die Verschiebung, `userData.dreh.rotation` dreht um den in Python angegebenen `punkt`.
 - `grenzen`: `[x0, x1, z0, z1]`. `umgebung`: PMREM-Textur für `envMap`.
 - `punkte`: alles aus `PUNKTE` der Python-Datei: `start [x, z, Drehung]`, `schaechte [[x, y, z], ...]`, `wege [[x, z], ...]`, `deckung`, `ziele {name: [x, y, z]}`.
 - `tueren[name]`: `sperren(text)`, `freigeben()`, `zu`, `offen`, `ziel`.
@@ -56,11 +56,26 @@ Neue Lampen kosten in allen Shadern Zeit. Es gibt Helmlampe und Warnlampe, dazu 
 2. `./bauen.sh <name> [Größe] [Samples]` schreibt `daten/<name>/`. `NUR_KOPF=1 ./bauen.sh <name>` erneuert in Sekunden nur Punkte, Kollision
    und Grenzen, ohne neues Licht. Wer Geometrie ändert, muss neu backen.
 3. `raeume/<name>.js`: `export default { titel, untertitel, aufbauen(spiel, raum), betreten(spiel, raum), takt(dt, spiel, raum), verlassen(spiel, raum) }`, alles wahlweise.
+   Mit `versteckt=True` wirft eine Fläche nur Schatten und fehlt im Spiel (Ersatz für Dinge, die erst im Spiel dazukommen).
+   `python plan.py <name> plan.png` zeichnet den Grundriss und meldet Orte, die man nicht erreicht.
 4. In `raeume/karte.js` eintragen: Startraum und wohin jede Tür führt.
 
 Aufkleber und Bildschirmbilder sind gemeinsam (`atlas.json`, `aufkleber.html`). Braucht ein Raum eigene, bekommt er eine eigene Tafel:
 `raeume/<name>.atlas.json` und `raeume/<name>.bilder.js` mit `Object.assign(K, {...})` für Aufkleber und `Object.assign(S, {...})` für Schirme.
 Die gemeinsamen Motive bleiben darin nutzbar, wenn sie im eigenen Atlas einen Platz haben (Türen brauchen `streifen` und `krallen`).
+
+### Bedienbares je Raum
+
+Alle Aufrufe hängen an `spiel.raum` und stellen nur die Bewegung dar, `k` läuft von 0 (Ausgang) bis 1. Wann sie passieren, entscheidet die Handlung.
+
+| Raum | Aufrufe und Besonderes |
+| --- | --- |
+| `gang` | `schott(1 bis 3, k)` kurbelt die Klappe eines Lüftungsschachts zu. `punkte.gitter` ist der Schacht über Kajas Bett, `punkte.tisch` ihr Schreibtisch |
+| `fracht` | `kranHeben()` hebt den Container vom Tor, Promise sobald der Weg frei ist. `beweglich.container_l` und `container_r`: Türen des offenen, begehbaren Containers bei `punkte.container`, zu sind sie mit `userData.dreh.rotation.y` 1,885 und -2,234 |
+| `garten` | `ventil('ventil1' bis 'ventil3', k)`, `beweglich.helm1` bis `helm4` hängen im Baum, `wasser` ist das Becken |
+| `labor` | `hebel(k)`: Handhebel der Schleuse. Unter dem Tuch bei `punkte.koerper` liegt Kaja, die Funkkammer dort hat die verbogene Tür |
+| `reaktor` | `last` (0 bis 1) färbt den Kern von Blau nach Orange, `klappe(1 bis 3, k)`, `stab(1 bis 3, k)` (bei 1 weg), `steuerstab(k)`. `punkte.edda` liegt im verschlossenen Leitstand hinter Glas |
+| `hangar` | `glut` (0 bis 1): Atmosphäre vor dem Tor, `klammer(1 oder 2, k)` klappt auf, `lumen` ist das Schiff (aus `film/draussen.js`), `punkte.brutmutter` der Platz vor dem Geflecht |
 
 Ausprobieren: `index.html?raum=<name>` startet in diesem Raum, `#standbild` hält die Schleife an (`erebos.takt(dt)`, `erebos.zeichne()`).
 

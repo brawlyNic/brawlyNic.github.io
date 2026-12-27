@@ -5,6 +5,7 @@ export const allgemein = {
   licht0: { value: null }, licht1: { value: null }, lichtMax: { value: new T.Vector2(12, 6) },
   flackern: { value: 1 }, punkt: { value: 800 }, zeit: { value: 0 }, spiegel: { value: 1 },
   strom: { value: 1 },                                   // dimmt Grundlicht, Leuchten und Bildschirme (0 bis 1)
+  abnutzung: { value: 1 },                               // Schmutz und abgeplatzter Lack (1 = Station, kleiner = gepflegt), setzt der Raum
   // je Raum aus raum.bin: Aufnahmeort der Spiegelung, Quader der Wände, Richtung zum Hauptlicht
   sondenOrt: { value: new T.Vector3() }, spiegelMin: { value: new T.Vector3() }, spiegelMax: { value: new T.Vector3() }, leitlicht: { value: new T.Vector3(0, 1, 0) },
 };
@@ -32,7 +33,7 @@ vOrt = (modelMatrix * vec4(position, 1.)).xyz; vNw = normal;
 #include <uv_vertex>`;
 
 const FRAGMENT_KOPF = `
-uniform sampler2D licht0, licht1; uniform vec2 lichtMax; uniform float flackern, spiegel, strom; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht;
+uniform sampler2D licht0, licht1; uniform vec2 lichtMax; uniform float flackern, spiegel, strom, abnutzung; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht;
 #ifdef KLEBER
 uniform sampler2D tafel; varying vec2 vAuv;
 #else
@@ -62,9 +63,10 @@ detail = texture2D(detailN, vDuv).rgb; muster = texture2D(detailM, vDuv).rgb;
 vec3 grob = texture2D(detailM, vDuv * .23 + .37).rgb;
 float kante = vFarbe.a;
 abrieb = vEig.g > .5 ? 0. : smoothstep(.70, .80, muster.g * .55 + grob.g * .25 + kante * .36);
-schmutz = clamp(muster.b * .55 + grob.b * .75 - .28 + .35 * (1. - smoothstep(0., 1.1, vOrt.y)), 0., 1.);
-vec3 lack = vFarbe.rgb * (muster.r * 1.5 + .25) * mix(1., grob.r * 2., .35);
+schmutz = clamp(muster.b * .55 + grob.b * .75 - .28 + .35 * (1. - smoothstep(0., 1.1, vOrt.y)), 0., 1.) * abnutzung;
+vec3 lack = vFarbe.rgb * mix(1.12, muster.r * 1.5 + .25, .3 + .7 * abnutzung) * mix(1., grob.r * 2., .35 * abnutzung);
 lack = mix(lack, lack * vec3(.40, .36, .31), schmutz * .7);
+abrieb *= smoothstep(0., .8, abnutzung);
 diffuseColor.rgb = mix(lack, vec3(.42, .43, .43) * (.6 + .7 * muster.r), abrieb);`);
     f('roughnessmap_fragment', kleber ? 'float roughnessFactor = .55;' :
       'float roughnessFactor = clamp(vEig.r + (detail.b - .5) * .9 + schmutz * .22 - .06, .06, 1.); roughnessFactor = mix(roughnessFactor, .34, abrieb);');
@@ -105,6 +107,35 @@ export function stationMaterial(n, mu, staerke = 1) {
 export function kleberMaterial(tafel) {
   const u = { tafel: { value: tafel } }, m = einbauen(new T.MeshStandardMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), u, true);
   m.userData.tafel = u.tafel; return m;
+}
+
+/** Blätter: Licht je Ecke, Umriss aus der Form (breit, Farn, Halm, Blüte, kraus), leichtes Wiegen, Licht scheint durch */
+export function blattMaterial() {
+  const m = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .55 });
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { zeit: allgemein.zeit, strom: allgemein.strom, spiegel: allgemein.spiegel });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `attribute vec4 licht, farbe, form; uniform float zeit; varying vec3 vL, vC; varying vec3 vF; varying float vG;
+#include <common>`).replace('#include <begin_vertex>', `vec3 transformed = position; vL = licht.rgb * licht.rgb * licht.rgb * 8.; vC = pow(farbe.rgb, vec3(2.2)); vG = farbe.a; vF = vec3(form.xy, floor(form.z * 255. / 40. + .5));
+{ vec3 o = (modelMatrix * vec4(position, 1.)).xyz; float w = licht.a / modelMatrix[0][0]; transformed += w * vec3(sin(zeit * .9 + o.x * 1.7 + o.z) * .05, sin(zeit * 1.3 + o.z * 2.) * .03, cos(zeit * .8 + o.z * 1.9) * .05); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `varying vec3 vL, vC, vF; varying float vG; uniform float strom, spiegel;
+#include <common>`).replace('#include <map_fragment>', `
+{ float x = abs(vF.x * 2. - 1.), v = vF.y, a = vF.z, w; vec3 c = vC;
+  if (a < .5) { w = pow(max(sin(3.1416 * pow(v, .72)), 0.), .75); }
+  else if (a < 1.5) { w = (1. - v * .92) * smoothstep(0., .12, v); float k = fract(v * 15. - x * 1.3); if (x > .07 && abs(k - .5) > .36 - x * .12) discard; c *= .82 + .3 * smoothstep(.5, .1, abs(k - .5)); }
+  else if (a < 2.5) w = pow(1. - v, .55);
+  else if (a < 3.5) w = pow(v, .55) * sqrt(max(1. - pow(v, 7.), 0.)) + .08;
+  else w = pow(max(sin(3.1416 * pow(v, .6)), 0.), .6) * (.86 + .14 * sin(v * 43. + vF.x * 9.));
+  if (x > w) discard;
+  float rippe = smoothstep(.05, .0, x), ader = a < .5 || a > 3.5 ? smoothstep(.12, .0, abs(fract(v * 7. - x * 1.6) - .5)) * (1. - x) : 0.;
+  c *= .78 + .34 * x + .25 * v; c = mix(c, c * 1.7 + .02, rippe * .5 + ader * .22); c *= 1. - .35 * smoothstep(w - .16, w, x) * step(a, .5);
+  if (a > 2.5 && a < 3.5) c = mix(c * vec3(.75, .45, .6), c, smoothstep(.0, .5, v));
+  diffuseColor.rgb = c; }`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vC * vG * vG * 6. * (.3 + vF.y);')
+      .replace('#include <lights_fragment_maps>', `irradiance += vL * strom * PI;
+#if defined(ENVMAP_TYPE_PMREM) && defined(RE_IndirectSpecular)
+{ vec3 r = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); radiance += textureLod(envMap, envMapRotation * r, roughnessToMip(.6)).rgb * spiegel * mix(.05, .6, smoothstep(0., .4, dot(vL, vec3(.33)))); }
+#endif`);
+  };
+  m.customProgramCacheKey = () => 'blatt'; return m;
 }
 
 export function schirmMaterial(tafel) {

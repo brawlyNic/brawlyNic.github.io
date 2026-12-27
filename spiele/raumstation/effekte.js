@@ -9,9 +9,10 @@ float wert(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`;
 
 // ---------- Blick nach draußen ----------
-export function weltall(planetBild) {
-  const g = new T.Group(), licht = new T.Vector3(-.62, .5, .42).normalize();
-  const ort = new T.Vector3(-33, -27, -104), radius = 52;
+/** lage: Quaternion, dreht den Ausblick (ohne Angabe schaut man nach -z hinaus). planet: eigener Ort und Radius */
+export function weltall(planetBild, { lage = new T.Quaternion(), ort: wo = [-33, -27, -104], radius = 52 } = {}) {
+  const g = new T.Group(), licht = new T.Vector3(-.62, .5, .42).normalize().applyQuaternion(lage);
+  const ort = new T.Vector3(...wo).applyQuaternion(lage);
   const kugel = new T.Mesh(new T.SphereGeometry(radius, 64, 40), new T.ShaderMaterial({
     uniforms: { bild: { value: planetBild }, licht: { value: licht } },
     vertexShader: `varying vec2 vU; varying vec3 vN, vP; void main(){ vU = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
@@ -21,7 +22,7 @@ export function weltall(planetBild) {
         c += vec3(.25, .62, 1.) * pow(r, 3.) * smoothstep(-.3, .5, l) * 1.6;
         gl_FragColor = vec4(c, 1.); }`,
   }));
-  const achse = new T.Group(); achse.position.copy(ort); achse.rotation.set(-.62, 0, .40); achse.add(kugel);
+  const achse = new T.Group(); achse.position.copy(ort); achse.rotation.set(-.62, 0, .40); achse.quaternion.premultiply(lage); achse.add(kugel);
   const dunst = new T.Mesh(new T.SphereGeometry(radius * 1.07, 64, 40), new T.ShaderMaterial({
     uniforms: { licht: { value: licht } }, side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     vertexShader: `varying vec3 vN, vP; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
@@ -45,7 +46,7 @@ export function weltall(planetBild) {
   const n = 1500, p = new Float32Array(n * 3), f = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
     const a = zufall(-1.5, 1.5), y = zufall(-.75, .9), band = Math.random() < .45 ? .35 + a * .3 + zufall(-.1, .1) * zufall(.2, 1.6) : y;
-    p.set([Math.sin(a) * 400, band * 400, -Math.cos(a) * 400], i * 3); f.set([Math.pow(Math.random(), 7), Math.random()], i * 2);
+    new T.Vector3(Math.sin(a), band, -Math.cos(a)).multiplyScalar(400).applyQuaternion(lage).toArray(p, i * 3); f.set([Math.pow(Math.random(), 7), Math.random()], i * 2);
   }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(p, 3)); sg.setAttribute('art', new T.BufferAttribute(f, 2));
   g.add(new T.Points(sg, new T.ShaderMaterial({
@@ -62,7 +63,7 @@ export function weltall(planetBild) {
     fragmentShader: `uniform vec3 licht; varying vec3 vP; void main(){ vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); gl_FragColor = vec4(vec3(.5, .52, .52) * (max(dot(n, licht), 0.) * 1.6 + .02), 1.); }`,
   }), 22);
   tr.frustumCulled = false;
-  const st = Array.from({ length: 22 }, () => ({ p: new T.Vector3(zufall(-20, 24), zufall(-3, 14), zufall(-60, -20)), s: new T.Vector3(zufall(.1, .9), zufall(.05, .25), zufall(.1, .5)), w: zufall(-.2, .2), a: zufall(0, 6) }));
+  const st = Array.from({ length: 22 }, () => ({ p: new T.Vector3(zufall(-20, 24), zufall(-3, 14), zufall(-60, -20)).applyQuaternion(lage), s: new T.Vector3(zufall(.1, .9), zufall(.05, .25), zufall(.1, .5)), w: zufall(-.2, .2), a: zufall(0, 6) }));
   const o = new T.Object3D();
   g.add(tr);
   return { gruppe: g, takt(t) {
@@ -239,4 +240,19 @@ export class Nachbearbeitung {
     u.zurueck.value.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse).invert();
     this.lauf(this.ende, null); r.autoClear = true;
   }
+}
+
+// ---------- Dunkles Wasser: spiegelt die Umgebung, kleine Wellen ----------
+export function wasser(radius, farbe = '#0a1a18') {
+  const m = new T.ShaderMaterial({
+    uniforms: { zeit: allgemein.zeit, strom: allgemein.strom, farbe: { value: new T.Color(farbe) }, licht: { value: new T.Vector3(-.3, .86, -.42).normalize() } }, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec3 vP; void main(){ vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+    fragmentShader: `uniform float zeit, strom; uniform vec3 farbe, licht; varying vec3 vP; ${RAUSCHEN}
+      float h(vec2 p){ return wert(p * 2.3 + zeit * .21) * .5 + wert(p * 5.1 - zeit * .27) * .28 + wert(p * 12. + zeit * .5) * .1; }
+      void main(){ vec2 p = vP.xz; float a = h(p); vec3 n = normalize(vec3(a - h(p + vec2(.04, 0.)), .32, a - h(p + vec2(0., .04)))), v = normalize(cameraPosition - vP), r = reflect(-v, n);
+        float f = .04 + .96 * pow(1. - max(dot(n, v), 0.), 5.); float rippe = smoothstep(.08, .0, abs(fract(r.x * 2.2) - .5) - .38) * .5 + .5;
+        vec3 himmel = mix(vec3(.05, .09, .10), vec3(.42, .72, .86), smoothstep(.1, .95, r.y)) * rippe * .8 + vec3(1., .97, .9) * pow(max(dot(r, licht), 0.), 180.) * 5.;
+        gl_FragColor = vec4(farbe * .6 + himmel * f * strom * 1.4, .82 + .18 * f); }`,
+  });
+  const w = new T.Mesh(new T.CircleGeometry(radius, 48), m); w.rotation.x = -Math.PI / 2; w.renderOrder = 1; return w;
 }

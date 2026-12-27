@@ -7,6 +7,7 @@
 # Eigene Tafel je Raum: raeume/<Raum>.atlas.json (Aufbau wie atlas.json) und raeume/<Raum>.bilder.js mit Object.assign(K, {...}) und Object.assign(S, {...})
 # Braucht Python 3.13 mit "pip install bpy pillow scipy" (Pfad in PY).
 set -e
+export OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-1}
 cd "$(dirname "$0")"
 RAUM=${1:?Raumname fehlt}; GR=${2:-3072}; SA=${3:-28}; PY=${PY:-python3}; ZW=${ZW:-/tmp/raumstation}/$RAUM; D=../../spiele/raumstation/daten; Z=$D/$RAUM
 mkdir -p "$ZW" "$Z"

@@ -4,6 +4,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
   const [ziel, raum] = process.argv.slice(2), eigen = raum && path.join(__dirname, 'raeume', raum), b = await chromium.launch(), p = await b.newPage();
   const atlas = JSON.parse(fs.readFileSync(eigen ? eigen + '.atlas.json' : path.join(__dirname, 'atlas.json')));
   await p.goto('file://' + path.join(__dirname, 'aufkleber.html'));
+  await p.addScriptTag({ path: path.join(__dirname, 'aufkleber2.js') });
   if (eigen && fs.existsSync(eigen + '.bilder.js')) await p.addScriptTag({ path: eigen + '.bilder.js' });
   for (const [tafel, was, grund] of [['kleber', 'K', null], ['schirme', 'S', '#04141b']]) {
     if (!atlas[tafel]) continue;

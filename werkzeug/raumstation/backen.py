@@ -7,6 +7,7 @@ import time
 import numpy as np
 import bpy
 import geo
+import pflanzen
 from raumwahl import raum
 
 AUS = sys.argv[2]; GR = int(sys.argv[3]) if len(sys.argv) > 3 else 3072; SAMPLES = int(sys.argv[4]) if len(sys.argv) > 4 else 28
@@ -70,6 +71,19 @@ def licht(art, name, ort, ziel, **w):
 
 lampen = [(licht(l['art'], f'lampe{i}', l['ort'], l['ziel'], **{k: v for k, v in l.items() if k not in ('art', 'ort', 'ziel', 'grp')}), l.get('grp', 0)) for i, l in enumerate(raum.LICHTER)]
 
+
+# Blätter werfen Schatten und bekommen ihr Licht je Ecke
+gruen = pflanzen.felder(); go = None
+if gruen:
+    P = gruen['pos'].copy(); m = (P[0::2] + P[1::2]) / 2; P[0::2] = m + (P[0::2] - m) * .7; P[1::2] = m + (P[1::2] - m) * .7      # Streifen sind breiter als das sichtbare Blatt
+    q = gruen['vierecke']; gm = bpy.data.meshes.new('blatt'); gm.vertices.add(len(P)); gm.vertices.foreach_set('co', np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1).astype('f4').ravel())
+    gm.loops.add(q.size); gm.loops.foreach_set('vertex_index', q.ravel()); gm.polygons.add(len(q)); gm.polygons.foreach_set('loop_start', np.arange(0, q.size, 4, dtype='i4')); gm.update()
+    gc = gm.color_attributes.new('farbe', 'FLOAT_COLOR', 'POINT'); f = np.ones((len(P), 4), 'f4'); f[:, :3] = lin(gruen['farbe']); gc.data.foreach_set('color', f.ravel())
+    gl = gm.color_attributes.new('licht', 'FLOAT_COLOR', 'POINT'); gm.color_attributes.active_color = gl
+    mat = bpy.data.materials.new('blatt'); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear(); aus = nt.nodes.new('ShaderNodeOutputMaterial'); d = nt.nodes.new('ShaderNodeBsdfDiffuse')
+    a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'farbe'; nt.links.new(a.outputs[0], d.inputs[0]); nt.links.new(d.outputs[0], aus.inputs[0]); gm.materials.append(mat)
+    go = bpy.data.objects.new('blatt', gm); sz.collection.objects.link(go)
+
 ob.select_set(True); bpy.context.view_layer.objects.active = ob
 
 
@@ -110,7 +124,13 @@ for e, s in strahler:
     e.inputs[1].default_value = s[1] if s[2] < 2 else 0
 for l, lg in lampen:
     l.hide_render = False
-ob.select_set(False); po.select_set(True); bpy.context.view_layer.objects.active = po; cy.samples = 96
+if go:
+    ob.select_set(False); go.select_set(True); bpy.context.view_layer.objects.active = go; cy.samples = min(96, 3 * SAMPLES)
+    po.hide_render = True
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS', use_clear=True); po.hide_render = False
+    f = np.empty(len(gm.vertices) * 4, 'f4'); gl.data.foreach_get('color', f); np.save(os.path.join(AUS, 'blatt.npy'), f.reshape(-1, 4)[:, :3]); go.select_set(False)
+    print('Blätter', len(gruen['vierecke']), 'Licht', f.reshape(-1, 4)[:, :3].mean(0), flush=True)
+ob.select_set(False); po.select_set(True); bpy.context.view_layer.objects.active = po; cy.samples = min(96, 3 * SAMPLES)
 bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=0, use_clear=True, uv_layer='lm')
 p = np.empty(PG * PG * 4, 'f4'); pb.pixels.foreach_get(p); p = p.reshape(reihe, S, reihe, S, 4).mean((1, 3))[..., :3].reshape(-1, 3)[:N * 6].reshape(N, 18)
 # Proben in Möbeln und Wänden durch Nachbarn ersetzen

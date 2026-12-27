@@ -46,7 +46,7 @@ export function foto() {
     const w = g.createRadialGradient(512, 375, 300, 512, 375, 660); w.addColorStop(0, 'rgba(40,20,5,0)'); w.addColorStop(1, 'rgba(40,20,5,.5)'); g.fillStyle = w; g.fillRect(0, 0, 1024, 750); for (let i = 0; i < 40; i++) S(`rgba(255,245,225,${z(.05, .3)})`, z(.6, 1.6), [z(0, 1024), z(0, 750)], [z(0, 1024), z(0, 750)]); S('rgba(255,250,235,.55)', 3, [905, 750], [1024, 628]); g.strokeStyle = '#eee6d2'; g.lineWidth = 58; g.strokeRect(0, 0, 1024, 750);
   });
   const geo = new T.PlaneGeometry(.15, .11, 14, 10), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / .075, y = p.getY(i) / .055; p.setZ(i, .004 * x * x + .012 * Math.max(0, x - y - 1.45) ** 1.3); } geo.computeVertexNormals();
-  return new T.Mesh(geo, new T.MeshStandardMaterial({ map: tex, roughness: .38, metalness: 0, side: T.DoubleSide }));
+  return new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, color: '#8f7a5c', side: T.DoubleSide }));
 }
 
 /** Ein Teller, zwei Tage alt: angetrocknete Nudeln, Gabel. Durchmesser 24 cm. */

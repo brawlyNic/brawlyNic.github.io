@@ -5,7 +5,7 @@
 // Eine Szene ist { id, texte: ['s02_1', …], vorbereiten(f), einstellungen: [...], zeilen: [[Sekunde, Textkennung], …], toene: [[Sekunde, ton => …], …], ende(f) }.
 // Zusätzlich möglich: stimmen: [Textkennung, …] (nur Ton ohne Untertitel, abspielen mit ton.stimme(ton.puffer.s06_2)), warten: [[Sekunde, async f => …], …].
 // Mit buehne: true gelten die Kamerapunkte in den Koordinaten von f.b (siehe ort.js).
-// Eine Einstellung: { dauer, ort: 'draussen' | 'raum', mm, kam: [[Zeit 0..1, von, ziel, {mm, fokus, rolle}], …], wackeln, blende, weich, bild(f, t, k) }.
+// Eine Einstellung: { dauer, ort: 'draussen' | 'raum', mm, kam: [[Zeit 0..1, von, ziel, {mm, fokus, rolle}], …], wackeln, blende, weich, bild(f, t, k) }. breit: true zeigt hochkant die volle Breite des Querformats, etwa für Schrift.
 // bild() wird jedes Bild gerufen und setzt alles absolut aus der Zeit, deshalb kann jede Szene an jede Stelle springen (film.zeige(id, Sekunde) für Standbilder).
 import * as T from '../three.min.js';
 import { allgemein } from '../material.js';
@@ -46,9 +46,9 @@ export function abspieler(spiel, szenen) {
     return d;
   }
   // Bildausschnitt: quer 2,39:1, hochkant fast quadratisch. Das Objektiv gilt für die Breite des Querformats.
-  function ausschnitt(mm) {
+  function ausschnitt(mm, breit) {
     const b = innerWidth, h = innerHeight, a = b / h, film = a > 1.2 ? Math.max(a, 2.39) : Math.max(a, 1.15), hoch = b / film / h, quer = 18 / mm;
-    const tan = quer / 2.39 * Math.pow(2.39 / film, .5) / hoch; kamera.fov = Math.atan(tan) * 360 / Math.PI; kamera.updateProjectionMatrix();
+    const tan = quer / 2.39 * Math.pow(2.39 / film, breit ? 1 : .5) / hoch; kamera.fov = Math.atan(tan) * 360 / Math.PI; kamera.updateProjectionMatrix();
     allgemein.punkt.value = ende.b.value ? post.bild.height / tan * .5 : 400; const rand = Math.round((1 - hoch) / 2 * h); oben.style.height = unten.style.height = lauf.offen ? rand + 'px' : 0;
     text.style.bottom = Math.max(rand > 90 ? rand - 78 : rand + 14, 14) + 'px'; return hoch;
   }
@@ -61,7 +61,7 @@ export function abspieler(spiel, szenen) {
     auge.x += r(.71, 1) * w * .3; auge.y += r(.83, 4) * w * .3; blick.x += r(.93, 2) * w; blick.y += r(1.13, 7) * w;
     const st = (lauf.stoss || 0); if (st) { const u = auge.distanceTo(blick) * .02 * st; blick.x += Math.sin(t * 61) * u; blick.y += Math.sin(t * 73 + 1) * u; auge.y += Math.sin(t * 47) * u * .25; }
     kamera.position.copy(auge); kamera.up.set(0, 1, 0); kamera.lookAt(blick); kamera.rotateZ(wert('rolle', 0) + r(.6, 3) * w * .05);
-    const mm = wert('mm', e.mm || 35), fokus = A[3]?.fokus === undefined ? 0 : wert('fokus', 0); optik.an = !!e.blende; optik.blende = e.blende || 0; optik.fokus = fokus || auge.distanceTo(blick); ausschnitt(mm); kamera.updateMatrixWorld();
+    const mm = wert('mm', e.mm || 35), fokus = A[3]?.fokus === undefined ? 0 : wert('fokus', 0); optik.an = !!e.blende; optik.blende = e.blende || 0; optik.fokus = fokus || auge.distanceTo(blick); ausschnitt(mm, e.breit); kamera.updateMatrixWorld();
   }
   function untertitel(k) { if (lauf.zeile === k) return; lauf.zeile = k; text.classList.toggle('an', !!k); if (k) { const [wer, was] = TEXTE[k]; text.className = 'text an ' + wer; text.children[0].textContent = NAMEN[wer]; text.children[1].textContent = was; } }
 
@@ -88,7 +88,7 @@ export function abspieler(spiel, szenen) {
 
   async function beginnen(id) {
     const def = szenen[id]; if (!def) throw new Error('Szene fehlt: ' + id); if (lauf) throw new Error('Es läuft schon eine Szene');
-    const l = lauf = { def, t: 0, spiel, kamera, vorher: { nah: kamera.near, fern: kamera.far, helm: spiel.helm.intensity, dunst: ende.dunst.value.w, sfarbe: ende.sfarbe.value.clone(), belichtung: ende.belichtung.value, blende: 1 }, gesamt: def.einstellungen.reduce((s, e) => s + e.dauer, 0), schwarz: 0, pegel: 0, dauern: {}, zeile: null };
+    const l = lauf = { def, t: 0, spiel, kamera, vorher: { nah: kamera.near, fern: kamera.far, helm: spiel.helm.intensity, dunst: ende.dunst.value.w, sfarbe: ende.sfarbe.value.clone(), belichtung: ende.belichtung.value, blende: 1, strom: allgemein.strom.value, raum: spiel.raum }, gesamt: def.einstellungen.reduce((s, e) => s + e.dauer, 0), schwarz: 0, pegel: 0, dauern: {}, zeile: null };
     // Raumwechsel mitten im Film: neue Grundwerte übernehmen
     l.abmelden = spiel.an('raum', r => { l.vorher.dunst = ende.dunst.value.w; l.vorher.sfarbe = ende.sfarbe.value.clone(); l.vorher.belichtung = ende.belichtung.value; void r; });
     document.body.classList.add('film'); wurzel.hidden = false; post.blende = 0; l.wartet = true;
@@ -100,12 +100,12 @@ export function abspieler(spiel, szenen) {
   }
   async function aufraeumen(l) {
     l.abmelden(); l.lampeZurueck?.(); await l.def.ende?.(l); spiel.kameraFuehrung = null; lauf = null; l.aussen?.weg(); optik.weg(); optik.an = false; kamera.near = l.vorher.nah; kamera.far = l.vorher.fern; spiel.helm.intensity = l.vorher.helm;
-    ende.dunst.value.w = l.vorher.dunst; ende.sfarbe.value.copy(l.vorher.sfarbe); ende.belichtung.value = l.vorher.belichtung; allgemein.strom.value = 1; titel.style.opacity = 0;
+    ende.dunst.value.w = l.vorher.dunst; ende.sfarbe.value.copy(l.vorher.sfarbe); ende.belichtung.value = l.vorher.belichtung; allgemein.strom.value = spiel.raum === l.vorher.raum ? l.vorher.strom : 1; titel.style.opacity = 0;
     text.classList.remove('an'); knopf.classList.remove('an'); oben.style.height = unten.style.height = 0; setTimeout(() => { if (!lauf) wurzel.hidden = true; }, 700); document.body.classList.remove('film'); spiel.groesse();
   }
   const film = async id => {
       if (!(id in szenen) || lauf || belegt) return false;
-      belegt = true; try { return await abspielen(id); } finally { belegt = false; }
+      belegt = true; spiel.stimme?.stopp(); try { return await abspielen(id); } finally { belegt = false; }
   };
   const abspielen = async id => {
       if (post.blende > 0 && spiel.laeuft) await spiel.blende(0, .5);

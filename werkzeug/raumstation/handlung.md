@@ -24,21 +24,21 @@ sie wie die Bedrohung, später ist sie die Einzige, der man trauen kann. Sie hat
 
 ## Ablauf
 
-Die Minuten sind geplant und noch nicht gemessen. Zwischenszenen sind enthalten.
+Die Minuten schätzt `pruefen.mjs` aus Zielen, Gegnern, Texten und Zwischenszenen. Die Annahmen stehen dort, gemessen ist noch nichts.
 
 | Nr. | Kapitel | Raum (`id`) | Min. | Ziel | Begegnungen | Stimmung |
 |---|---|---|---|---|---|---|
 | 1 | Probelauf | Trainingsraum auf der Lumen (`training`) | 8 | Laufen, umschauen, benutzen, schießen, Granate werfen | nur Zielscheiben | sauber, hell, sicher |
-| 2 | Niemand antwortet | Beobachtungsdeck C-07 (`deck`) | 10 | Notstrom herstellen, Logbuch lesen, Tür zu den Quartieren öffnen | keine, nur Geräusche und eine Silhouette | leer, wartend |
-| 3 | Einundvierzig Betten | Quartiere (`gang`) | 15 | Kajas Kabine finden, Sprachschloss umgehen | erste Kriecher aus den Schächten, dann 1 Jäger | eng, privat |
-| 4 | Schwere Fracht | Frachtraum (`fracht`) | 17 | Drei Energiezellen zum Kran, Tor freiräumen | drei Wellen aus Kriechern und Jägern | hoch, unübersichtlich |
-| 5 | Was hier wächst | Gärten (`garten`) | 20 | Drei Ventile schließen, Ursprung finden | 2 streifende Jäger (schleichen), Kriecher im Bewuchs | schön und falsch |
-| 6 | Kaja | Krankenstation (`labor`) | 15 | Kajas ganze Aufnahme zusammensetzen, entkommen | erst still, dann Ansturm | kalt, traurig |
-| 7 | Edda | Reaktor (`reaktor`) | 17 | Kühlung umleiten, Triebwerke scharf machen, Edda schützen | lange Verteidigung, am Ende 2 Jäger | heiß, laut |
+| 2 | Niemand antwortet | Beobachtungsdeck C-07 (`deck`) | 8 | Notstrom herstellen, Türsteuerung neu starten, Tür zu den Quartieren öffnen | keine, nur Geräusche und eine Silhouette | leer, wartend |
+| 3 | Einundvierzig Betten | Quartiere (`gang`) | 12 | Lüftungsschotts schließen, Kajas Kabine finden, Sprachschloss umgehen | erste Kriecher aus den Schächten, dann 1 Jäger | eng, privat |
+| 4 | Schwere Fracht | Frachtraum (`fracht`) | 14 | Container entriegeln, drei Energiezellen zum Kran, Tor freiräumen | drei Wellen aus Kriechern und Jägern | hoch, unübersichtlich |
+| 5 | Was hier wächst | Gärten (`garten`) | 17 | Vier Helme, drei Ventile, drei Nester verbrennen, Ursprung finden | 2 streifende Jäger (schleichen), Kriecher im Bewuchs | schön und falsch |
+| 6 | Kaja | Krankenstation (`labor`) | 13 | Gewebeproben prüfen, Kajas ganze Aufnahme zusammensetzen, entkommen | erst still, dann Ansturm | kalt, traurig |
+| 7 | Edda | Reaktor (`reaktor`) | 16 | Kühlung umleiten, Brennstäbe einsetzen, Triebwerke scharf machen, Edda schützen | lange Verteidigung, am Ende 2 Jäger | heiß, laut |
 | 8 | Nyx im Fenster | Beobachtungsdeck, verändert (`deck`) | 8 | Kurs in die Atmosphäre setzen | Kriecher, 2 Jäger | Rot, Station kippt |
-| 9 | Das letzte Wort | Hangar (`hangar`) | 10 | Funk abschalten, die Brutmutter besiegen, Lumen erreichen | Brutmutter (Endgegner, „der Chor“), Kriecher | Zeitdruck |
+| 9 | Das letzte Wort | Hangar (`hangar`) | 14 | Lumen betanken, Funk abschalten, die Brutmutter besiegen, Lumen erreichen | Brutmutter (Endgegner, „der Chor“), Kriecher | Zeitdruck |
 
-Zusammen 120 Minuten. Warum am Ende der Hangar: Beim Andocken an Schleuse 2 reißt der Kragen, Lotse zieht die Lumen ab und kann nur dort landen.
+Zusammen etwa 1 Stunde 50, wer sich umsieht oder öfter verliert, braucht zwei Stunden und mehr. Warum am Ende der Hangar: Beim Andocken an Schleuse 2 reißt der Kragen, Lotse zieht die Lumen ab und kann nur dort landen.
 Fehlt ein Raum noch, endet das Spiel nach dem letzten fertigen Kapitel mit „Fortsetzung folgt“.
 
 Waffen: Die Pistole und zwei Granaten hat man ab dem Training. Munition und weitere Granaten liegen ab Kapitel 2 in den Räumen.
@@ -78,13 +78,15 @@ Rund 11 Minuten. Die gesprochenen Zeilen stehen unter `SZENEN` in `geschichte.js
 Die Handlung braucht diese Namen unter `punkte` in den Raumdaten, als `[x, y, z]` in Metern, erreichbar aus 1,6 m Abstand. `start` ist der Eintritt,
 `ausgang` die Tür zum nächsten Kapitel, `brut1` bis `brut4` sind Stellen, an denen Aliens auftauchen.
 
+Die Orte für `deck` stehen schon in `geschichte.js`. Fehlt ein Ort, überspringt das Spiel ihn und meldet es in der Konsole.
+
 | Raum | Orte |
 |---|---|
 | `training` | `start` `markierung` `terminal` `waffe` `schiessstand` `granaten` `wurfziel` `ausgang` |
-| `deck` | `start` `sicherung` `logbuch` `pult` `quartiertuer` `kiste` `kurs` `ausgang` `brut1`–`brut4` |
-| `gang` | `start` `spind` `messe` `kabine` `rekorder` `sprachschloss` `ausgang` `brut1`–`brut4` |
-| `fracht` | `start` `zelle1` `zelle2` `zelle3` `kran` `granaten` `frachtbuch` `ausgang` `brut1`–`brut4` |
-| `garten` | `start` `ventil1` `ventil2` `ventil3` `beet` `proben` `ausgang` `brut1`–`brut4` |
-| `labor` | `start` `akte1` `akte2` `akte3` `bett` `schleuse` `ausgang` `brut1`–`brut4` |
-| `reaktor` | `start` `scheibe` `kuehlung1` `kuehlung2` `kuehlung3` `steuerstab` `ausgang` `brut1`–`brut4` |
-| `hangar` | `start` `funk` `tankschlauch` `klammer1` `klammer2` `lumen` `ausgang` `brut1`–`brut4` |
+| `deck` | `start` `sicherung` `server` `spinde` `tanks` `logbuch` `pult` `kurs` `kiste` `quartiertuer` `ausgang` `brut1`–`brut4` |
+| `gang` | `start` `spind` `messe` `schott1` `schott2` `schott3` `kabine` `rekorder` `sprachschloss` `ausgang` `brut1`–`brut4` |
+| `fracht` | `start` `frachtbuch` `granaten` `container1` `container2` `container3` `zelle1` `zelle2` `zelle3` `kran` `ausgang` `brut1`–`brut4` |
+| `garten` | `start` `helm1` `helm2` `helm3` `helm4` `ventil1` `ventil2` `ventil3` `nest1` `nest2` `nest3` `proben` `beet` `ausgang` `brut1`–`brut4` |
+| `labor` | `start` `generator` `probe1` `probe2` `probe3` `analyse` `akte1` `akte2` `akte3` `bett` `schleuse` `ausgang` `brut1`–`brut4` |
+| `reaktor` | `start` `scheibe` `kuehlung1` `kuehlung2` `kuehlung3` `stab1` `stab2` `stab3` `steuerstab` `ausgang` `brut1`–`brut4` |
+| `hangar` | `start` `funk` `pumpe` `tankschlauch` `klammer1` `klammer2` `lumen` `brut1`–`brut4` |

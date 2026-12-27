@@ -2,7 +2,7 @@
 // 1. Die falsche Kaja benutzt nur Schnipsel aus echten Aufnahmen. 2. Alle Verweise stimmen. 3. Fertige Räume haben alle benannten Orte.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { SPRECHER, LOGS, SZENEN, KAPITEL } from '../../spiele/raumstation/geschichte.js';
+import { SPRECHER, LOGS, SZENEN, ORTE, KAPITEL } from '../../spiele/raumstation/geschichte.js';
 
 const fehler = [], glatt = s => ' ' + s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
 const archiv = Object.values(LOGS).filter(l => l.wer === 'kaja').map(l => glatt(l.text.join(' ')));
@@ -24,6 +24,7 @@ for (const k of KAPITEL) {
   k.schritte.forEach((s, i) => {
     const wo = `${k.id}/${i + 1}`;
     if (s.art === 'szene') { gespielt.add(s.id); if (!SZENEN[s.id]) fehler.push(`${wo}: Szene ${s.id} fehlt`); }
+    if (s.art === 'ausgang') o.add('ausgang');
     for (const n of [s.ort, s.zu, ...(s.orte || [])]) if (n) o.add(n);
     (s.zeilen || []).concat(s.falsch || []).forEach(z => zeile(wo, z));
     for (const w of [s.start, s.danach, ...(s.je || [])]) { wirkung(wo, w); (w?.neu || []).forEach(n => o.add(n[2])); }
@@ -39,9 +40,29 @@ const datei = r => [`${r}/raum.bin`, `${r}.bin`, ...(r === 'deck' ? ['raum.bin']
 for (const [r, o] of Object.entries(orte)) {
   const u = datei(r); if (!u) { console.log(`${r}: noch kein Raum`); continue; }
   const p = zlib.gunzipSync(fs.readFileSync(u)), k = JSON.parse(p.subarray(4, 4 + p.readUInt32LE(0)).toString());
-  const fehlt = [...o].filter(n => !k.punkte[n]); console.log(`${r}: ${fehlt.length ? 'es fehlen ' + fehlt.join(', ') : 'alle Orte da'}`);
+  const fehlt = [...o].filter(n => !k.punkte[n] && !k.punkte.ziele?.[n] && !ORTE[r]?.[n]); console.log(`${r}: ${fehlt.length ? 'es fehlen ' + fehlt.join(', ') : 'alle Orte da'}`);
 }
+// Geschätzte Spielzeit. Annahmen in Sekunden, bis echte Messungen da sind: Weg samt Suchen je Ziel, Kampf je Wesen, Lesezeit wie im Spiel,
+// dazu ein Fünftel der Kampfzeit für verlorene Kämpfe.
+const WEG = 26, KAMPF = { kriecher: 6, jaeger: 25, brutmutter: 240 }, lesen = z => z.reduce((a, [, t]) => a + 1.5 + String(t).length * .062, 0);
+const dauer = k => {
+  let t = k.id === 'probelauf' ? 360 : 40, kampf = 0;            // 40 s zum Umsehen, das Training rechnet mit 6 Minuten
+  const da = l => (l || []).reduce((a, [art, n]) => a + KAMPF[art] * n, 0);
+  const w = x => { if (!x) return; if (x.log && !x.stumm) t += lesen(LOGS[x.log].text.map(z => ['', z])); if (x.funk) t += lesen(x.funk) * .5; kampf += da(x.neu); };   // Funk läuft halb nebenbei
+  for (const f of k.funde || []) { t += WEG * .6; w(f); }
+  for (const s of k.schritte) {
+    if (s.art === 'szene') t += SZENEN[s.id].sekunden;
+    if (s.zeilen) t += lesen(s.zeilen) * .5;
+    t += (s.orte?.length || (/geh|ausgang/.test(s.art) ? 1 : 0)) * (WEG + (s.halten || 0)) * (s.art === 'bringe' ? 2 : s.art === 'folge' ? 1.4 : 1);
+    const wellen = (s.wellen || []).reduce((a, x) => a + da(x), 0);
+    if (s.art === 'halte') t += Math.max(s.sekunden, wellen); else kampf += wellen;
+    [s.start, s.danach, ...(s.je || [])].forEach(w);
+  }
+  return (t + kampf * 1.2) / 60;
+};
+let gesamt = 0;
+for (const k of KAPITEL) { const m = dauer(k); gesamt += m; console.log(`  ${k.titel.padEnd(20)} ${m.toFixed(0).padStart(3)} min`); }
 const woerter = Object.values(LOGS).flatMap(l => l.text).join(' ').split(/\s+/).length;
-console.log(`${KAPITEL.length} Kapitel, ${KAPITEL.reduce((a, k) => a + k.minuten, 0)} geplante Minuten, ${Object.keys(LOGS).length} Logbücher (${woerter} Wörter), Szenen ${Object.values(SZENEN).reduce((a, s) => a + s.sekunden, 0)} s`);
+console.log(`${KAPITEL.length} Kapitel, etwa ${gesamt.toFixed(0)} Minuten geschätzt, ${Object.keys(LOGS).length} Logbücher (${woerter} Wörter), Szenen ${Object.values(SZENEN).reduce((a, s) => a + s.sekunden, 0)} s`);
 if (fehler.length) { console.error(fehler.join('\n')); process.exit(1); }
 console.log('Geschichte in Ordnung');

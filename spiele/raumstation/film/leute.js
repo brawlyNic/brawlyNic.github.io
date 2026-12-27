@@ -36,7 +36,7 @@ function hand(b, haut) {      // rechte Hand, Handgelenk im Ursprung, Finger nac
   const finger = [F(-.030, .078, .5), F(-.010, .088, .42), F(.011, .082, .5), F(.030, .064, .62)], daumen = [[-.026, -.025, .008], [-.052, -.056, .022], [-.055, -.088, .036]];
   b.stil({ f: haut, tafel: 0, rau: .62, met: 0 }); b.sdf((x, y, z) => {
     let d = glied(x, y, z, [-.014, -.03, 0], [-.018, -.08, 0], .026, .022, .62); d = weich(d, glied(x, y, z, [.014, -.03, 0], [.018, -.08, 0], .026, .021, .62), .02); d = weich(d, glied(x, y, z, [0, .03, 0], [0, -.02, 0], .024, .026, .75), .02);
-    for (const f of [...finger, daumen]) { let e = 1; for (let i = 1; i < f.length; i++) e = weich(e, glied(x, y, z, f[i - 1], f[i], .0098 - i * .0006, .0092 - i * .0006), .004); d = weich(d, e, .009); } return d; }, [-.08, -.2, -.04], [.06, .06, .1], .0062);
+    for (const f of [...finger, daumen]) { let e = 1; for (let i = 1; i < f.length; i++) e = weich(e, glied(x, y, z, f[i - 1], f[i], .0112 - i * .0008, .0106 - i * .0008), .004); d = weich(d, e, .009); } return d; }, [-.08, -.2, -.04], [.06, .06, .11], .005);
 }
 export class Figur {
   /** wer: 'edda' | 'kaja' */

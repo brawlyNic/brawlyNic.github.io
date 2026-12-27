@@ -3,6 +3,8 @@
 // spiel.film('s02_anflug') liefert ein Promise: true am Ende oder nach dem Überspringen, false wenn es die Szene (noch) nicht gibt. spiel.film.hat(id), spiel.film.laeuft().
 //
 // Eine Szene ist { id, texte: ['s02_1', …], vorbereiten(f), einstellungen: [...], zeilen: [[Sekunde, Textkennung], …], toene: [[Sekunde, ton => …], …], ende(f) }.
+// Zusätzlich möglich: stimmen: [Textkennung, …] (nur Ton ohne Untertitel, abspielen mit ton.stimme(ton.puffer.s06_2)), warten: [[Sekunde, async f => …], …].
+// Mit buehne: true gelten die Kamerapunkte in den Koordinaten von f.b (siehe ort.js).
 // Eine Einstellung: { dauer, ort: 'draussen' | 'raum', mm, kam: [[Zeit 0..1, von, ziel, {mm, fokus, rolle}], …], wackeln, blende, weich, bild(f, t, k) }.
 // bild() wird jedes Bild gerufen und setzt alles absolut aus der Zeit, deshalb kann jede Szene an jede Stelle springen (film.zeige(id, Sekunde) für Standbilder).
 import * as T from '../three.min.js';
@@ -40,7 +42,7 @@ export function abspieler(spiel, szenen) {
 
   async function laden(def) {
     dauern ||= fetch('film/stimmen/dauer.json').then(a => a.json()).catch(() => ({})); const d = await dauern, c = spiel.klang.ctx;
-    if (c) await Promise.all(def.zeilen.map(async ([, k]) => { try { puffer[k] ||= await c.decodeAudioData(await (await fetch(`film/stimmen/${k}.mp3`)).arrayBuffer()); } catch (f) { console.warn('Stimme fehlt', k, f); } }));
+    if (c) await Promise.all([...def.zeilen.map(z => z[1]), ...def.stimmen || []].map(async k => { try { puffer[k] ||= await c.decodeAudioData(await (await fetch(`film/stimmen/${k}.mp3`)).arrayBuffer()); } catch (f) { console.warn('Stimme fehlt', k, f); } }));
     return d;
   }
   // Bildausschnitt: quer 2,39:1, hochkant fast quadratisch. Das Objektiv gilt für die Breite des Querformats.
@@ -52,7 +54,7 @@ export function abspieler(spiel, szenen) {
   }
   const auge = new T.Vector3(), blick = new T.Vector3();
   function fahre(e, k, t) {
-    const S = e.kam, n = S.length; let i = 0; while (i < n - 2 && k >= S[i + 1][0]) i++; const A = S[i], B = S[Math.min(i + 1, n - 1)], O = S[Math.max(i - 1, 0)], U = S[Math.min(i + 2, n - 1)];
+    const S = e.buehne && lauf.b ? (lauf.fahrten ||= new Map()).get(e) || lauf.fahrten.set(e, lauf.b.fahrt(e.kam)).get(e) : e.kam, n = S.length; let i = 0; while (i < n - 2 && k >= S[i + 1][0]) i++; const A = S[i], B = S[Math.min(i + 1, n - 1)], O = S[Math.max(i - 1, 0)], U = S[Math.min(i + 2, n - 1)];
     let q = B[0] > A[0] ? klemme((k - A[0]) / (B[0] - A[0])) : 0; if (e.weich) q = stufe(q); const m = (f, j) => n > 2 ? spline(O[f][j], A[f][j], B[f][j], U[f][j], q) : A[f][j] + (B[f][j] - A[f][j]) * q;
     auge.set(m(1, 0), m(1, 1), m(1, 2)); blick.set(m(2, 0), m(2, 1), m(2, 2)); const wert = (n2, sonst) => { const a = A[3]?.[n2] ?? sonst, b = B[3]?.[n2] ?? a; return a + (b - a) * stufe(q); };
     const w = (e.wackeln ?? .3) * auge.distanceTo(blick) * .004, r = (f, p) => Math.sin(t * f + p) + .6 * Math.sin(t * f * 2.31 + p * 1.7) + .3 * Math.sin(t * f * 5.3 + p * 2.9);
@@ -108,7 +110,7 @@ export function abspieler(spiel, szenen) {
   const abspielen = async id => {
       if (post.blende > 0 && spiel.laeuft) await spiel.blende(0, .5);
       let l; try { spiel.kameraFuehrung = fuehrung; l = await beginnen(id); } catch (f) { console.error('Zwischenszene', id, f); if (lauf) await aufraeumen(lauf); spiel.kameraFuehrung = null; await spiel.blende(1, .5); return false; }
-      l.ton = filmton(spiel.klang); l.offen = true; const fertig = new Promise(r => { l.fertig = r; }); l.wartet = false; setTimeout(() => { if (lauf === l) knopf.classList.add('an'); }, 1200);
+      l.ton = filmton(spiel.klang); if (l.ton) l.ton.puffer = puffer; l.offen = true; const fertig = new Promise(r => { l.fertig = r; }); l.wartet = false; setTimeout(() => { if (lauf === l) knopf.classList.add('an'); }, 1200);
       await fertig; const hart = l.def.anschluss && l.raus === undefined; l.fest = true; l.ton?.ende(hart ? 2.5 : .5); if (!hart) post.blende = 0; await aufraeumen(l); if (!hart) await spiel.blende(1, .8); else post.blende = 1; return true;
   };
   return Object.assign(film, {

@@ -30,9 +30,9 @@ Die Minuten sind geplant und noch nicht gemessen. Zwischenszenen sind enthalten.
 |---|---|---|---|---|---|---|
 | 1 | Probelauf | Trainingsraum auf der Lumen (`training`) | 8 | Laufen, umschauen, benutzen, schießen, Granate werfen | nur Zielscheiben | sauber, hell, sicher |
 | 2 | Niemand antwortet | Beobachtungsdeck C-07 (`deck`) | 10 | Notstrom herstellen, Logbuch lesen, Tür zu den Quartieren öffnen | keine, nur Geräusche und eine Silhouette | leer, wartend |
-| 3 | Einundvierzig Betten | Quartiere (`quartiere`) | 15 | Kajas Kabine finden, Sprachschloss umgehen | erste Kriecher aus den Schächten, dann 1 Jäger | eng, privat |
+| 3 | Einundvierzig Betten | Quartiere (`gang`) | 15 | Kajas Kabine finden, Sprachschloss umgehen | erste Kriecher aus den Schächten, dann 1 Jäger | eng, privat |
 | 4 | Schwere Fracht | Frachtraum (`fracht`) | 17 | Drei Energiezellen zum Kran, Tor freiräumen | drei Wellen aus Kriechern und Jägern | hoch, unübersichtlich |
-| 5 | Was hier wächst | Gärten (`gaerten`) | 20 | Drei Ventile schließen, Ursprung finden | 2 streifende Jäger (schleichen), Kriecher im Bewuchs | schön und falsch |
+| 5 | Was hier wächst | Gärten (`garten`) | 20 | Drei Ventile schließen, Ursprung finden | 2 streifende Jäger (schleichen), Kriecher im Bewuchs | schön und falsch |
 | 6 | Kaja | Krankenstation (`labor`) | 15 | Kajas ganze Aufnahme zusammensetzen, entkommen | erst still, dann Ansturm | kalt, traurig |
 | 7 | Edda | Reaktor (`reaktor`) | 17 | Kühlung umleiten, Triebwerke scharf machen, Edda schützen | lange Verteidigung, am Ende 2 Jäger | heiß, laut |
 | 8 | Nyx im Fenster | Beobachtungsdeck, verändert (`deck`) | 8 | Kurs in die Atmosphäre setzen | Kriecher, 2 Jäger | Rot, Station kippt |
@@ -82,9 +82,9 @@ Die Handlung braucht diese Namen unter `punkte` in den Raumdaten, als `[x, y, z]
 |---|---|
 | `training` | `start` `markierung` `terminal` `waffe` `schiessstand` `granaten` `wurfziel` `ausgang` |
 | `deck` | `start` `sicherung` `logbuch` `pult` `quartiertuer` `kiste` `kurs` `ausgang` `brut1`–`brut4` |
-| `quartiere` | `start` `spind` `messe` `kabine` `rekorder` `sprachschloss` `ausgang` `brut1`–`brut4` |
+| `gang` | `start` `spind` `messe` `kabine` `rekorder` `sprachschloss` `ausgang` `brut1`–`brut4` |
 | `fracht` | `start` `zelle1` `zelle2` `zelle3` `kran` `granaten` `frachtbuch` `ausgang` `brut1`–`brut4` |
-| `gaerten` | `start` `ventil1` `ventil2` `ventil3` `beet` `proben` `ausgang` `brut1`–`brut4` |
+| `garten` | `start` `ventil1` `ventil2` `ventil3` `beet` `proben` `ausgang` `brut1`–`brut4` |
 | `labor` | `start` `akte1` `akte2` `akte3` `bett` `schleuse` `ausgang` `brut1`–`brut4` |
 | `reaktor` | `start` `scheibe` `kuehlung1` `kuehlung2` `kuehlung3` `steuerstab` `ausgang` `brut1`–`brut4` |
 | `hangar` | `start` `funk` `tankschlauch` `klammer1` `klammer2` `lumen` `ausgang` `brut1`–`brut4` |

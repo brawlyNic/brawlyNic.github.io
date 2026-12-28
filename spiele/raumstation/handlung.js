@@ -6,7 +6,7 @@ import { handgriffe } from './handgriffe.js';
 
 export async function einrichten(spiel) {
   const { ich, merker, allgemein } = spiel; let h, frisch = true, strom = 1; const griffe = handgriffe(spiel);
-  const text = anzeige(spiel, () => h.laden(), () => { for (const k of ['training', 'fracht.kran']) merker.setze(k, 0); h.neu(); });
+  const text = anzeige(spiel, () => h.laden(), () => spiel.titel());
   // Im Beobachtungsdeck heißt die Tür zum nächsten Raum anders
   const tuer = () => spiel.raum.tueren.ausgang || spiel.raum.tueren.quartiertuer;
   const welt = {

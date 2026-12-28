@@ -15,16 +15,16 @@ const STIL = `
 #h-funk.schrift{font-size:23px;letter-spacing:.03em}
 #h-kapitel{position:fixed;left:50%;top:26%;transform:translateX(-50%);width:calc(100vw - 56px);text-align:center;font-size:clamp(38px,6vw,64px);line-height:1;font-weight:600;text-wrap:balance;text-shadow:0 2px 24px #000c;opacity:0;transition:opacity 1s}
 #h-kapitel.an{opacity:1}
-#h-schluss{background:#05080a}
-#pause{background:#05080aeb;overflow-y:auto;touch-action:pan-y;justify-content:safe center}
+#h-schluss{background:#05080a;z-index:7}
+#pause{background:#05080ad9;overflow-y:auto;touch-action:pan-y;justify-content:safe center}
 #pause>*{flex:none}
 .h-marke{position:fixed;left:0;top:0;pointer-events:none;text-align:center;font-size:16px;line-height:1.2;text-shadow:0 1px 6px #000;font-variant-numeric:tabular-nums}
 .h-marke::before{content:"";display:block;width:13px;height:13px;margin:0 auto 5px;background:#ffb35c;box-shadow:0 0 0 2px #05080acc;transform:rotate(45deg)}
-#h-archiv{touch-action:pan-y;width:min(620px,100%)}
-#h-archiv details{border-top:1px solid #ffffff26}
-#h-archiv summary{min-height:44px;display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:600}
-#h-archiv summary small{font-size:16px;font-weight:400;color:#aebdbd}
-#h-archiv p{margin:0 0 10px}
+#archiv{touch-action:pan-y;width:min(620px,100%)}
+#archiv details{border-top:1px solid #ffffff26}
+#archiv summary{min-height:44px;display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:600}
+#archiv summary small{font-size:16px;font-weight:400;color:#aebdbd}
+#archiv p{margin:0 0 10px}
 @media(max-height:480px){#h-funk{font-size:18px;padding:6px 14px}#h-ziel b{font-size:18px}#h-unten{gap:7px;bottom:12px;width:min(480px,50vw)}}
 @media(orientation:landscape){.touch #h-ziel{max-width:calc(50vw - 110px)}}
 @media(orientation:portrait){.touch #h-unten{bottom:270px}.touch #hinweis{bottom:400px}}`;
@@ -32,15 +32,14 @@ const STIL = `
 const bau = (tag, id, eltern, html = '') => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html; eltern.append(e); return e; };
 const DAUER = t => 1.5 + t.length * .062;       // Lesezeit eines Untertitels in Sekunden
 
-/** spiel: Gerüst. laden() setzt am Speicherpunkt fort, neu() beginnt von vorn */
+/** spiel: Gerüst. laden() setzt am Speicherpunkt fort, neu() führt nach dem Ende ins Hauptmenü */
 export function anzeige(spiel, laden, neu) {
   const $ = id => document.getElementById(id), { kamera, klang, hud } = spiel, knopf = $('benutzen');
   bau('style', '', document.head, STIL);
   const zielFeld = bau('div', 'h-ziel', hud, '<b></b><span hidden></span>'), titelFeld = bau('div', 'h-kapitel', hud), unten = bau('div', 'h-unten', hud);
   const funkFeld = bau('p', 'h-funk', unten); funkFeld.hidden = true; funkFeld.setAttribute('aria-live', 'polite');
   const schluss = bau('div', 'h-schluss', document.body, '<h2></h2><p></p><button class="haupt"></button>'); schluss.className = 'schirm'; schluss.hidden = true;
-  const archivKopf = bau('h2', '', $('pause')), archivFeld = bau('div', 'h-archiv', $('pause'));
-  archivKopf.style.fontSize = '26px'; archivKopf.textContent = 'Logbücher'; archivKopf.hidden = true;
+  const archivFeld = $('archiv');                // Seite „Logbücher“ in menue.js
   const p = new Vector3(), marken = []; let reihe = [], jetzt = null, rest = 0, orte = [], meiner = null, titelUhr;
 
   const a = {
@@ -67,7 +66,7 @@ export function anzeige(spiel, laden, neu) {
     meldung: t => spiel.hinweis(t),
     kapitel(titel) { clearTimeout(titelUhr); titelFeld.textContent = titel; titelFeld.classList.add('an'); zielFeld.style.opacity = 0; titelUhr = setTimeout(() => { titelFeld.classList.remove('an'); titelUhr = setTimeout(() => { zielFeld.style.opacity = 1; }, 2600); }, 5000); /* dann ist der Ortsname oben links weg */ },
     archiv(ids) {
-      archivKopf.hidden = !ids.length; archivFeld.textContent = '';
+      archivFeld.textContent = '';
       for (const id of [...ids].reverse()) {
         const l = LOGS[id], d = bau('details', '', archivFeld, '<summary><span></span><small></small></summary>');
         d.querySelector('span').textContent = l.titel; d.querySelector('small').textContent = `${SPRECHER[l.wer].name}, Tag ${l.tag}`;
@@ -82,7 +81,7 @@ export function anzeige(spiel, laden, neu) {
     verloren: grund => a.schirm('Verloren', grund, 'Vom Speicherpunkt weiter', laden),
     ende(ganz, zeit) {
       const min = Math.max(1, Math.round(zeit / 60)), dauer = min === 1 ? '1 Minute' : `${min} Minuten`;
-      a.schirm(ganz ? 'Erebos ist verglüht' : 'Fortsetzung folgt', ganz ? `Du hast die Geschichte in ${dauer} durchgespielt.` : `Hier endet die Geschichte vorerst. Gespielt: ${dauer}.`, 'Von vorn beginnen', neu);
+      a.schirm(ganz ? 'Erebos ist verglüht' : 'Fortsetzung folgt', ganz ? `Du hast die Geschichte in ${dauer} durchgespielt.` : `Hier endet die Geschichte vorerst. Gespielt: ${dauer}.`, 'Zum Hauptmenü', neu);
     },
 
     takt(dt) {

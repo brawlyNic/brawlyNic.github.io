@@ -42,8 +42,9 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
   const Z = .15; let netz = null, netzUhr = 0;
   function raster() {
     const [x0, x1, z0, z1] = e.raum.grenzen, b = Math.ceil((x1 - x0) / Z) + 1, t = Math.ceil((z1 - z0) / Z) + 1, zu = new Uint8Array(b * t);
-    for (const [cx, cz, hx, hz, w, , an] of e.raum.kollision) {
-      if (an === false) continue; const c = Math.cos(w), s = Math.sin(w), r = Math.hypot(hx, hz) + .4;
+    const auto = Object.entries(e.raum.kasten).filter(([n]) => /tuer/.test(n)).map(([, k]) => k);       // Türen, die beim Näherkommen aufgehen
+    for (const kasten of e.raum.kollision) {
+      const [cx, cz, hx, hz, w, , an] = kasten; if (an === false || auto.includes(kasten)) continue; const c = Math.cos(w), s = Math.sin(w), r = Math.hypot(hx, hz) + .4;
       for (let j = Math.max(0, Math.floor((cz - r - z0) / Z)); j <= Math.min(t - 1, (cz + r - z0) / Z); j++) for (let i = Math.max(0, Math.floor((cx - r - x0) / Z)); i <= Math.min(b - 1, (cx + r - x0) / Z); i++) {
         const dx = x0 + i * Z - cx, dz = z0 + j * Z - cz, lx = Math.max(0, Math.abs(dx * c - dz * s) - hx), lz = Math.max(0, Math.abs(dx * s + dz * c) - hz); if (lx * lx + lz * lz < .094) zu[j * b + i] = 1;
       }
@@ -66,9 +67,14 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
   let abdruecken = .6, gegner = null, ausweich = 0, pfad = null, pfadUhr = 0, schluessel = '', schluesselZeit = 0, letzterOrt = [0, 0], festUhr = 0, seite = 1;
   const v = e.kamera.position.clone(), kopf = v.clone(), rad = v.clone();
   function schauen(x, y, z) { const k = e.kamera.position, dx = x - k.x, dy = y - k.y, dz = z - k.z; ich.drehung = Math.atan2(-dx, -dz); ich.neigung = Math.max(-1.4, Math.min(1.4, Math.atan2(dy, Math.hypot(dx, dz)))); }
-  function sicht(w) { v.copy(w.ort); v.y += (w.anDecke ? -.3 : (w.W?.hoch || .6) * .8); kopf.copy(e.kamera.position); return v.distanceTo(kopf) < 16 && e.welt.frei(kopf, v); }
+  function sicht(w) { v.copy(w.ort); v.y += (w.anDecke ? -.3 : (w.W?.hoch || .6) * .8); kopf.copy(e.kamera.position); return v.distanceTo(kopf) < (e.raum.draussen ? 24 : 16) && e.welt.frei(kopf, v); }
   const wo = () => { const s = e.merker.lies('handlung') || {}; return `${s.kapitel}/${s.schritt + 1} „${document.querySelector('#h-ziel')?.firstChild?.textContent || ''}“`; };
-  let letzter = '', schrittZeit = 0, film = '', fern = 0, peilUhr = 0; const gepeilt = new Set();
+  let letzter = '', schrittZeit = 0, film = '', fern = 0, peilUhr = 0; const gepeilt = new Set(); let flucht = null, fluchtUhr = 0;
+  // Wer mitten im Spiel anfängt, hat die Waffen der Kapitel davor dabei
+  const vorher = KAPITEL.slice(0, nr).flatMap(k => k.schritte).map(q => q.danach?.gib?.waffe).filter(Boolean); if (vorher.length) e.waffen.sammeln(0, 2, { bolzen: 10, gas: 100, zellen: 3 }); for (const w of vorher) e.waffen.sammeln(0, 0, { waffe: w });
+  /** Beste Waffe für den Abstand, für die noch etwas da ist */
+  function waehlen(b, d) { const da = k => b[k] && b[k + 'Magazin'] + b[k + 'Vorrat'] > 0; return da('bolzen') && d > 4 ? 'bolzen' : da('brenner') && d < 5.5 ? 'brenner' : b.magazin + b.schuss > 0 ? 'pistole' : da('bolzen') ? 'bolzen' : da('schall') && d < 9 ? 'schall' : null; }
+  let zug = 0; const b0 = () => e.waffen?.bestand();
   while (erg.zeit < SEK * 1) {
     for (let n = 0; n < 45; n++) {
       const los = [$('h-schluss')].find(s => s && !s.hidden);
@@ -77,10 +83,11 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
       if (UNSTERBLICH && e.leben) e.leben.unverwundbar = true;
       const s = e.merker.lies('handlung'), jetzt = s ? s.kapitel + '/' + s.schritt : '';
       if (jetzt !== letzter && s) { if (letzter) erg.schritte.push(`${letzter} ${(erg.zeit - schrittZeit).toFixed(0)} s`); if (letzter && s.kapitel !== letzter.split('/')[0]) { erg.fertig = true; return erg; } letzter = jetzt; schrittZeit = erg.zeit; }
-      if (erg.zeit - schrittZeit > 420) { erg.wo = wo() + ` bei ${ich.x.toFixed(1)}/${ich.z.toFixed(1)}, Aliens ${e.aliens?.wesen.map(w => `${w.art} ${w.zustand} ${w.ort.x.toFixed(1)}/${w.ort.y.toFixed(1)}/${w.ort.z.toFixed(1)}`).join(', ')}, Ziel ${JSON.stringify(h.ziele)}, Weg ${pfad ? pfad.rest.toFixed(2) + ' m Rest' : '-'}`; return erg; }
+      if (erg.zeit - schrittZeit > 600) { erg.wo = wo() + ` bei ${ich.x.toFixed(1)}/${ich.z.toFixed(1)}, Aliens ${e.aliens?.wesen.map(w => `${w.art} ${w.zustand} ${w.ort.x.toFixed(1)}/${w.ort.y.toFixed(1)}/${w.ort.z.toFixed(1)}`).join(', ')}, Ziel ${JSON.stringify(h.ziele)}, Weg ${pfad ? pfad.rest.toFixed(2) + ' m Rest' : '-'}, Vorrat ${JSON.stringify(b0())}`; return erg; }
       const q0 = schrittVon(s), frage = document.getElementById('h-wahl');
       if (!e.kameraFuehrung && q0?.art === 'szene' && !h.laeuft) { e.takt(DT); await schlaf(15); continue; }        // der Film lädt noch
       if (frage && !frage.hidden && q0?.art === 'wahl') { const i = q0.optionen.findIndex(o => o.richtig); for (const an of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(an, { code: 'Digit' + (i + 1), bubbles: true, cancelable: true })); erg.zeit += 8; e.takt(DT); continue; }
+      if (!e.kameraFuehrung && (!h.laeuft || (e.aliens?.anzahl() || 0) > (e.aliens?.wesen.length || 0))) { e.takt(DT); await schlaf(15); continue; }        // Raum oder Wesen laden noch
       if (e.kameraFuehrung) {            // Filme werden übersprungen, gezählt wird ihre Länge aus geschichte.js
         halte('KeyW', false); halte('KeyE', false); const f = schrittVon(s); if (f?.art === 'szene' && f.id !== film) { film = f.id; erg.zeit += SZENEN[f.id].sekunden; erg.film += SZENEN[f.id].sekunden; }
         if (n % 15 === 0) dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' })); e.takt(DT); await schlaf(4); continue;
@@ -89,19 +96,32 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
       // Gegner wählen
       if (n % 6 === 0) { gegner = null; let d = 99; for (const w of e.aliens?.wesen || []) { const a = w.ort.distanceTo(e.kamera.position); if (a < d && sicht(w)) { d = a; gegner = w; } } }
       const b = e.waffen?.bestand();
-      if (gegner && !gegner.tot && b?.pistole && b.magazin + b.schuss > 0) {
+      // Der Koloss ist nur verwundbar, wenn nach seinem Sturm die Klappen offen stehen. Bis dahin hält man Abstand
+      const zuKlappe = gegner?.klappeIst < .5 && gegner;
+      if (!zuKlappe) flucht = null; else if (!flucht || (fluchtUhr -= DT) < 0 || Math.hypot(flucht[0] - ich.x, flucht[2] - ich.z) < 1.2) {
+        fluchtUhr = 5; pfad = null; let best = -1e9; for (let i = 0; i < 60; i++) { const k = Math.floor(Math.random() * netz.zu.length); if (netz.zu[k]) continue; const x = netz.x0 + k % netz.b * Z, y = netz.z0 + Math.floor(k / netz.b) * Z, d = Math.hypot(x - gegner.ort.x, y - gegner.ort.z), w = -Math.abs(d - 13) - Math.hypot(x - ich.x, y - ich.z) * .5; if (w > best && weg(x, y, .5)?.rest < .5) { best = w; flucht = [x, 1, y]; } }
+      }
+      const womit = !zuKlappe && gegner && !gegner.tot && b?.pistole && waehlen(b, gegner.ort.distanceTo(e.kamera.position));
+      if (zug && q0?.art !== 'schmelze' && (!womit || womit === 'pistole' || (zug -= DT) <= 0)) { zug = 0; e.waffen.abzug(false); }
+      if (womit && b.aktiv !== womit) e.waffen.wechseln(womit);
+      if (womit) {
         halte('KeyE', false); halte('KeyW', false); const d = gegner.ort.distanceTo(e.kamera.position);
         halte('KeyS', d < 4); halte('KeyA', d < 9 && seite > 0); halte('KeyD', d < 9 && seite < 0); if (Math.random() < .01) seite = -seite;
-        v.copy(gegner.ort); v.y += gegner.anDecke ? -.3 : (gegner.W?.hoch || .6) * .6; if (gegner.art === 'brutmutter' && gegner.knochenOrt) { const i = gegner.kernLeben.findIndex(k => k > 0); if (i >= 0) gegner.knochenOrt('kern' + i, v); }
+        v.copy(gegner.ort); v.y += gegner.anDecke ? -.3 : (gegner.W?.hoch || .6) * .6; if (gegner.kernLeben && gegner.knochenOrt) { const i = gegner.kernLeben.findIndex(k => k > 0); if (i >= 0) gegner.knochenOrt('kern' + i, v); }
         schauen(v.x, v.y, v.z);
-        if ((abdruecken -= DT) < 0) { abdruecken = .32 + Math.random() * .25; const daneben = Math.random() > TREFFER; if (daneben) { ich.drehung += (Math.random() < .5 ? -1 : 1) * .12; } e.kamera.rotation.y = ich.drehung; e.kamera.rotation.x = ich.neigung; e.kamera.updateMatrixWorld(); const m = b.magazin; e.waffen.schiessen(); if (e.waffen.bestand().magazin < m) { erg.schuesse++; if (!daneben) erg.treffer++; } }
+        if (b.aktiv !== womit) { /* wechselt noch */ }
+        else if (womit !== 'pistole') { if (!zug && (abdruecken -= DT) < 0) { abdruecken = .3 + Math.random() * .3; if (womit === 'bolzen' && Math.random() > TREFFER) ich.drehung += .12; e.kamera.rotation.y = ich.drehung; e.kamera.rotation.x = ich.neigung; e.kamera.updateMatrixWorld(); if (b[womit + 'Magazin'] <= 0) e.waffen.nachladen(); else { zug = womit === 'bolzen' ? DT : womit === 'schall' ? 1.2 : .8; erg.schuesse++; e.waffen.abzug(true); } } }
+        else if ((abdruecken -= DT) < 0) { abdruecken = .32 + Math.random() * .25; const daneben = Math.random() > TREFFER; if (daneben) { ich.drehung += (Math.random() < .5 ? -1 : 1) * .12; } e.kamera.rotation.y = ich.drehung; e.kamera.rotation.x = ich.neigung; e.kamera.updateMatrixWorld(); const m = b.magazin; e.waffen.schiessen(); if (e.waffen.bestand().magazin < m) { erg.schuesse++; if (!daneben) erg.treffer++; } }
       } else {
-        halte('KeyS', false); halte('KeyA', false); halte('KeyD', false); abdruecken = .6; if (b && b.magazin < 5 && b.schuss) e.waffen.nachladen();
+        halte('KeyS', false); halte('KeyA', false); halte('KeyD', false); abdruecken = .6; if (b?.aktiv === 'pistole' ? b.magazin < 5 && b.schuss : b && b[b.aktiv + 'Magazin'] <= 0 && b[b.aktiv + 'Vorrat']) e.waffen.nachladen();
         let z = h.ziele, ziel = null; if (folge(s) && z.length > 1) { const o = ort(folge(s)[folge(s).length - z.length]); if (o) z = [o]; } if (z?.length) { let d = 1e9; for (const q of z) { const a = Math.hypot(q[0] - ich.x, q[2] - ich.z) + (JSON.stringify(q) === schluessel ? -1.5 : 0); if (a < d) { d = a; ziel = q; } } }
-        const kampf = !z?.length; if (kampf && e.aliens?.wesen.length) { const w = e.aliens.wesen.reduce((a, c) => a.ort.distanceTo(e.kamera.position) < c.ort.distanceTo(e.kamera.position) ? a : c); ziel = [w.ort.x, 1, w.ort.z]; }
+        const kampf = !z?.length; if (kampf && e.aliens?.wesen.length) { const w = e.aliens.wesen.reduce((a, c) => a.ort.distanceTo(e.kamera.position) < c.ort.distanceTo(e.kamera.position) ? a : c); ziel = [w.ort.x, 1, w.ort.z]; } if (flucht) ziel = flucht;
+        halte('ShiftLeft', !!flucht);
         if (q0?.art === 'peile' && ziel && Math.hypot(ziel[0] - ich.x, ziel[2] - ich.z) < 1.8) {
           halte('KeyW', false); const w = Math.atan2(-Math.sin(ich.drehung), -Math.cos(ich.drehung)), nah = q0.richtung.some((r, i) => !gepeilt.has(jetzt + i) && Math.abs(Math.atan2(Math.sin(w - r), Math.cos(w - r))) < .08);
           if (nah) { if ((peilUhr += DT) > (q0.halten || 3) + .4) { q0.richtung.forEach((r, i) => { if (Math.abs(Math.atan2(Math.sin(w - r), Math.cos(w - r))) < .08) gepeilt.add(jetzt + i); }); peilUhr = 0; } } else { peilUhr = 0; ich.drehung += DT * .5; }
+        } else if (q0?.art === 'schmelze' && ziel && b?.brenner && Math.hypot(ziel[0] - ich.x, ziel[2] - ich.z) < 4) {
+          halte('KeyW', false); const l = e.raum.punkte.loch || ziel; schauen(l[0], l[1], l[2]); if (b.aktiv !== 'brenner') e.waffen.wechseln('brenner'); else if (b.brennerMagazin <= 0) { zug = 0; e.waffen.abzug(false); e.waffen.nachladen(); } else if (!zug) { zug = 1; e.waffen.abzug(true); }
         } else if (ziel) {
           schluessel = JSON.stringify(ziel); const d = Math.hypot(ziel[0] - ich.x, ziel[2] - ich.z), da = !$('benutzen').hidden;
           const tuer = schrittVon(s)?.art === 'ausgang' && Object.values(e.raum.tueren).find(t => !t.zu && t.ziel && Math.hypot(t.ort[0] - ich.x, t.ort[2] - ich.z) < 1.8);
@@ -115,7 +135,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
           }
         } else { halte('KeyW', false); halte('KeyE', false); }
       }
-      const vorher = e.zeit; e.takt(DT); erg.zeit += DT;
+      e.takt(DT); erg.zeit += DT;
     }
     await schlaf(0);
   }

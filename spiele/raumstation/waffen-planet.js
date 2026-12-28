@@ -95,12 +95,13 @@ export function planetwaffen(g) {
     if (Math.random() < .3) klang.zischen(w, kamera); if (e.k >= 1) { eis.delete(e); spiel.melde('geschmolzen', e.name); g.melde('geschmolzen', { name: e.name }); }
   }
   const brenner = {
-    ...br, druecken() { if (brennt) return; brennt = true; brennLang = 0; brennUhr = .08; klang.flamme(true); }, loslassen: flammeAus, takt: brennerTakt, leeren() { flammeAus(); eis.clear(); brennende.clear(); }, get laeuft() { return brennt; },
+    ...br, druecken() { if (brennt) return; brennt = true; brennLang = 0; brennUhr = .08; klang.flamme(true); }, loslassen: flammeAus, takt: brennerTakt, leeren() { flammeAus(); brennende.clear(); }, get laeuft() { return brennt; },
     bewegen(z) { br.t.br_abzug.position.z = brennt ? .0045 : 0; const raus = z.laden ? sanft(z.laden.t, .3, .65) * (1 - sanft(z.laden.t, .95, 1.4)) : 0; br.t.br_flasche.position.set(-.14 * raus, -.3 * raus, .1 * raus); br.t.br_flasche.rotation.z = .5 * raus; return br.t.br_flasche.position; },
     ladeweg: t => [-.045, 0, .02, sanft(t, .02, .26) * (1 - sanft(t, 1.55, 1.85))],
     ladestufen: [[.28, () => klang.ventil()], [.42, () => klang.magazinRaus()], [1.38, () => { klang.magazinRein(); g.nachfuellen(); }], [1.6, () => klang.zuenden()]],
   };
   /** Hindernis aus Eis, das der Brenner wegschmilzt */
+  spiel.an('verlassen', () => eis.clear());          // nicht erst bei 'raum': Da hat der neue Raum sein Eis schon angemeldet
   function schmelzbar({ name, ort, radius = 1, sekunden = 4, schmilzt }) { const e = { name, mitte: V(...(Array.isArray(ort) ? ort : [ort.x, ort.y, ort.z])), radius, sekunden, schmilzt, k: 0 }; eis.add(e); return () => eis.delete(e); }
 
   // ---------- Schallwerfer ----------

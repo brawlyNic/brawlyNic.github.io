@@ -20,9 +20,10 @@ export default gebiet({
       natur.schmelz.value.set(x, y, z, k > 0 ? .3 + 2.3 * k : 0); if (k > vorher && k < 1) glut = 1; vorher = k; raum.kasten.eiswand[6] = k < 1; b.eiswand.userData.offen = k >= 1;
     }; raum.eis = { eiswand: raum.schmelzen }; raum.schmelzen(0); vorher = glut = 0;
   },
-  betreten(spiel, raum) {
-    const [x, y, z] = raum.punkte.loch; abmelden = spiel.waffen?.schmelzbar?.({ name: 'eiswand', ort: [x, y, z], radius: 1.4, sekunden: 5, schmilzt: k => raum.schmelzen(k) });
+  takt(dt, spiel, raum, zeit) {
+    // Beim Laden mitten im Kapitel gibt es die Waffen erst nach dem Raum
+    const [x, y, z] = raum.punkte.loch; if (!abmelden && spiel.waffen) abmelden = spiel.waffen.schmelzbar({ name: 'eiswand', ort: [x, y, z], radius: 1.4, sekunden: 5, schmilzt: k => raum.schmelzen(k) });
+    turm.takt(zeit); glut *= Math.exp(-dt * 1.6); natur.glueht.value = glut; nass.visible = glut > .04;
   },
-  takt(dt, spiel, raum, zeit) { turm.takt(zeit); glut *= Math.exp(-dt * 1.6); natur.glueht.value = glut; nass.visible = glut > .04; },
-  verlassen() { abmelden?.(); natur.schmelz.value.w = natur.glueht.value = 0; },
+  verlassen() { abmelden?.(); abmelden = null; natur.schmelz.value.w = natur.glueht.value = 0; },
 });

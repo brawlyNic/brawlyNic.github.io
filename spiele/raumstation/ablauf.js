@@ -151,6 +151,9 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
     // Wer im Kampf leergeschossen ist, bekommt alle 20 Sekunden ein Magazin, sonst käme man nicht weiter
     if (welt.vorrat && uhr > nachschub && welt.aliens?.anzahl() > 0) { const b = welt.vorrat.bestand(); if ((b.schuss || 0) + (b.magazin || 0) < KNAPP) { geben({ munition: 12 }); nachschub = uhr + 20; } }
 
+    // Ohne Gas bliebe man vor der Eiswand stehen: Wer keins mehr hat, bekommt eine Flasche
+    if (s.art === 'schmelze' && uhr > nachschub) { const b = welt.vorrat?.bestand(); if (b?.brenner && (b.brennerMagazin || 0) + (b.brennerVorrat || 0) < 15) { geben({ gas: 80 }); nachschub = uhr + 15; } }
+
     // Ereignisse hängen am Weg, nicht an der Uhr: Wer einem Ort zum ersten Mal nahe kommt, löst sie aus
     (K().ereignisse || []).forEach((e, i) => {
       const id = `${K().id}#${i}`, p = !h.funde.has(id) && h.schritt >= (e.ab || 0) && h.schritt <= (e.bis ?? Infinity) && ort(e.ort);

@@ -104,6 +104,17 @@ export function rauch(orte, { hoch = 26, wind = [5, 1.5], je = 30, farbe = [.030
   m.frustumCulled = false; m.renderOrder = 5; m.userData.ohneSpiegel = true; return m;
 }
 
+/** Bohrturm von Nyx-1, von weitem: Gitterturm mit warmem Flutlicht und rotem Blinklicht */
+export function fernturm(ort, hoch = 46) {
+  const g = new T.Group(), dunkel = new T.MeshBasicMaterial({ color: new T.Color(.055, .07, .09) }), kasten = new T.BoxGeometry(1, 1, 1), stab = (a, b, d) => { const m = new T.Mesh(kasten, dunkel); m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(d, d, a.distanceTo(b)); m.lookAt(b.clone().multiplyScalar(2).sub(m.position.clone().multiplyScalar(1))); m.lookAt(b); g.add(m); };
+  const e = (k, y) => { const r = 5.5 - 4.2 * y / hoch; return new T.Vector3((k & 1 ? 1 : -1) * r, y, (k & 2 ? 1 : -1) * r); }, n = 7, KANTEN = [[0, 1], [1, 3], [3, 2], [2, 0]];
+  for (let i = 0; i < n; i++) { const a = hoch * i / n, b = hoch * (i + 1) / n; for (let k = 0; k < 4; k++) stab(e(k, a), e(k, b), .55); for (const [p, q] of KANTEN) { stab(e(p, b), e(q, b), .32); stab(e(p, a), e(q, b), .24); } }
+  const schein = (farbe, y, r) => { const m = new T.Sprite(new T.ShaderMaterial({ uniforms: { farbe: { value: v3(farbe) }, k: { value: 1 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: `varying vec2 vU; void main(){ vU = uv - .5; vec4 p = modelViewMatrix * vec4(0., 0., 0., 1.); p.xy += (uv - .5) * ${r.toFixed(1)}; gl_Position = projectionMatrix * p; }`,
+    fragmentShader: 'uniform vec3 farbe; uniform float k; varying vec2 vU; void main(){ float r = length(vU) * 2.; gl_FragColor = vec4(farbe * k * (exp(-r * 26.) * 9. + exp(-r * 6.) * .35) * max(1. - r, 0.), 1.); }' })); m.position.y = y; m.renderOrder = -1; m.frustumCulled = false; g.add(m); return m.material.uniforms.k; };
+  schein([3.2, 1.9, .9], hoch * .62, 60); schein([3.2, 1.9, .9], hoch * .3, 40); const rot = schein([4, .4, .15], hoch + 1.5, 34); g.position.fromArray(ort);
+  return { gruppe: g, takt(t) { rot.value = .12 + .88 * Math.max(0, Math.sin(t * 2.2)) ** 3; } };
+}
+
 /** Trümmer von Erebos, die weit weg als Feuerstreifen niedergehen */
 export function sternschnuppen(zahl = 5, richtung = [.8, -.42, .3]) {
   const g = new T.PlaneGeometry(1, 1), liste = [], gr = new T.Group(), d = v3(richtung).normalize(), hoch = new T.Vector3(), quer = new T.Vector3(), mat = new T.Matrix4();

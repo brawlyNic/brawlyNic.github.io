@@ -13,6 +13,7 @@ const RAEUME = {
     stab: (r, o, k) => r.stab(nummer(o), k),
     steuerstab: (r, o, k, s) => { if (s.art === 'nutze') r.steuerstab(k); },
   },
+  schlucht: { seil: (r, o, k) => r.seil(k), sonde: (r, o, k) => r.klappe(k), brenner: (r, o, k) => { r.beweglich.brenner.visible = k < 1; }, eiswand: (r, o, k) => r.schmelzen(k) },
   hangar: { klammer: (r, o, k) => r.klammer(nummer(o), k) },
 };
 

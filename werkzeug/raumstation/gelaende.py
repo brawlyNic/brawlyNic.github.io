@@ -65,12 +65,16 @@ def _gedreht(neu, alt, w):
     h = w[t * 3 + 1].copy(); w[t * 3 + 1] = w[t * 3 + 2]; w[t * 3 + 2] = h; return w
 
 
-def gitter(P, N, G, schritt, st=None, kachel=KACHEL, ring=False, **opt):
-    """Punktgitter (a, b, 3) als Netz, zerlegt in Lightmap-Stücke. schritt: Meter je Zelle für die Abwicklung"""
+def gitter(P, N, G, schritt, st=None, kachel=KACHEL, weg=None, **opt):
+    """Punktgitter (a, b, 3) als Netz, zerlegt in Lightmap-Stücke. schritt: Meter je Zelle für die Abwicklung, weg: Zellen, die niemand sieht"""
     A, B = P.shape[:2]
     for i in range(0, A - 1, kachel):
         for j in range(0, B - 1, kachel):
             I, J = np.meshgrid(np.arange(i, min(i + kachel, A - 1)), np.arange(j, min(j + kachel, B - 1)), indexing='ij'); I, J = I.ravel(), J.ravel()
+            if weg is not None:
+                b = ~weg[I, J]; I, J = I[b], J[b]
+                if not len(I):
+                    continue
             # Diagonale so legen, dass Grate nicht zerfransen
             kurz = np.linalg.norm(P[I, J] - P[I + 1, J + 1], axis=1) <= np.linalg.norm(P[I + 1, J] - P[I, J + 1], axis=1)
             ai = np.where(kurz[:, None], np.stack([I, I + 1, I + 1, I, I + 1, I], 1), np.stack([I, I + 1, I, I + 1, I + 1, I], 1)).ravel()
@@ -86,7 +90,7 @@ def normalen(P, um=False):
 
 # ---------- Gelände ----------
 class Gelaende:
-    """hoehe(x, z) in Metern, anteile(x, z, y, ny) liefert (Schnee, Eis, Ruß, Geflecht). hart(x, z): Fels oder Eis auch dort, wo wenig Schnee liegt"""
+    """hoehe(x, z) in Metern, anteile(x, z, y, ny) liefert (Schnee, Eis, Ruß, Geflecht). loch(x, z): True, wo kein Boden gebaut wird (hinter den Felswänden)"""
     def __init__(self, x0, x1, z0, z1, hoehe, anteile, loch=None):
         self.b = (x0, x1, z0, z1); self.f = hoehe; self.g = anteile; self.loch = loch
 
@@ -99,7 +103,8 @@ class Gelaende:
     def bauen(self, dichte=.5):
         x0, x1, z0, z1 = self.b; x = np.arange(x0, x1 + 1e-6, ZELLE); z = np.arange(z0, z1 + 1e-6, ZELLE); X, Z = np.meshgrid(x, z, indexing='ij'); Y = self(X, Z)
         P = np.stack([X, Y, Z], -1); N = normalen(P); N = N * np.sign(N[..., 1:2] + 1e-9); G = np.stack(np.broadcast_arrays(*self.g(X, Z, Y, N[..., 1])), -1).astype(float)
-        gitter(P, N, G, (ZELLE, ZELLE), dichte=dichte)
+        L = self.loch(X, Z) if self.loch else None; weg = None if L is None else L[:-1, :-1] & L[1:, :-1] & L[:-1, 1:] & L[1:, 1:]
+        gitter(P, N, G, (ZELLE, ZELLE), dichte=dichte, weg=weg)
         self.X, self.Z, self.Y, self.G, self.N = X, Z, Y, G, N
 
     def daten(self):
@@ -125,13 +130,13 @@ def schneeanteil(P, N, ab=.42, bis=.78, saat=3):
     return stufe(ab, bis, N[..., 1] + fbm(P / 1.7, 3, saat) * .22)
 
 
-def felswand(punkte, hoch, grund, neigung=.32, wucht=1., eis=None, zu=False, schritt=.5, saat=1, kante=5., dichte=.42, sperre=True, dach=0.):
+def felswand(punkte, hoch, grund, neigung=.32, wucht=1., eis=None, zu=False, schritt=.5, saat=1, kante=5., dichte=.42, sperre=True, dach=0., krone=None):
     """Felswand entlang der Punkte (x, z), das Gebiet liegt rechts der Laufrichtung. hoch: Zahl oder Funktion der Lauflänge, grund: Gelände.
-    eis(P): Anteil Eis, dach > 0: Wand neigt sich oben über das Gebiet (Höhle, Überhang)"""
+    eis(P): Anteil Eis, dach > 0: Wand neigt sich oben über das Gebiet (Höhle, Überhang), krone(x, z): feste Oberkante statt hoch, für Wände an Gruben"""
     c, s = weich(punkte, schritt, zu); d = np.gradient(c, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); n = np.stack([-d[:, 1], d[:, 0]], 1)
     k = np.ones(9) / 9; n = np.stack([np.convolve(np.pad(n[:, i], 4, 'wrap' if zu else 'edge'), k, 'valid') for i in (0, 1)], 1); n /= np.linalg.norm(n, axis=1, keepdims=True)
-    H = np.array([hoch(t) if callable(hoch) else hoch for t in s], float); H = H * (1 + .22 * fbm(eben(s, 0, 7.), 3, saat + 50)); reihen = max(6, round(H.max() / schritt)); v = np.linspace(0, 1, reihen + 1)
-    U, V = np.meshgrid(np.arange(len(c)), v, indexing='ij'); fuss = grund(c[:, 0], c[:, 1]) - .7
+    fuss = grund(c[:, 0], c[:, 1]) - .7; H = np.array([hoch(t) if callable(hoch) else hoch for t in s], float); H = H * (1 + .22 * fbm(eben(s, 0, 7.), 3, saat + 50)); H = H if krone is None else np.maximum(1., H + krone(c[:, 0], c[:, 1]) - fuss); reihen = max(6, round(H.max() / schritt)); v = np.linspace(0, 1, reihen + 1)
+    U, V = np.meshgrid(np.arange(len(c)), v, indexing='ij')
     Y = fuss[:, None] + V * (H[:, None] + .7); h = V * H[:, None]
     B = np.stack([c[U, 0], Y, c[U, 1]], -1); roh = fbm(B / [5.5, 7.5, 5.5], 3, saat) * 1.7 + fbm(B / [1.9, 3.4, 1.9], 3, saat + 9, True) * .62
     t = Y / 1.45 + fbm(B / 6, 2, saat + 20) * 1.1; absatz = (np.floor(t) + stufe(.72, 1., t - np.floor(t))) * 1.45            # Schichten: Absätze, auf denen Schnee liegt
@@ -268,3 +273,32 @@ def eisplatte(x, z, r, dick, grund, kipp=(0, 0), hebe=0., saat=None, sperre=True
     netz(T(P), D(N), np.tile([0, 1, 0, 0.], (len(P), 1)), np.array(S), dichte=.6)
     if sperre:
         block_an(x, z, r * 1.5, r * 1.5, 0, dick + abs(math.sin(math.radians(kipp[0]))) * r)
+
+
+def schlauchwand(mitte, breite, schritt=.6):
+    """Zwei Wandlinien links und rechts eines Wegs: mitte [(x, z)], breite: halbe Breite je Punkt. Liefert (rechts, links) für felswand"""
+    c = np.array(mitte, float); d = np.gradient(c, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); n = np.stack([-d[:, 1], d[:, 0]], 1) * np.array(breite, float)[:, None]; return [tuple(p) for p in (c + n)[::-1]], [tuple(p) for p in c - n]
+
+
+class Weg:
+    """Abstand eines Orts von der Mitte eines gewundenen Wegs, geteilt durch die halbe Breite dort"""
+    def __init__(self, mitte, breite):
+        q = np.array([(*p, b) for p, b in zip(mitte, breite)], float); p = weich(q[:, :2], .8)[0]; l = [np.argmin(np.hypot(*(p - m[:2]).T)) for m in q]; self.p = p; self.b = np.interp(np.arange(len(p)), l, q[:, 2])
+
+    def __call__(self, x, z):
+        x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); e = np.full(x.shape, 1e9); d = e.copy(); t = np.zeros(x.shape)
+        for i, (p, b) in enumerate(zip(self.p, self.b)):
+            a = np.hypot(x - p[0], z - p[1]); k = a / b < e; e = np.where(k, a / b, e); d = np.where(k, a, d); t = np.where(k, i / len(self.p), t)
+        return e, d, t
+
+
+def eisbruecke(a, b, breite, dick, bogen=.5, saat=4, schnee=.8, dichte=.7):
+    """Gewachsene Eisbrücke zwischen zwei Punkten (x, y, z). Liefert Bodenstücke für BODEN (nur entlang z)"""
+    a, b = np.array(a, float), np.array(b, float); l = np.linalg.norm(b - a); n = max(8, round(l / .35)); m = 20; t = np.linspace(0, 1, n + 1); w = np.arange(m + 1) / m * 2 * np.pi; T_, W = np.meshgrid(t, w, indexing='ij'); d = (b - a) / l; q = np.array([-d[2], 0, d[0]])
+    M = a + (b - a) * T_[..., None]; M[..., 1] += bogen * np.sin(np.pi * T_); r = breite * (1 + .9 * abs(2 * T_ - 1) ** 4); u = dick * (1 + 2.6 * abs(2 * T_ - 1) ** 3); si = np.sin(W); rau = fbm(np.stack([M[..., 0] / 1.1 + np.cos(W) * .8, si * .8, M[..., 2] / 1.1], -1), 3, saat)
+    P = M + q * (np.cos(W) * np.sign(1) * r * (1 + .10 * rau))[..., None]; P[..., 1] += np.where(si > 0, -.16 * (1 - si) - .05, -.21 + u * -abs(si) ** .8 * (1 + .35 * rau)); P[:, -1] = P[:, 0]
+    N = normalen(P[:, :-1], um=True); N = np.concatenate([N, N[:, :1]], 1); N *= np.sign((N * (P - M + [0, dick * .5, 0])).sum()); G = np.zeros((*P.shape[:2], 4)); G[..., 1] = 1; G[..., 0] = stufe(.55, .9, N[..., 1]) * schnee
+    gitter(P, N, G, (l / n, 2 * breite / m * 1.8), dichte=dichte); k = np.linspace(0, 1, 9); h = a[1] + (b[1] - a[1]) * k + bogen * np.sin(np.pi * k); z = a[2] + (b[2] - a[2]) * k; o = []
+    for i in range(8):
+        i0, i1 = (i, i + 1) if z[i] < z[i + 1] else (i + 1, i); o.append([round(float(a[0] - breite), 2), round(float(a[0] + breite), 2), round(float(z[i0]), 2), round(float(z[i1]), 2), round(float(h[i0]), 3), round(float(h[i1]), 3), 'z'])
+    return o

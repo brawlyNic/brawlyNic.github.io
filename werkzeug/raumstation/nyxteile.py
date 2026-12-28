@@ -212,3 +212,15 @@ def raupe():
     for s in (-1, 1):
         kasten((s * 1.0, 1.02, 0), (.72, .05, 4.3), .015, **DUNKEL)
     block(0, .1, 2.8, 5.0, 2.4)
+
+
+def korb(y=0.):
+    """Förderkorb am Seil, offen nach +z"""
+    with beweglich('korb'):
+        for a in range(8):
+            w = a * math.pi / 4 + .39; schlauch([(1.15 * math.cos(w), y, 1.15 * math.sin(w)), (1.15 * math.cos(w), y + 2.2, 1.15 * math.sin(w))], .025, 7, **GELB)
+        for h in (.02, .55, 1.1, 2.2):
+            w = np.linspace(2.0, 7.4, 22) if h in (.55, 1.1) else np.linspace(0, 6.283, 25); schlauch([(1.15 * math.cos(q), y + h, 1.15 * math.sin(q)) for q in w], .028, 7, **GELB)
+        with lage(verschiebe(0, y + .03, 0), drehe('y', 45)):
+            gitterrost(1.6, 1.6)
+        dreh([(0, y + 2.25), (.25, y + 2.25), (.2, y + 2.4), (0, y + 2.4)], 12, 40, **DUNKEL)

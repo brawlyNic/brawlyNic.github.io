@@ -130,9 +130,9 @@ def schneeanteil(P, N, ab=.42, bis=.78, saat=3):
     return stufe(ab, bis, N[..., 1] + fbm(P / 1.7, 3, saat) * .22)
 
 
-def felswand(punkte, hoch, grund, neigung=.32, wucht=1., eis=None, zu=False, schritt=.5, saat=1, kante=5., dichte=.42, sperre=True, dach=0., krone=None):
+def felswand(punkte, hoch, grund, neigung=.32, wucht=1., eis=None, zu=False, schritt=.5, saat=1, kante=5., dichte=.42, sperre=True, dach=0., krone=None, geflecht=None):
     """Felswand entlang der Punkte (x, z), das Gebiet liegt rechts der Laufrichtung. hoch: Zahl oder Funktion der Lauflänge, grund: Gelände.
-    eis(P): Anteil Eis, dach > 0: Wand neigt sich oben über das Gebiet (Höhle, Überhang), krone(x, z): feste Oberkante statt hoch, für Wände an Gruben"""
+    eis(P): Anteil Eis, dach > 0: Wand neigt sich oben über das Gebiet (Höhle, Überhang), geflecht(P): Anteil Geflecht, krone(x, z): feste Oberkante statt hoch, für Wände an Gruben"""
     c, s = weich(punkte, schritt, zu); d = np.gradient(c, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); n = np.stack([-d[:, 1], d[:, 0]], 1)
     k = np.ones(9) / 9; n = np.stack([np.convolve(np.pad(n[:, i], 4, 'wrap' if zu else 'edge'), k, 'valid') for i in (0, 1)], 1); n /= np.linalg.norm(n, axis=1, keepdims=True)
     fuss = grund(c[:, 0], c[:, 1]) - .7; H = np.array([hoch(t) if callable(hoch) else hoch for t in s], float); H = H * (1 + .22 * fbm(eben(s, 0, 7.), 3, saat + 50)); H = H if krone is None else np.maximum(1., H + krone(c[:, 0], c[:, 1]) - fuss); reihen = max(6, round(H.max() / schritt)); v = np.linspace(0, 1, reihen + 1)
@@ -150,6 +150,8 @@ def felswand(punkte, hoch, grund, neigung=.32, wucht=1., eis=None, zu=False, sch
     G = np.zeros((*P.shape[:2], 4)); G[..., 0] = np.maximum(schneeanteil(P, N), stufe(1.1, .2, P[..., 1] - fuss[:, None] - .7) * .75)
     if eis is not None:
         G[..., 1] = eis(P); G[..., 0] *= 1 - .7 * G[..., 1]
+    if geflecht is not None:
+        G[..., 3] = geflecht(P); G[..., 0] *= .3                         # nur in der Höhle: dort liegt kein Schnee
     gitter(P, N, G, (schritt, schritt), dichte=dichte)
     if sperre:                                  # Kollision folgt dem Fuß der Wand in Brusthöhe
         r = min(reihen, max(1, round(1.3 / schritt))); f = P[:, :r + 1][np.arange(len(P)), np.argmax((P[:, :r + 1][..., [0, 2]] * n[:, None]).sum(-1), 1)][:, [0, 2]]

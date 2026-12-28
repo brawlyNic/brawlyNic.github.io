@@ -15,6 +15,7 @@ const RAEUME = {
   },
   lager: { generator: (r, o, k) => r.generator(k), schall: (r, o, k) => r.nimmSchall(k) },
   wrack: { zelle: (r, o, k) => r.nimm(o, k), navigation: (r, o, k) => r.nimm(o, k) },
+  hoehle: { nest: (r, o, k, s) => { if (s.art === 'nutze') r.nest(nummer(o), k); else if (s.art === 'folge') r.zuender(nummer(o), k); }, rekorder: (r, o, k) => r.stelleRekorder(k) },
   schlucht: { seil: (r, o, k) => r.seil(k), sonde: (r, o, k) => r.klappe(k), brenner: (r, o, k) => { r.beweglich.brenner.visible = k < 1; }, eiswand: (r, o, k) => r.schmelzen(k) },
   hangar: { klammer: (r, o, k) => r.klammer(nummer(o), k) },
 };

@@ -7,7 +7,7 @@ from geo import *
 from bauteile import *
 from gelaende import *
 import nyxteile as nt
-from nyxteile import wegmarke, rucksack, seilrolle, auf, huette, ofen, raupe, HH
+from nyxteile import wegmarke, rucksack, seilrolle, auf, huette, ofen, raupe, korb, HH
 import gang
 import labor
 
@@ -211,14 +211,7 @@ def bohrturm():
             if 60 < m < 120:
                 continue
             p, q = [(2.2 * math.cos(w), y, 2.2 * math.sin(w)) for w in (a, b)]; schlauch([p, (p[0], y + 1.05, p[2])], .022, 7, **DUNKEL); schlauch([(p[0], y + 1.05, p[2]), (q[0], y + 1.05, q[2])], .028, 8, **ORANGE); schlauch([(p[0], y + .55, p[2]), (q[0], y + .55, q[2])], .014, 6, **STAHL); block((p[0] + q[0]) / 2, (p[2] + q[2]) / 2, .95, .3 if abs(p[2] - q[2]) < abs(p[0] - q[0]) else .95, 1.1)
-        with beweglich('korb'):                 # Förderkorb
-            for a in range(8):
-                w = a * math.pi / 4 + .39; schlauch([(1.15 * math.cos(w), y, 1.15 * math.sin(w)), (1.15 * math.cos(w), y + 2.2, 1.15 * math.sin(w))], .025, 7, **GELB)
-            for h in (.02, .55, 1.1, 2.2):
-                w = np.linspace(2.0, 7.4, 22) if h in (.55, 1.1) else np.linspace(0, 6.283, 25); schlauch([(1.15 * math.cos(q), y + h, 1.15 * math.sin(q)) for q in w], .028, 7, **GELB)
-            with lage(verschiebe(0, y + .03, 0), drehe('y', 45)):
-                gitterrost(1.6, 1.6)
-            dreh([(0, y + 2.25), (.25, y + 2.25), (.2, y + 2.4), (0, y + 2.4)], 12, 40, **DUNKEL)
+        korb(y)
         schlauch([(0, y + 2.4, 0), (0, 13, 0)], .022, 6, **STAHL); schlauch([(0, 13, 0), (0, 23.5, 0)], .022, 6, **STAHL)
         with lage(verschiebe(0, 23.8, 0), drehe('x', 90)):
             dreh([(.5, -.1), (.42, 0), (.5, .1), (0, .1)], 20, 40, **STAHL)

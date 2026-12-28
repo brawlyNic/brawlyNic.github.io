@@ -67,6 +67,9 @@ export function steuerung(canvas) {
     const g = raum.grenzen; s.x = Math.max(g[0], Math.min(g[1], s.x)); s.z = Math.max(g[2], Math.min(g[3], s.z));
   }
 
+  // Wo sich zwei Kästen schräg überschneiden, schiebt der eine in den anderen und man landet hinter der Wand: dann bleibt man lieber stehen
+  const frei = (x, z) => kollision.every(([cx, cz, hx, hz, w, , an]) => { if (an === false) return true; const c = Math.cos(w), si = Math.sin(w), dx = x - cx, dz = z - cz; return Math.hypot(Math.max(0, Math.abs(dx * c - dz * si) - hx), Math.max(0, Math.abs(dx * si + dz * c) - hz)) > RADIUS * .8; });
+
   s.takt = (dt, kamera) => {
     if (!raum) return;
     let r = jx, v = jy;
@@ -76,7 +79,7 @@ export function steuerung(canvas) {
     const k = 1 - Math.exp(-dt * (l > .01 ? 9 : 12));
     s.vx += ((r * c - v * si) * eile - s.vx) * k; s.vz += ((-r * si - v * c) * eile - s.vz) * k;
     const ax = s.x, az = s.z, teile = Math.ceil(Math.hypot(s.vx, s.vz) * dt / .1) || 1;
-    for (let i = 0; i < teile; i++) { s.x += s.vx * dt / teile; s.z += s.vz * dt / teile; schieben(); }
+    for (let i = 0; i < teile; i++) { const x = s.x, z = s.z; s.x += s.vx * dt / teile; s.z += s.vz * dt / teile; schieben(); if (Math.hypot(s.x - x, s.z - z) > .25 && frei(x, z)) { s.x = x; s.z = z; } }
     const weg = Math.hypot(s.x - ax, s.z - az), tempo = dt > 0 ? weg / dt : 0;
     s.hoehe += (raum.boden(s.x, s.z) - s.hoehe) * (1 - Math.exp(-dt * 14));
     const alt = Math.floor(s.phase); s.phase += weg / (eile === LAUFEN ? 1.05 : .78);

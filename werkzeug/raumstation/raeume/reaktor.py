@@ -304,7 +304,7 @@ PUNKTE = dict(werkbank=[-9.7, 1.1, 3.9], start=[0, 0, 8.6], blick=0, scheibe=[6.
               steuerstab=[0, 1.3, 4.3], ausgang=[0, 1.4, -10.1], brut1=[-8.0, .1, -8.2], brut2=[7.4, .1, -6.4], brut3=[-5.6, .1, 5.4], brut4=[6.2, .1, 7.8], kern=[KX, 3.35, KZ], glas=[6.62, 1.86, 0], wasser=[KX, -2.1, KZ], edda=[7.6, 0, .2],
               dampf=[-10.2, 1.68, 1.0], schaechte=[[-10, 3.6, -9.1], [10, 4.2, 9.0], [-7.6, 8.7, -7.6]], wege=[[0, 7], [-5.0, 3.6], [-4.9, -3], [-3, -7.6], [3, -7.4], [5.2, -3], [5.2, 2.6], [3.6, 6]])
 GRENZEN = [-10.2, 10.2, -12.9, 10.2]
-BODEN = [[KX - GR, KX + GR, KZ - GR, KZ + GR, TIEF]]
+BODEN = [[KX - GR, KX + GR, KZ - GR, KZ + GR, TIEF, TIEF, '']]
 SPIEGEL = [[-HB, 0, -HB], [HB, HOCH, HB]]; SONDE = [-5, 2.6, 5]; LEITLICHT = [.0, .9, .2]; DUNST = [.066, .050, .038, .011]; BELICHTUNG = 2.0
 def ring(y, e, r=1.7): return [dict(art='POINT', ort=(KX + r * math.cos(a), y, KZ + r * math.sin(a)), ziel=(KX, 0, KZ + .01), energy=e, grp=1, color=(.34, .8, 1), shadow_soft_size=.35) for a in (.8, 2.9, 5.0)]
 LAMPEN = [(-6.6, 7.0), (6.4, 6.6), (-6.4, -6.6), (6.2, -7.0), (0, 7.6)]

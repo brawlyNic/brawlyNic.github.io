@@ -15,7 +15,12 @@ const RAEUME = {
   },
   hangar: { klammer: (r, o, k) => r.klammer(nummer(o), k), tor: (r, o, k) => r.tor?.(k), kuehlkreis: (r, o, k) => r.kuehlkreis?.(k) },
   schacht: { klappe: (r, o, k) => r.klappe(nummer(o), k), luefter: (r, o, k) => r.luefter(nummer(o), k) },
-  zentrale: { schluesselpult: (r, o, k, s) => { if (s.art === 'bringe') return; r.schluessel(k); }, barrikade: (r, o, k) => r.barrikade(k) },
+  zentrale: {
+    kartentisch: (r, o, k) => { r.karte(k); if (!k) r.eingesteckt(0); },
+    schluessel: (r, o, k) => r.fund(nummer(o), k),
+    schluesselpult: (r, o, k, s) => { if (s.art !== 'bringe') r.schluessel(k); else if (k === 1) r.eingesteckt(r.beweglich.schluessel_l.visible ? 2 : 1); },
+    barrikade: (r, o, k) => r.barrikade(k),
+  },
 };
 
 export function handgriffe(spiel) {

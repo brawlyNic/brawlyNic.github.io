@@ -58,6 +58,8 @@ export class Bau {
     const weit = Math.max(...profil.map(p => p[0])); if (n > 6) n = Math.max(n, weit > 3 ? 72 : weit > .6 ? 48 : weit > .15 ? 24 : n);
     return this.huelle(profil.map(([r, y]) => Array.from({ length: n }, (_, i) => { const w = -i / n * 6.28318; return [Math.cos(w) * Math.max(r, .0005), y, Math.sin(w) * Math.max(r, .0005)]; })), { glatt, vorn: profil.at(-1)[0] > .001, hinten: profil[0][0] > .001 });
   }
+  /** Reif: geschlossenes Profil um y, außen von unten nach oben */
+  reif(profil, n = 48, glatt = false) { return this.huelle([...profil, profil[0]].map(([r, y]) => Array.from({ length: n }, (_, i) => { const w = -i / n * 6.28318; return [Math.cos(w) * r, y, Math.sin(w) * r]; })), { glatt, vorn: false, hinten: false }); }
   zwischen(a, b, tun) {                 // y-Achse von a nach b
     const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), o = new T.Object3D(); o.position.fromArray(a); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); o.updateMatrix();
     const alt = this.m; this.m = alt.clone().multiply(o.matrix); tun(l); this.m = alt; return this;

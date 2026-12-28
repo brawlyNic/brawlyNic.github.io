@@ -15,8 +15,8 @@ export default {
   titel: 'Unter dem Bohrloch', untertitel: '412 Meter Eis',
   aufbauen(spiel, raum) {
     const p = raum.punkte, b = raum.beweglich, g = raum.gruppe; zeit = ende = 0; glut = [0, 0, 0];
-    flammen = p.glut.map(o => { const f = feuer([o, [o[0] + .8, o[1], o[2] + .5, 1.7], [o[0] - .7, o[1], o[2] + .6, 1.6]]); f.mesh.visible = false; g.add(f.mesh); return f; });
-    const [x, y, z] = p.herz; brand = feuer([[x, y - 2, z + 1.6, 4.5], [x - 2, y - 2.6, z + 1, 3.4], [x + 2, y - 2.6, z + 1, 3.4], [x - 5, y - 3, z + 3, 2.6], [x + 5, y - 3, z + 2.4, 2.6], [x, y + 1, z + 1.2, 3.5]]); brand.mesh.visible = false; g.add(brand.mesh);
+    flammen = p.glut.map(o => { const f = feuer([o, [o[0] + .8, o[1], o[2] + .5, 1.7], [o[0] - .7, o[1], o[2] + .6, 1.6]], 46); f.mesh.visible = false; g.add(f.mesh); return f; });
+    const [x, y, z] = p.herz; brand = feuer([[x, y - 2, z + 1.6, 4.5], [x - 2, y - 2.6, z + 1, 3.4], [x + 2, y - 2.6, z + 1, 3.4], [x - 5, y - 3, z + 3, 2.6], [x + 5, y - 3, z + 2.4, 2.6], [x, y + 1, z + 1.2, 3.5]], 40); brand.mesh.visible = false; g.add(brand.mesh);
     const d = dampf(p.dampf); d.renderOrder = 6; d.userData.ohneSpiegel = true; g.add(d);
     /** Nest n (1 bis 3) anzünden: k von 0 bis 1, danach glimmt es nur noch */
     raum.nest = (n, k) => { const e = k * k * (3 - 2 * k); b['nest' + n].userData.dreh.scale.set(1 - .12 * e, 1 - .8 * e, 1 - .12 * e); glut[n - 1] = k; };

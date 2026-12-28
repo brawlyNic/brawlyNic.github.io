@@ -170,3 +170,45 @@ def ofen():
             dreh([(.045, -.01), (.045, .03), (.02, .04), (0, .04)], 12, 40, **DUNKEL)
     schlauch([(.1, 1.28, -.1), (.1, 2.2, -.1), (.1, 2.9, -.1)], .09, 14, **STAHL); schlauch([(-.44, .3, 0), (-.75, .3, .02), (-.8, .12, .05), (-.8, .12, 1.4)], .035, 8, 4, **KUPFER)
     block(0, 0, 1.0, .7, 1.4)
+
+
+# ---------- Fahrzeug ----------
+def raupe():
+    """Schneeraupe, fährt nach +z"""
+    O = dict(ORANGE)
+    for s in (-1, 1):
+        with lage(verschiebe(s * 1.0, .05, 0), drehe('y', 90)):
+            prof = [(-2.2, .35), (-1.8, .0), (1.8, .0), (2.2, .35), (2.25, .65), (1.95, .92), (-1.95, .92), (-2.25, .65)]
+            with lage(verschiebe(0, 0, -.33)):
+                prisma(prof, .66, .03, hinten=True, **GUMMI)
+            for q, r in ((-1.75, .38), (-.9, .30), (0, .30), (.9, .30), (1.75, .38)):
+                for d in (-1, 1):
+                    with lage(verschiebe(q, .46, d * .335), drehe('x', 90 * d)):
+                        dreh([(0, .02), (r * .4, .03), (r * .8, .0), (r, .015), (r, -.02)][::-1], 18, 40, **STAHL)
+            l = np.array(prof + prof[:1]); d_ = np.r_[0, np.cumsum(np.hypot(*np.diff(l, axis=0).T))]
+            for t in np.arange(0, d_[-1], .24):
+                px, py = np.interp(t, d_, l[:, 0]), np.interp(t, d_, l[:, 1]); ax, ay = np.interp(t + .05, d_, l[:, 0]) - px, np.interp(t + .05, d_, l[:, 1]) - py
+                with lage(verschiebe(px, py, 0), drehe('z', math.degrees(math.atan2(ay, ax)))):
+                    kasten((0, -.02, 0), (.07, .06, .70), .01, **EISEN)
+    kasten((0, .85, 0), (1.35, .5, 3.9), .05, **DUNKEL); kasten((0, 1.22, -.95), (2.3, .5, 2.2), .06, **O)
+    with lage(verschiebe(-1.05, 1.1, 0), drehe('y', 90)):      # Kabine
+        prisma([(.0, 0), (0, 1.35), (-1.35, 1.35), (-1.95, .55), (-1.95, 0)], 2.1, .05, hinten=True, **O)
+    G = dict(kind='lack', farbe='#0a1218', rau=.06)
+    with lage(verschiebe(0, 1.1 + .98, 1.66), drehe('x', -36.9)):
+        kasten((0, 0, .01), (1.75, .78, .03), .02, 'h', **G)
+    for s in (-1, 1):
+        with lage(wandrahmen(s * 1.05, .0, '+x' if s > 0 else '-x')):
+            prisma([(-s * a, b) for a, b in ((.1, 1.6), (.1, 2.3), (1.25, 2.3), (1.62, 1.75), (1.62, 1.6))][::s], .02, .006, **G)
+    kasten((0, 1.12, 2.05), (1.9, .4, .25), .05, **O)
+    for s in (-1, 1):
+        kasten((s * .7, 1.15, 2.19), (.34, .2, .06), .03, **LICHT('#fff0d0', 14, 1)); kasten((s * .75, 2.56, 1.0), (.26, .16, .14), .03, **LICHT('#fff0d0', 14, 1)); schlauch([(s * .8, .6, 1.9), (s * .8, .55, 2.75)], .06, 8, **GELB)
+    with lage(verschiebe(0, .55, 2.95), drehe('y', -90), drehe('z', 0)):      # Schild
+        with lage(verschiebe(0, 0, -1.6)):
+            prisma([(-.05, -.45), (.12, -.45), (-.06, -.1), (-.06, .35), (.14, .62), (.02, .64), (-.18, .36), (-.18, -.12)], 3.2, .015, hinten=True, **GELB)
+    for z, h in ((-1.4, .55), (-.6, .5)):
+        with lage(verschiebe(0, 1.47, z), drehe('y', 3)):
+            kiste(1.3, h, .7, random.choice([OLIV, GRAU]))
+    schlauch([(-.85, 1.4, -1.9), (-.85, 2.6, -1.9), (-.8, 2.75, -2.0)], .06, 10, 2, **STAHL); schlauch([(.9, 2.4, .1), (.95, 3.9, -.1)], .01, 5, **STAHL)
+    for s in (-1, 1):
+        kasten((s * 1.0, 1.02, 0), (.72, .05, 4.3), .015, **DUNKEL)
+    block(0, .1, 2.8, 5.0, 2.4)

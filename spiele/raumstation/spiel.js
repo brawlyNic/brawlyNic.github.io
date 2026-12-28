@@ -11,7 +11,7 @@ import { geraet } from './geraet.js';
 import { KAPITEL } from './geschichte.js';
 
 const $ = id => document.getElementById(id), canvas = $('c');
-const HILFE = { true: 'Linker Daumen: laufen. Rechter Daumen: umschauen. Knöpfe rechts unten: schießen, zielen, nachladen, Granate, Waffe wechseln.', false: 'WASD: laufen. Maus: umschauen. Umschalt: rennen. E: benutzen. Linksklick: schießen. Rechtsklick: zielen. R: nachladen. G: Granate. 1 bis 4 oder Mausrad: Waffe wechseln. Esc: Pause.' };
+const HILFE = { true: 'Linker Daumen: laufen. Rechter Daumen: umschauen. Knöpfe rechts unten: schießen, zielen, nachladen, Granate.', false: 'WASD: laufen. Maus: umschauen. Umschalt: rennen. E: benutzen. Linksklick: schießen. Rechtsklick: zielen. R: nachladen. G: Granate. Esc: Pause.' };
 const hilfeZeigen = () => { $('hilfe').textContent = HILFE[geraet.touch]; $('version').textContent = geraet.name + '-Version'; };
 hilfeZeigen();
 const merken = (k, v) => { try { if (v === undefined) return localStorage.getItem('erebos:' + k); localStorage.setItem('erebos:' + k, v); } catch { return null; } };

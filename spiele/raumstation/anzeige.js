@@ -48,6 +48,8 @@ export function anzeige(spiel, laden, neu) {
   bau('style', '', document.head, STIL);
   const zielFeld = bau('div', 'h-ziel', hud, '<b></b><span hidden></span>'), titelFeld = bau('div', 'h-kapitel', hud), unten = bau('div', 'h-unten', hud);
   const funkFeld = bau('p', 'h-funk', unten); funkFeld.hidden = true; funkFeld.setAttribute('aria-live', 'polite');
+  // Kurze Hinweise („+ 24 Schuss“) rücken über den Untertitel, statt darauf zu liegen
+  new ResizeObserver(() => { const h = $('hinweis'); h.style.bottom = ''; if (unten.offsetHeight) h.style.bottom = `max(${getComputedStyle(h).bottom}, ${Math.round(innerHeight - unten.getBoundingClientRect().top + 10)}px)`; }).observe(unten);
   const wahlFeld = bau('div', 'h-wahl', unten), pegelFeld = bau('div', 'h-pegel', unten, '<i></i><i></i>'), frostFeld = bau('div', 'h-frost', hud); wahlFeld.hidden = pegelFeld.hidden = true; let waehlen = null;
   // Zahlentasten gehören während einer Frage der Antwort, sonst würden sie die Waffe wechseln
   addEventListener('keydown', e => { const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1]; if (!waehlen || !n || !spiel.laeuft) return; e.preventDefault(); e.stopImmediatePropagation(); if (n <= wahlFeld.querySelectorAll('button').length && !e.repeat) waehlen(n - 1); }, true);

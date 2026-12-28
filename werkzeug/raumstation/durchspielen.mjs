@@ -61,7 +61,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, letztes }) {
     for (let n = 0; n < q.length; n++) { const c = q[n], i = c % b, j = (c - i) / b, d = Math.hypot(x0 + i * Z - zx, z0 + j * Z - zz); if (d < zd - .001) { zd = d; z = c; } if (d < nah) break; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, o = j + dj, k = o * b + a; if (a >= 0 && o >= 0 && a < b && o < t && !zu[k] && her[k] < 0) { her[k] = c; q.push(k); } } }
     const l = []; for (let c = z; c !== s; c = her[c]) l.push([x0 + c % b * Z, z0 + Math.floor(c / b) * Z]); return { punkte: l.reverse(), rest: zd };
   }
-  const { KAPITEL, SZENEN, ORTE } = await import('./geschichte.js');
+  const { KAPITEL, SZENEN, ORTE } = await import('./geschichte.js'), LEHRE = Object.keys((await import('./training.js')).UEBUNGEN);
   const schrittVon = s => KAPITEL.find(k => k.id === s?.kapitel)?.schritte[s.schritt];
   const folge = s => { const q = schrittVon(s); return q?.art === 'folge' && q.orte; };          // Rätsel mit fester Reihenfolge
   const ort = n => { const p = e.raum.punkte[n] || e.raum.punkte.ziele?.[n] || ORTE[e.raum.name]?.[n]; return p && (p.length === 2 ? [p[0], 1.2, p[1]] : p); };
@@ -76,6 +76,19 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, letztes }) {
   const vorher = KAPITEL.slice(0, nr).flatMap(k => k.schritte).map(q => q.danach?.gib?.waffe).filter(Boolean); if (vorher.length) e.waffen.sammeln(0, 2, { bolzen: 10, gas: 100, zellen: 3 }); for (const w of vorher) e.waffen.sammeln(0, 0, { waffe: w });
   /** Beste Waffe für den Abstand, für die noch etwas da ist */
   function waehlen(b, d) { const da = k => b[k] && b[k + 'Magazin'] + b[k + 'Vorrat'] > 0; return da('bolzen') && d > 4 ? 'bolzen' : da('brenner') && d < 5.5 ? 'brenner' : b.magazin + b.schuss > 0 ? 'pistole' : da('bolzen') ? 'bolzen' : da('schall') && d < 9 ? 'schall' : null; }
+  /** Training: gibt das nächste Ziel zum Hinlaufen zurück oder erledigt die Übung im Stehen (true) */
+  let uebung = '', uSchritt = 0, uUhr = 0;
+  function lernen() {
+    const n = LEHRE[e.merker.lies('training') || 0], p = e.raum.punkte; if (n !== uebung) { if (uebung) erg.schritte.push(`Übung ${uebung} bis ${erg.zeit.toFixed(0)} s`); uebung = n; uSchritt = uUhr = 0; } uUhr += DT;
+    const lauf = { laufen: [[-3.6, 7.6], [-3.6, 1.6], [3.6, 1.6]], rennen: [[3.6, 7.6], [-3.6, 7.6], [-3.6, 1.6], [3.6, 1.6]] }[n];
+    if (lauf) { const [x, z] = lauf[uSchritt % lauf.length]; if (Math.hypot(ich.x - x, ich.z - z) < .6) uSchritt++; return [x, 1, z]; }
+    if (n === 'terminal' || n === 'granaten') return p[n]; if (n === 'pistole') return p.waffe; if (n === 'schleuse') return p.ausgang;
+    if (n === 'umschauen') { const [x, y, z] = [[-4.9, 3.3, 5.2], [4.7, 2.5, 3.2], [0, 4.0, 6.1]][Math.floor(uUhr) % 3]; schauen(x, y, z); return true; }
+    const platz = n === 'werfen' ? [2.6, 1, -.3] : p.schiessstand; if (Math.hypot(ich.x - platz[0], ich.z - platz[2]) > .7) return [platz[0], 1, platz[2]];
+    if (n === 'nachladen') { e.waffen.nachladen(); return true; }
+    if (n === 'werfen') { schauen(p.wurfziel[0], 1.2, p.wurfziel[2]); if (uUhr % 5 < DT) e.waffen.halten(); else if (uUhr % 5 > 1 && uUhr % 5 < 1 + DT) e.waffen.loslassen(); return true; }
+    const ziel = [...e.waffen.ziele].find(o => o.steht); if (ziel) { e.waffen.zielen(n === 'zielen'); schauen(ziel.mitte.x, ziel.mitte.y, ziel.mitte.z); e.kamera.rotation.y = ich.drehung; e.kamera.rotation.x = ich.neigung; e.kamera.updateMatrixWorld(); if ((uUhr % 1) < DT) { if (window.LOG) { rad.copy(ziel.mitte).sub(e.kamera.position); const l = rad.length(), w = e.welt.strahl(e.kamera.position, rad.normalize(), 30); erg.schritte.push(`Schuss auf ${ziel.x}/${ziel.z} Weite ${l.toFixed(1)} Wand ${w?.abstand.toFixed(1)}`); } if (e.waffen.bestand().magazin) e.waffen.schiessen(); else e.waffen.nachladen(); } } return true;
+  }
   let zug = 0; const b0 = () => e.waffen?.bestand();
   while (erg.zeit < SEK * 1) {
     for (let n = 0; n < 45; n++) {
@@ -118,9 +131,9 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, letztes }) {
         else if ((abdruecken -= DT) < 0) { abdruecken = .32 + Math.random() * .25; const daneben = Math.random() > TREFFER; if (daneben) { ich.drehung += (Math.random() < .5 ? -1 : 1) * .12; } e.kamera.rotation.y = ich.drehung; e.kamera.rotation.x = ich.neigung; e.kamera.updateMatrixWorld(); const m = b.magazin; e.waffen.schiessen(); if (e.waffen.bestand().magazin < m) { erg.schuesse++; if (!daneben) erg.treffer++; } }
       } else {
         halte('KeyS', false); halte('KeyA', false); halte('KeyD', false); abdruecken = .6; if (b?.aktiv === 'pistole' ? b.magazin < 5 && b.schuss : b && b[b.aktiv + 'Magazin'] <= 0 && b[b.aktiv + 'Vorrat']) e.waffen.nachladen();
-        let z = h.ziele, ziel = null; if (folge(s) && z.length > 1) { const o = ort(folge(s)[folge(s).length - z.length]); if (o) z = [o]; } if (z?.length) { let d = 1e9; for (const q of z) { const a = Math.hypot(q[0] - ich.x, q[2] - ich.z) + (JSON.stringify(q) === schluessel ? -1.5 : 0); if (a < d) { d = a; ziel = q; } } }
-        const kampf = !z?.length; if (kampf && e.aliens?.wesen.length) { const w = e.aliens.wesen.reduce((a, c) => a.ort.distanceTo(e.kamera.position) < c.ort.distanceTo(e.kamera.position) ? a : c); ziel = [w.ort.x, 1, w.ort.z]; } if (flucht) ziel = flucht;
-        halte('ShiftLeft', !!flucht);
+        let z = h.ziele, ziel = null; const lehre = q0?.art === 'signal' && q0.name === 'training' ? lernen() : null; if (lehre?.length) z = [lehre]; if (folge(s) && z.length > 1) { const o = ort(folge(s)[folge(s).length - z.length]); if (o) z = [o]; } if (z?.length) { let d = 1e9; for (const q of z) { const a = Math.hypot(q[0] - ich.x, q[2] - ich.z) + (JSON.stringify(q) === schluessel ? -1.5 : 0); if (a < d) { d = a; ziel = q; } } }
+        const kampf = !z?.length; if (lehre === true) { halte('KeyW', false); halte('KeyE', false); e.takt(DT); erg.zeit += DT; continue; } if (kampf && e.aliens?.wesen.length) { const w = e.aliens.wesen.reduce((a, c) => a.ort.distanceTo(e.kamera.position) < c.ort.distanceTo(e.kamera.position) ? a : c); ziel = [w.ort.x, 1, w.ort.z]; } if (flucht) ziel = flucht;
+        halte('ShiftLeft', !!flucht || uebung === 'rennen');
         if (q0?.art === 'peile' && ziel && Math.hypot(ziel[0] - ich.x, ziel[2] - ich.z) < 1.8) {
           halte('KeyW', false); const w = Math.atan2(-Math.sin(ich.drehung), -Math.cos(ich.drehung)), nah = q0.richtung.some((r, i) => !gepeilt.has(jetzt + i) && Math.abs(Math.atan2(Math.sin(w - r), Math.cos(w - r))) < .08);
           if (nah) { if ((peilUhr += DT) > (q0.halten || 3) + .4) { q0.richtung.forEach((r, i) => { if (Math.abs(Math.atan2(Math.sin(w - r), Math.cos(w - r))) < .08) gepeilt.add(jetzt + i); }); peilUhr = 0; } } else { peilUhr = 0; ich.drehung += DT * .5; }

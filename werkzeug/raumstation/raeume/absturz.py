@@ -181,7 +181,7 @@ _w = lambda x, y, z: [round(float(v), 2) for v in (MB @ [x, y, z, 1])[:3]]
 
 def orte():
     p = lambda x, z, h=1.1: [x, round(float(GELAENDE(x, z)) + h, 2), z]
-    PUNKTE.update(start=_w(.1, 0, -1.4), blick=202, edda=_w(-.8, -.2, -2.3), lotsenkern=_w(.8, .3, -2.6), bug=p(-1.9, -17.8), heck=p(-5.6, 9.6), triebwerk=p(9.0, 14.2, 1.3), notsender=p(-16.2, 20.4, 1.0), vorrat=p(-12.9, -7.2, .7), bolzen=p(-9.2, 3.2), aussicht=p(-14.6, 19.2),
+    PUNKTE.update(start=_w(.1, 0, -1.4), blick=202, edda=_w(-.8, -.2, -2.3), lotsenkern=_w(.8, .3, -2.6), bug=p(-4.3, -18.0), heck=p(-5.6, 9.6), triebwerk=p(9.0, 14.2, 1.3), notsender=p(-16.2, 20.4, 1.0), vorrat=p(-12.9, -7.2, .7), bolzen=p(-9.2, 3.2), aussicht=p(-14.6, 19.2),
                   ausgang=p(15.5, 31.6), brut1=p(-19.6, 14.5, .1), brut2=p(18.6, -10.5, .1), brut3=p(-19, -24, .1), brut4=p(13.5, 29.5, .1),
                   feuer=[[*p(-7.9, 11.2, .1), 1.5], [*p(-9.6, 14.6, .2), 1.1], [*p(11.4, 15.0, .1), 1.3], [*p(8.0, 18.9, .1), .8], [*p(5.4, -3.6, .0), .7]], rauch=[[*p(-9.0, 13.6, 1.4), 1.2], [*p(10.8, 18.2, 1.2), .8]],
                   dampf=_w(1.2, .6, .6), funken=_w(.6, .9, .7), waerme=[[-8.6, 12.6], [10.6, 16.4], [5.4, -3.6]], fest=[[-1.2, 5.6, -13.5, -7.6, 'platte'], [-.4, 5.2, -7.6, -5.6, 'platte']],

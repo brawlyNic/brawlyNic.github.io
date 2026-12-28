@@ -106,6 +106,8 @@ Modelle: `werkzeug/raumstation/aliens/formen.py` beschreibt die Körper, `python
    `python plan.py <name> plan.png` zeichnet den Grundriss und meldet Orte, die man nicht erreicht.
 4. In `raeume/karte.js` eintragen: Startraum und wohin jede Tür führt.
 
+Gebiete auf dem Planeten (Gelände, Himmel, Wetter, Fassungen) beschreibt `werkzeug/raumstation/planet.md`.
+
 Aufkleber und Bildschirmbilder sind gemeinsam (`atlas.json`, `aufkleber.html`). Braucht ein Raum eigene, bekommt er eine eigene Tafel:
 `raeume/<name>.atlas.json` und `raeume/<name>.bilder.js` mit `Object.assign(K, {...})` für Aufkleber und `Object.assign(S, {...})` für Schirme.
 Die gemeinsamen Motive bleiben darin nutzbar, wenn sie im eigenen Atlas einen Platz haben (Türen brauchen `streifen` und `krallen`).

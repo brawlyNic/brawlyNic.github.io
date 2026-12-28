@@ -3,7 +3,7 @@
 
 const nummer = ort => +ort.slice(-1);
 /** Raum: { Anfang des Ortsnamens: (raum, ort, k, schritt, spiel) } */
-/** Die Gebiete auf Nyx IV, gebaut wie RAEUME */
+// Zuerst die Gebiete auf Nyx IV, darunter die Räume der Station
 const PLANET = {
   lager: { generator: (r, o, k) => r.generator(k), schall: (r, o, k) => r.nimmSchall(k) },
   wrack: { zelle: (r, o, k) => r.nimm(o, k), navigation: (r, o, k) => r.nimm(o, k) },

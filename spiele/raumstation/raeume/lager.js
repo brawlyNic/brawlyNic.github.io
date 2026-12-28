@@ -8,8 +8,8 @@ import { gebiet } from '../draussen.js';
 let abgas, atem, tuer = 0, laeuft = 0, flimmern = 0, naechstes = 5;
 /** Falk macht erst nach der Szene an seiner Tür auf. Ohne Handlung ist offen */
 function offen(spiel) {
-  const s = spiel.handlung?.stand?.(), k = s && KAPITEL[s.kap]; if (!k || k.id !== 'lager') return true;
-  const i = k.schritte.findIndex(q => q.art === 'szene' && q.id === 's15_falk'); return i < 0 || s.schritt > i;
+  const h = spiel.handlung, k = h?.laeuft && KAPITEL[h.kap]; if (!k || k.id !== 'lager') return true;
+  const i = k.schritte.findIndex(q => q.art === 'szene' && q.id === 's15_falk'); return i < 0 || h.schritt > i;
 }
 export default gebiet({
   titel: 'Nyx-1', untertitel: 'Bohrlager, sieben Personen', berge: { berge: 66, nah: 72, saat: 14 },

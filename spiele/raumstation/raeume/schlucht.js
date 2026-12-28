@@ -17,7 +17,7 @@ export default gebiet({
     raum.klappeAchse = b.klappe.position.clone().set(Math.cos(p.klappe * Math.PI / 180), 0, -Math.sin(p.klappe * Math.PI / 180));
     /** Eiswand schmilzt von der Mitte her, bei 1 ist der Weg frei */
     raum.schmelzen = k => {
-      natur.schmelz.value.set(x, y, z, k > 0 ? .3 + 2.3 * k : 0); if (k > vorher && k < 1) glut = 1; vorher = k; raum.kasten.eiswand[6] = k < 1;
+      natur.schmelz.value.set(x, y, z, k > 0 ? .3 + 2.3 * k : 0); if (k > vorher && k < 1) glut = 1; vorher = k; raum.kasten.eiswand[6] = k < 1; b.eiswand.userData.offen = k >= 1;
     }; raum.eis = { eiswand: raum.schmelzen }; raum.schmelzen(0); vorher = glut = 0;
   },
   betreten(spiel, raum) {

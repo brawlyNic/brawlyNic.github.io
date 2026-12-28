@@ -8,8 +8,8 @@ import { dampf } from '../effekte.js';
 let zeit = 0, brand, flammen = [], glut = [], ende = 0;
 /** Nach der Szene am Kern brennt er */
 function brennt(spiel) {
-  const s = spiel.handlung?.stand?.(), k = s && KAPITEL[s.kap]; if (!k || k.id !== 'tiefe') return false;
-  const i = k.schritte.findIndex(q => q.art === 'szene' && q.id === 's19_kern'); return i >= 0 && s.schritt > i;
+  const h = spiel.handlung, k = h?.laeuft && KAPITEL[h.kap]; if (!k || k.id !== 'tiefe') return false;
+  const i = k.schritte.findIndex(q => q.art === 'szene' && q.id === 's19_kern'); return i >= 0 && h.schritt > i;
 }
 export default {
   titel: 'Unter dem Bohrloch', untertitel: '412 Meter Eis',

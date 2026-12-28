@@ -1,5 +1,6 @@
 """Bäckt Pistole, Granate und Handschuhe: python waffen.py <Zielordner> [Texturgröße] [Samples]
 NUR=hand (oder waffe, geo) bäckt nur diese Texturen neu, die Geometrie entsteht immer.
+SATZ=planet bäckt die Waffen des Planeten (waffen_planet_modell.py) in planet.bin und planet_*.webp, die Hände gehören zum ersten Satz.
 Ergebnis: waffen.bin (Geometrie), waffe_*.webp und hand_*.webp mit f = Farbe, m = Verdeckung/Rauheit/Metall, n = Normalen.
 Braucht wie backen.py Python mit bpy, dazu scikit-image."""
 import gzip
@@ -12,10 +13,15 @@ import bpy
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import waffen_modell as W
+import waffen_planet_modell as P
 
 AUS = sys.argv[1]; GR = int(sys.argv[2]) if len(sys.argv) > 2 else 2048; SA = int(sys.argv[3]) if len(sys.argv) > 3 else 24
 bpy.ops.wm.read_factory_settings(use_empty=True)
-W.pistole(); W.magazin(); W.huelse(); W.granate(); W.haende()
+PLANET = os.environ.get('SATZ') == 'planet'
+if PLANET:
+    P.alles()
+else:
+    W.pistole(); W.magazin(); W.huelse(); W.granate(); W.haende()
 TMP = tempfile.mkdtemp()
 
 # Farbe, Rauheit, Metall, Abrieb (Stärke), Farbe darunter, Körnung (Tiefe mm, Größe mm)
@@ -32,23 +38,37 @@ STOFFE = {
     'stoff': ((.125, .135, .145), .92, 0, .2, (.2, .2, .2), .28, 2.0),
     'glas': ((.6, .7, .8), .06, 0, 0, (1, 1, 1), 0, 1),
     'leuchtgruen': ((.10, 1., .45), .4, 0, 0, (1, 1, 1), 0, 1), 'leuchtring': ((1., .16, .03), .4, 0, 0, (1, 1, 1), 0, 1),
+    'leuchtkalt': ((.12, .62, 1.), .4, 0, 0, (1, 1, 1), 0, 1),
 }
 
+if PLANET:                                              # die großen Flächen sieht man von oben im Schatten: etwas heller
+    STOFFE['polymer'] = ((.062, .068, .078), *STOFFE['polymer'][1:]); STOFFE['stahl'] = ((.105, .112, .122), *STOFFE['stahl'][1:])
+
 # Beschriftung der hellen Schalen
-schild = Image.new('L', (1880, 320), 0); z = ImageDraw.Draw(schild)          # 94 x 16 mm, 20 Punkte je mm
 def schrift(g):
     return ImageFont.truetype(os.path.join(TMP, 'saira.ttf'), g)
 from fontTools.ttLib import TTFont
 f = TTFont(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../schrift/saira-condensed.woff2')); f.flavor = None; f.save(os.path.join(TMP, 'saira.ttf'))
-z.text((1180, 114), 'KESTREL 9', font=schrift(84), fill=255, anchor='lm'); z.text((620, 116), 'EREBOS  C-07', font=schrift(66), fill=190, anchor='lm')
-z.rectangle((1090, 82, 1104, 150), fill=190); schild.save(os.path.join(TMP, 'schild.png'))
-bild_schild = bpy.data.images.load(os.path.join(TMP, 'schild.png')); bild_schild.colorspace_settings.name = 'Non-Color'
+def schild(name, breite, hoehe, *worte, balken=None):
+    """Beschriftung in Grau, 20 Punkte je mm. worte: (x, y, Text, Größe, Helligkeit)"""
+    b = Image.new('L', (breite * 20, hoehe * 20), 0); z = ImageDraw.Draw(b)
+    for x, y, t, g, h in worte:
+        z.text((x, y), t, font=schrift(g), fill=h, anchor='lm')
+    if balken:
+        z.rectangle(balken, fill=190)
+    b.save(os.path.join(TMP, name + '.png')); q = bpy.data.images.load(os.path.join(TMP, name + '.png')); q.colorspace_settings.name = 'Non-Color'; return q
+# Stoff: Bild, dann y und z der unteren hinteren Ecke, Breite, Höhe in mm
+SCHILDER = {
+    'weiss_bo': (schild('bo', 90, 16, (60, 160, 'BOLZEN 12', 190, 255), (980, 110, 'LUMEN  BERGUNG', 84, 200), (980, 212, 'MAX. 240 BAR', 84, 200), balken=(900, 70, 916, 250)), -36, 24, 90, 16),
+    'weiss_br': (schild('br', 100, 24, (60, 170, 'BRENNER', 210, 255), (60, 350, 'LUMEN  BERGUNG', 90, 200), (960, 350, 'HEISS', 90, 255), balken=(60, 262, 1300, 272)), -34, 28, 100, 24),
+    'weiss_sc': (schild('sc', 100, 24, (60, 170, 'ECHOLOT 3', 200, 255), (60, 350, 'LUMEN  VERMESSUNG', 90, 200), balken=(60, 262, 1300, 272)), 0, 26, 100, 24),
+} if PLANET else {'weiss': (schild('waffe', 94, 16, (1180, 114, 'KESTREL 9', 84, 255), (620, 116, 'EREBOS  C-07', 66, 190), balken=(1090, 82, 1104, 150)), 2, 27, 94, 16)}
 
 
 def material(name, ziel):
     """Ein Material mit drei möglichen Ausgängen: Farbe und Werte als Emission, Normale über den BSDF"""
-    farbe, rau, met, ab, unter, tiefe, gr = STOFFE[name]
-    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = nt.nodes.new; K = nt.links.new
+    voll, name = name, name.split('_')[0]; farbe, rau, met, ab, unter, tiefe, gr = STOFFE[name]
+    m = bpy.data.materials.new(voll); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = nt.nodes.new; K = nt.links.new
     def rech(op, *e, klemm=False):
         n = N('ShaderNodeMath'); n.operation = op; n.use_clamp = klemm
         for i, w in enumerate(e):
@@ -85,12 +105,13 @@ def material(name, ziel):
     dunkel = tuple(q * w for q, w in zip(farbe, (.32, .29, .25)))
     hell = misch(rech('MULTIPLY', grob, 1.), tuple(q * .78 for q in farbe), tuple(min(q * 1.22, 1) for q in farbe))
     c = misch(abrieb, misch(schmutz, hell, dunkel), unter)
-    if name == 'weiss' and ziel == 'waffe':
+    if voll in SCHILDER and ziel != 'hand':
+        bild_schild, y0, z0, breite, hoch = SCHILDER[voll]
         t = N('ShaderNodeSeparateXYZ'); K(ort, t.inputs[0]); x, y, h = t.outputs
-        rechts = rech('GREATER_THAN', x, 0.); u = rech('MULTIPLY_ADD', y, 1 / 94, -2 / 94)
-        ul = rech('SUBTRACT', 1.05, u)                  # linke Seite: Schrift läuft andersherum und rückt mit
-        u = rech('ADD', rech('MULTIPLY', rechts, rech('ADD', u, .02)), rech('MULTIPLY', rech('SUBTRACT', 1., rechts), rech('ADD', ul, .0)))
-        cb = N('ShaderNodeCombineXYZ'); K(u, cb.inputs[0]); K(rech('MULTIPLY_ADD', h, 1 / 16, -27 / 16), cb.inputs[1])
+        rechts = rech('GREATER_THAN', x, 0.); u = rech('MULTIPLY_ADD', y, 1 / breite, -y0 / breite)
+        ul = rech('SUBTRACT', 1. if PLANET else 1.05, u)  # linke Seite: Schrift läuft andersherum und rückt mit
+        u = rech('ADD', rech('MULTIPLY', rechts, rech('ADD', u, 0. if PLANET else .02)), rech('MULTIPLY', rech('SUBTRACT', 1., rechts), ul))
+        cb = N('ShaderNodeCombineXYZ'); K(u, cb.inputs[0]); K(rech('MULTIPLY_ADD', h, 1 / hoch, -z0 / hoch), cb.inputs[1])
         b = N('ShaderNodeTexImage'); b.image = bild_schild; b.extension = 'CLIP'; K(cb.outputs[0], b.inputs[0])
         c = misch(rech('MULTIPLY', b.outputs[0], rech('SUBTRACT', .92, abrieb, klemm=True)), c, (.02, .021, .023))
     if name.startswith('leucht') or name == 'glas':
@@ -126,6 +147,9 @@ sz = bpy.context.scene; sz.render.engine = 'CYCLES'; sz.cycles.device = 'CPU'; s
 sz.render.bake.margin = max(4, GR // 256); sz.render.bake.use_selected_to_active = False
 ATLAS = {'waffe': ['schlitten', 'rahmen', 'abzug', 'magazin', 'huelse', 'granate', 'buegel', 'stift'], 'hand': ['hand_r', 'hand_l', 'hand_greif']}
 NEBEN = {'magazin': (300, 0, 0), 'huelse': (0, 0, 300), 'granate': (0, 0, -900), 'buegel': (0, 0, -900), 'stift': (0, 0, -900), 'hand_greif': (0, 2000, 0)}
+if PLANET:                                              # weit auseinander, damit sich nichts verdeckt. Bewegliche Teile stehen für sich
+    ATLAS = {'planet': list(W.teile)}; NEBEN = {t: ({'bo': 0, 'br': 1500, 'sc': 3000}.get(t[:2], 0), 0, 0) for t in W.teile}
+    NEBEN.update(bolzen=(0, 0, 1500), bo_halter=(0, 1500, 0), br_flasche=(1500, 1500, 0), sc_zelle=(3000, 1500, 0))
 for t, obs in W.teile.items():
     for o in obs:
         W.fertig(o); o.location = NEBEN.get(t, (0, 0, 0))
@@ -165,7 +189,7 @@ for atlas, namen in ATLAS.items():
         for _, s in mats.values():
             s(was, b)
         for t in ('hand_l',):
-            for o in W.teile[t]:
+            for o in W.teile.get(t, ()):
                 o.hide_render = atlas == 'waffe'
         bpy.ops.object.bake(type='NORMAL' if was == 'n' else 'EMIT', use_clear=True)
         a = np.empty(GR * GR * 4, 'f4'); b.pixels.foreach_get(a); a = np.clip(a.reshape(GR, GR, 4)[::-1, :, :3], 0, 1)
@@ -182,7 +206,7 @@ for atlas, namen in ATLAS.items():
             co = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', co); no = np.empty(len(me.loops) * 3, 'f4'); me.corner_normals.foreach_get('vector', no); uv = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers[0].uv.foreach_get('vector', uv)
             p, q = co.reshape(-1, 3)[v], no.reshape(-1, 3)[l]
             c[0].append(np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1)); c[1].append(np.stack([q[:, 0], q[:, 2], -q[:, 1]], 1)); c[2].append(uv.reshape(-1, 2)[l] * [1, -1] + [0, 1])
-            c[3].append(np.full(n * 3, {'leuchtgruen': 255, 'leuchtring': 128}.get(o['stoff'], 0)))
+            c[3].append(np.full(n * 3, {'leuchtgruen': 255, 'leuchtkalt': 170, 'leuchtring': 128}.get(o['stoff'], 0)))
         c = [np.concatenate(x) for x in c]; roh = np.zeros(len(c[0]), np.dtype([('position', 'i2', 4), ('normal', 'i2', 4), ('uv', 'u2', 2)]))
         roh['position'][:, :3] = np.round(c[0] / 500 * 32767); roh['position'][:, 3] = np.round(c[3] / 255 * 32767); roh['normal'][:, :3] = np.round(c[1] * 32767); roh['uv'] = np.round(np.clip(c[2], 0, 1) * 65535)
         _, erst, inv = np.unique(roh.view(np.dtype((np.void, roh.dtype.itemsize))), return_index=True, return_inverse=True)
@@ -192,4 +216,5 @@ for atlas, namen in ATLAS.items():
 while len(daten) % 4:
     daten.append(0)
 kopf = json.dumps(dict(teile=teile)).encode(); kopf += b' ' * (-len(kopf) % 4)
-z = gzip.compress(len(kopf).to_bytes(4, 'little') + kopf + bytes(daten), 9); open(f'{AUS}/waffen.bin', 'wb').write(z); print('waffen.bin', len(z) // 1024, 'KB')
+name = 'planet.bin' if PLANET else 'waffen.bin'
+z = gzip.compress(len(kopf).to_bytes(4, 'little') + kopf + bytes(daten), 9); open(f'{AUS}/{name}', 'wb').write(z); print(name, len(z) // 1024, 'KB')

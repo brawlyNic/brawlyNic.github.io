@@ -43,4 +43,4 @@ function bedienung(touch) {
 function zeigen() { document.documentElement.classList.toggle('touch', geraet.touch); document.documentElement.dataset.geraet = art; }
 zeigen();
 addEventListener('pointerdown', e => bedienung(e.pointerType !== 'mouse'), true);
-addEventListener('keydown', e => { if (/^(Key[WASDEGR]|Shift)/.test(e.code)) bedienung(false); }, true);
+addEventListener('keydown', e => { if (/^(Key[WASDEGRQ]|Digit|Shift)/.test(e.code)) bedienung(false); }, true);

@@ -80,7 +80,7 @@ export async function einrichten(spiel) {
 
   // ---------- Hören ----------
   function wecken(w, ort, sicher) {
-    if (w.tot || w.zustand === 'taumelt') return; w.gehoert.copy(ort); w.still = 0; w.blickAb = 0;
+    if (w.tot || w.zustand === 'taumelt' || w.taub > 0) return; w.gehoert.copy(ort); w.still = 0; w.blickAb = 0;
     if (w.art === 'brutmutter') { if (w.zustand === 'schlaeft') { w.zustand = 'kampf'; w.spiele('bruellen'); ton.spiele('chor', w.ort, { laut: 2.4, weit: 14, hall: 1 }); } return; }
     if (w.zustand === 'decke') { w.zustand = 'faellt'; w.uhr = zf(.1, .8); return; } if (w.zustand === 'faellt' || w.zustand === 'landet' || w.zustand === 'springt') return;
     if (sicher) { if (w.zustand !== 'jagt') { const neu = w.zustand !== 'sucht'; w.zustand = 'jagt'; w.wach = 1; w.hocke = 0; if (neu || Math.random() < .3) drohen(w); } } else if (w.zustand !== 'jagt') { w.zustand = 'sucht'; w.ziel = V().copy(ort); w.uhr = 0; w.F = null; w.hocke = 0; if (w.art === 'jaeger' && !w.akt) { w.spiele('wittern', { dauer: 1.1 }); ton.spiele('klicken', w.ort, { laut: .9 }); } }
@@ -90,7 +90,7 @@ export async function einrichten(spiel) {
   function lauschen(dt) {          // Schritte des Spielers
     const v = Math.hypot(ich.vx, ich.vz), weite = v > 3.2 ? 12 : v > 1.9 ? 3.4 : v > .4 ? 2.3 : .95; schrittLaerm = weite;
     for (const w of da) {
-      if (w.tot || w.zustand === 'taumelt') continue; const d = abst(w.ort, spieler), r = weite * w.W.ohr * (w.zustand === 'schlaeft' ? .5 : w.zustand === 'jagt' ? 2.1 : w.zustand === 'sucht' ? 1.3 : 1);
+      if (w.tot || w.zustand === 'taumelt' || w.taub > 0) continue; const d = abst(w.ort, spieler), r = weite * w.W.ohr * (w.zustand === 'schlaeft' ? .5 : w.zustand === 'jagt' ? 2.1 : w.zustand === 'sucht' ? 1.3 : 1);
       if (d < r) { w.wach = Math.min(1.2, w.wach + dt * (v > 3.2 ? 5 : .5 + 1.6 * (1 - d / r))); if (w.zustand === 'jagt') { w.gehoert.copy(spieler); w.still = 0; } else if (w.wach >= 1) wecken(w, spieler, true); else if (w.wach > .45 && w.zustand !== 'schlaeft' && w.zustand !== 'decke') { w.blickAb = 1.5; w.schau(kopf); if (w.art === 'jaeger' && !w.akt && Math.random() < dt * 1.5) { w.spiele('wittern', { dauer: 1.6 }); ton.spiele('klicken', w.ort, { laut: .8 }); } } }
       else if (w.zustand !== 'jagt') w.wach = Math.max(0, w.wach - dt * .16);
     }
@@ -117,7 +117,7 @@ export async function einrichten(spiel) {
 
   // ---------- Verhalten ----------
   function denken(w, dt) {
-    const W = w.W, d = abst(w.ort, spieler), jg = w.art === 'jaeger'; w.uhr += dt; w.angriffAb -= dt; w.lautAb -= dt; w.blickAb = (w.blickAb || 0) - dt; w.still = (w.still || 0) + dt; w.erregt += ((w.zustand === 'jagt' ? 1 : w.zustand === 'sucht' ? .45 : .1) - w.erregt) * dt * 2; if (w.zustand !== 'landet') w.ort.y = w.anDecke ? w.ort.y : w.ort.y + (raum.boden(w.ort.x, w.ort.z) - w.ort.y) * (1 - Math.exp(-dt * 12)) * (w.flug ? 0 : 1);
+    const W = w.W, d = abst(w.ort, spieler), jg = w.art === 'jaeger'; w.uhr += dt; if (w.taub > 0) w.taub -= dt; w.angriffAb -= dt; w.lautAb -= dt; w.blickAb = (w.blickAb || 0) - dt; w.still = (w.still || 0) + dt; w.erregt += ((w.zustand === 'jagt' ? 1 : w.zustand === 'sucht' ? .45 : .1) - w.erregt) * dt * 2; if (w.zustand !== 'landet') w.ort.y = w.anDecke ? w.ort.y : w.ort.y + (raum.boden(w.ort.x, w.ort.z) - w.ort.y) * (1 - Math.exp(-dt * 12)) * (w.flug ? 0 : 1);
     if (w.lautAb < 0) { const j = w.zustand === 'jagt'; w.lautAb = j ? zf(1.2, 3) : zf(2.5, 6.5); if (w.zustand !== 'schlaeft') ton.spiele(j ? 'knurren' : jg ? (Math.random() < .55 ? 'klicken' : 'atmen') : Math.random() < .6 ? 'nass' : 'klicken', w.ort, { laut: (jg ? .95 : .4) * (j ? 1.1 : .8), hoehe: jg ? 1 : 1.55 }); else ton.spiele('atmen', w.ort, { laut: .5, hoehe: .8 }); }
     // Zuerst laufende Handlungen
     if (w.zustand === 'faellt') { w.schau(kopf); w.erregt = 1; if (w.uhr > 0) { w.anDecke = false; w.vy = 0; w.zustand = 'landet'; w.wach = 1; w.flug = true; ton.spiele('quieken', w.ort, { laut: .7 }); } return; }
@@ -199,6 +199,15 @@ export async function einrichten(spiel) {
   }
 
   // ---------- Schnittstelle ----------
+  /** Alles Lebende in einem Kegel: Flamme und Druckwelle. wirkung: { art: 'feuer' | 'schall', brand, durchschlag, stoss, taub }. Liefert die Zahl der Getroffenen */
+  function kegel(ort, richtung, weite, winkel, menge, wirkung = {}) {
+    let n = 0; const mitte = V(), r = V(); for (const w of [...da]) {
+      if (w.tot || w.fort) continue; mitte.copy(w.ort); mitte.y += w.W.hoch * (w.anDecke ? -.3 : .8); r.subVectors(mitte, ort); const d = r.length(), dick = w.W.radius + .15; if (d - dick > weite || d > dick && r.angleTo(richtung) - Math.atan(dick / d) > winkel || !sicht(ort, mitte)) continue;
+      r.divideScalar(d || 1); const nah = 1 - .45 * klemme(d / weite); n++; w.gestoert?.(wirkung.art); if (wirkung.taub && w.art !== 'brutmutter') w.taub = Math.max(w.taub || 0, wirkung.taub);
+      const punkt = mitte.clone().addScaledVector(r, -Math.min(d, dick)), knochen = Math.max(0, w.rig.k.findIndex(k => w.zone(k.n) === 'rumpf')); aliens.schaden({ wesen: w, abstand: d, punkt, normale: r.clone().negate(), knochen, zone: 'rumpf' }, menge * nah * (w.W[wirkung.art] ?? 1), r.clone(), wirkung); if (w.tot || !wirkung.stoss) continue;
+      const k = wirkung.stoss * nah; w.lauf.addScaledVector(p1.set(r.x, 0, r.z), k * (w.art === 'brutmutter' ? 0 : w.W.radius < .36 ? 9 : 4.5)); if (w.art !== 'brutmutter' && !['springt', 'landet', 'faellt', 'taumelt', 'schlaeft', 'decke'].includes(w.zustand)) { w.zustand = 'taumelt'; w.spiele('taumeln'); }
+    } return n;
+  }
   const entfernen = w => { const i = da.indexOf(w); if (i >= 0) da.splice(i, 1); w.weg(); };
   const aliens = spiel.aliens = {
     leben, WERTE, beiTod: null, get wesen() { return da.filter(w => !w.tot); },
@@ -207,15 +216,15 @@ export async function einrichten(spiel) {
     anzahl: () => da.reduce((n, w) => n + !w.tot, 0) + warten.length,
     leeren() { warten.length = plan.length = 0; for (const w of [...da]) entfernen(w); fx.leeren(); if (leben.tot) leben.voll(); },
     strahl(o, d, weite = 90) { let best = null; for (const w of da) { if (w.tot) continue; const t = w.strahl(o, d, best ? best.abstand : weite); if (t) best = t; } return best; },
-    schaden(t, menge, richtung) {
-      const w = t.wesen; if (!w || w.tot) return; const n = w.rig.k[t.knochen]?.n || ''; fx.blut(t.punkt, richtung, t.zone === 'kern' ? 1.6 : t.zone === 'kopf' ? 1.2 : .7); ton.spiele('nass', t.punkt, { laut: .6, hoehe: 1.2 }); const m = menge * (ZONE[t.zone] || 1);
+    schaden(t, menge, richtung, wirkung) {
+      const w = t.wesen; if (!w || w.tot) return; const n = w.rig.k[t.knochen]?.n || ''; if (wirkung?.art !== 'feuer') { fx.blut(t.punkt, richtung, t.zone === 'kern' ? 1.6 : t.zone === 'kopf' ? 1.2 : .7); ton.spiele('nass', t.punkt, { laut: .6, hoehe: 1.2 }); } const m = menge * (ZONE[t.zone] || 1);
       if (w.kernLeben && t.zone === 'kern') { const i = +n[4]; if (w.kernLeben[i] > 0 && (w.kernLeben[i] -= m) <= 0) { w.kerne[i] = 0; fx.blut(t.punkt, p1.copy(richtung).negate(), 4); w.spiele('taumeln'); w.angriffAb = 3; ton.spiele('schrei', w.ort, { laut: 2.2, weit: 16, hoehe: .6 }); ton.spiele('chor', w.ort, { laut: 2, weit: 16, hoehe: 1.3 }); spiel.waffen?.ruetteln?.(.4); spiel.melde('kern', w, i); if (w.kernLeben.every(k => k <= 0)) w.leben = 0; } } verletzen(w, m, t.zone, t.punkt, richtung, 'kugel');
     },
     explosion(ort, radius, menge) {
       for (const w of [...da]) { if (w.tot) continue; p1.copy(w.ort); p1.y += w.W.hoch * (w.anDecke ? -.3 : .8); const d = Math.max(0, p1.distanceTo(ort) - w.W.radius); if (d >= radius) continue; const wand = sicht(p2.copy(ort).setY(ort.y + .15), p1) ? 1 : .25, m = menge * (1 - d / radius) * wand, r = V(w.ort.x - ort.x, .4, w.ort.z - ort.z).normalize(); fx.blut(p1, r, .5 + m / 70); if (w.kernLeben) for (let i = 0; i < 3; i++) if (w.kernLeben[i] > 60 && w.knochenOrt('kern' + i, p3).distanceTo(ort) < radius * .7) w.kernLeben[i] = Math.max(25, w.kernLeben[i] - m); verletzen(w, m * (w.art === 'brutmutter' ? 2 : 1), 'rumpf', p1, r, 'explosion'); }
       const d = kopf.distanceTo(ort); if (d < radius) leben.schaden(menge * .45 * (1 - d / radius) * (sicht(p2.copy(ort).setY(ort.y + .15), kopf) ? 1 : .25), ort, 'Deine eigene Granate.');
     },
-    laerm,
+    laerm, kegel,
     /** Wesen ohne eigenen Willen für Zwischenszenen. Bewegt wird es über takt (läuft von selbst mit) */
     async darsteller(art) {
       await hole(art); const w = koerper(art); let ziel = null; w.W = WERTE[art]; const roh = w.takt.bind(w); darsteller.push(w);

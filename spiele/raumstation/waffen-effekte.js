@@ -33,7 +33,7 @@ export function teilchen(n) {
         float n = wolke(vU * 1.5 + vS * 40. + vec2(0., -vT * .6)), rand = smoothstep(1., .15, r + (n - .5) * .9);
         if (vA > 1.5) { float m = wolke(vU * 2.6 + vS * 71. + vec2(vT * .5, -vT)); m = smoothstep(.25, .75, m * .65 + n * .35); rand = smoothstep(1., .35, r + (.5 - m) * 1.1); float h = clamp(rand * (.35 + m) * (1.25 - vT * .9) - (1. - m) * (.12 + vT * .8), 0., 1.);
           vec3 f = vec3(1., .16, .02) * smoothstep(0., .35, h) * 1.6 + vec3(1., .46, .1) * smoothstep(.2, .75, h) * 2.6 + vec3(1., .8, .5) * smoothstep(.6, 1.1, h) * 6.; float a = rand * smoothstep(1., .5, vT) * .9;
-          gl_FragColor = vec4(f * vC.a * smoothstep(1., .55, vT) + vec3(.012) * a, a) * vNah; return; }
+          gl_FragColor = vec4(f * vC.rgb * vC.a * smoothstep(1., .55, vT) + vec3(.012) * a, a) * vNah; return; }
         float a = rand * smoothstep(0., .06, vT) * pow(1. - vT, 1.5) * vC.a * (.35 + n) * vNah; gl_FragColor = vec4(vC.rgb * (.55 + .75 * n - vU.y * .16) * a, a); }`,
   }));
   m.frustumCulled = false; m.renderOrder = 4; m.userData.ohneSpiegel = true;
@@ -110,4 +110,30 @@ export function bahn(n) {
     for (let i = 0; i < n; i++) { const k = i / (n - 1) * (liste.length - 1), a = liste[Math.floor(k)], b = liste[Math.min(liste.length - 1, Math.floor(k) + 1)]; v.lerpVectors(a, b, k % 1); p.set([v.x, v.y, v.z], i * 3); }
     g.attributes.position.needsUpdate = true; const e = liste[liste.length - 1]; ring.position.copy(e).addScaledVector(normale, -.02); ring.lookAt(v.copy(ring.position).add(normale)); gruppe.visible = true;
   } };
+}
+
+/** Zündflamme an der Düse: kleine blaue Flamme, immer zum Betrachter gedreht */
+export function flamme(projektion, uniforms) {
+  const u = { ...uniforms, zeit: { value: 0 }, kraft: { value: 1 } };
+  const mesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({
+    uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    vertexShader: `uniform float kraft; varying vec2 vU; ${projektion.kopf} void main(){ vU = uv * 2. - 1.; vec4 p = modelViewMatrix * vec4(0., 0., 0., 1.); p.xy += position.xy * vec2(.026, .05) * (.6 + .4 * kraft) + vec2(0., .012); gl_Position = projectionMatrix * p; ${projektion.ende} }`,
+    fragmentShader: `uniform float zeit, kraft; varying vec2 vU; ${RAUSCH} void main(){ float y = vU.y * .5 + .5, x = vU.x + (wert(vec2(y * 3. - zeit * 7., 3.)) - .5) * y * .9, b = (.5 - .42 * y) * smoothstep(0., .18, y), f = smoothstep(b, b * .2, abs(x)) * smoothstep(1., .35, y);
+      gl_FragColor = vec4((vec3(.12, .42, 1.) * f * 2.2 + vec3(1., .5, .16) * f * f * smoothstep(.3, .8, y) * 2.4) * min(kraft, 1.6), 1.); }`,
+  }));
+  mesh.renderOrder = 6; mesh.frustumCulled = false;
+  return { mesh, takt(dt, kraft) { u.zeit.value += dt; u.kraft.value = kraft; mesh.visible = kraft > 0; } };
+}
+
+/** Druckwelle des Schallwerfers: Ringe, die im Kegel nach vorn laufen */
+export function druckwelle() {
+  const n = 5, geo = new T.InstancedBufferGeometry(), basis = new T.PlaneGeometry(2, 2); geo.index = basis.index; geo.setAttribute('position', basis.attributes.position); geo.setAttribute('nr', new T.InstancedBufferAttribute(new Float32Array([0, 1, 2, 3, 4]), 1)); geo.instanceCount = n;
+  const u = { alter: { value: 9 }, weite: { value: 11 }, oeffnung: { value: .5 }, kraft: { value: 1 } };
+  const mesh = new T.Mesh(geo, new T.ShaderMaterial({
+    uniforms: u, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+    vertexShader: `attribute float nr; uniform float alter, weite, oeffnung; varying vec2 vU; varying float vK, vN; void main(){ vU = position.xy; vN = nr; float t = alter - nr * .045, d = weite * (1. - exp(-max(t, 0.) * 5.5)); vK = t > 0. ? (1. - smoothstep(.12, .55, t)) * smoothstep(.0, .05, t) : 0.; float r = .06 + d * tan(oeffnung) * .82; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy * r, -d, 1.); if (vK <= 0.) gl_Position = vec4(2., 2., 2., 1.); }`,
+    fragmentShader: `uniform float kraft; varying vec2 vU; varying float vK, vN; ${RAUSCH} void main(){ float r = length(vU), w = atan(vU.y, vU.x), z = .5 + .5 * wert(vec2(w * 6. + vN * 9., r * 5.)); float f = smoothstep(.055, 0., abs(r - .9)) * z * .5 + smoothstep(.5, .95, r) * smoothstep(1., .92, r) * .07; gl_FragColor = vec4(vec3(.32, .8, 1.15) * f * vK * kraft * (1. - vN * .13), 1.); }`,
+  }));
+  mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.visible = false; mesh.userData.ohneSpiegel = true; const ziel = new T.Vector3();
+  return { mesh, start(ort, richtung, weite, oeffnung, kraft) { mesh.position.copy(ort); mesh.lookAt(ziel.copy(ort).sub(richtung)); u.alter.value = 0; u.weite.value = weite; u.oeffnung.value = oeffnung; u.kraft.value = kraft; mesh.visible = true; }, takt(dt) { if (!mesh.visible) return; u.alter.value += dt; if (u.alter.value > .85) mesh.visible = false; } };
 }

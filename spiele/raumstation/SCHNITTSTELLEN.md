@@ -74,13 +74,16 @@ Neue Lampen kosten in allen Shadern Zeit. Es gibt Helmlampe und Warnlampe, dazu 
 | --- | --- |
 | `waffen.ziele.add(ziel)` / `.delete(ziel)` | Trefferziel anmelden. `strahl(ursprung, richtung, weite)` liefert `null` oder `{ abstand, punkt, normale, ... }`; `schaden(treffer, menge, richtung)`, `explosion(ort, radius, menge)` und `laerm(ort, reichweite)` ruft die Waffe auf. Pistole 25, Granate 160 bei 4,5 m Radius, ohne Abfall und ohne Wände gerechnet |
 | `kugelZiel(mitte, radius, treffer)` | fertiges Übungsziel (Export), `treffer(punkt, art, schaden)` |
-| `geben(name)`, `nehmen(name)` | `'pistole'` oder `'granate'` freischalten oder sperren |
+| `geben(name)`, `nehmen(name)` | `'pistole'`, `'granate'`, `'bolzen'`, `'brenner'`, `'schall'` freischalten oder sperren. Neue Waffen von Nyx kommen geladen und gleich in die Hand |
+| `aktiv`, `wechseln(name)`, `weiter(±1)` | Waffe in der Hand lesen, wechseln, durchschalten |
+| `abzug(true / false)` | Abzug drücken und loslassen |
 | `vorrat(schuss, granaten)` | Vorrat setzen |
-| `sammeln(schuss, granaten)` | dazugeben, liefert was wirklich eingesteckt wurde |
-| `bestand()`, `setzen(bestand)` | lesen und wiederherstellen: `{ pistole, granate, magazin, schuss, granaten }` |
+| `sammeln(schuss, granaten, { waffe, bolzen, gas, zellen }?)` | dazugeben, liefert was wirklich eingesteckt wurde. `waffe` steht darin als Anzeigename und nur, wenn sie neu ist |
+| `schmelzbar({ name, ort, radius, sekunden, schmilzt(k) })` | Hindernis, das der Schneidbrenner wegschmilzt. Danach `spiel.melde('geschmolzen', name)`. Liefert eine Funktion zum Abmelden, beim Raumwechsel verschwindet es von selbst |
+| `bestand()`, `setzen(bestand)` | lesen und wiederherstellen: `{ pistole, granate, magazin, schuss, granaten, aktiv }`, dazu je Waffe von Nyx `bolzen` (Besitz), `bolzenMagazin`, `bolzenVorrat` und so weiter |
 | `gesperrt`, `versteckt` | Bedienung sperren; Waffe und Anzeige ausblenden |
-| `auf(name, fn)` | `schuss`, `treffer`, `leer`, `zielen`, `nachgeladen`, `wurf`, `explosion`, `laerm` |
-| `modell(name)` | `'pistole'`, `'granate'`, `'magazin'` zum Hinlegen, schon beleuchtet. Beim Entfernen `modell.userData.lichtAus()` aufrufen |
+| `auf(name, fn)` | `schuss`, `treffer`, `leer`, `zielen`, `nachgeladen`, `wurf`, `explosion`, `laerm`, `wechsel`, `flamme` (`{ an, ort, richtung, weite }`, zehnmal je Sekunde) |
+| `modell(name)` | `'pistole'`, `'granate'`, `'magazin'`, `'bolzen'`, `'brenner'`, `'schall'`, Vorräte `'pfeile'`, `'flasche'`, `'zelle'` zum Hinlegen, schon beleuchtet. Beim Entfernen `modell.userData.lichtAus()` aufrufen |
 | `sprengen(ort, radius?, menge?)`, `ruetteln(0 bis 1)` | Explosion auslösen; Bild erschüttern |
 | `BELEGUNG` | Tasten und Knöpfe als Liste: `{ id, name, taste, touch, knopf }` |
 
@@ -88,6 +91,19 @@ Neue Lampen kosten in allen Shadern Zeit. Es gibt Helmlampe und Warnlampe, dazu 
 Granaten bleiben immer über `raum.boden(x, z)` und höchstens 1,2 m außerhalb von `raum.grenzen`. Fest ist alles in `raum.meshes`, dazu jedes Mesh in `raum.gruppe` mit `userData.fest = 'glas' | 'metall' | 'weich'`. Türen zählen an ihrer aktuellen Stelle.
 
 Modelle und Texturen: `python werkzeug/raumstation/waffen.py spiele/raumstation/daten/waffen` (wie `backen.py`, dazu `pip install scikit-image fonttools brotli`).
+
+### Waffen von Nyx IV (`waffen-planet.js`)
+
+| Waffe | Wirkung |
+| --- | --- |
+| `bolzen` Bolzenwerfer | 110 Schaden, durchschlägt Panzer, nur 6 m weit zu hören. 4 im Halter, 24 in der Tasche. Bolzen bleiben stecken oder liegen und werden im Vorbeigehen eingesammelt |
+| `brenner` Schneidbrenner | Flamme bis 6,5 m, zehnmal je Sekunde 4,5 Schaden, setzt in Brand. Eine Flasche (100) reicht knapp 8 Sekunden, 300 in der Tasche |
+| `schall` Schallwerfer | halten lädt (0,3 bis 1,35 s), loslassen stößt im Kegel bis 11 m alles zurück, 30 bis 90 Schaden, macht 3 bis 6 s taub. Danach 45 m weit zu hören. 3 Zellen, 12 in der Tasche |
+
+Ein Trefferziel kann dafür zusätzlich `kegel(ort, richtung, weite, halberWinkel, menge, wirkung)` haben, Ergebnis ist die Zahl der Getroffenen. `schaden` bekommt als viertes Argument
+`wirkung`: `{ art: 'bolzen' | 'feuer' | 'schall', durchschlag, brand, stoss, taub }`, bei der Pistole fehlt es. Werte stehen oben in `waffen-planet.js`.
+Bei Aliens ruft `kegel` für jedes getroffene Wesen `gestoert?.(art)` auf und setzt `taub` in Sekunden. `WERTE.<art>.feuer` und `.schall` sind Faktoren auf den Schaden.
+Modelle und Texturen: `SATZ=planet python werkzeug/raumstation/waffen.py spiele/raumstation/daten/waffen`.
 
 ## Kreaturen (`aliens.js`, `leben.js`)
 

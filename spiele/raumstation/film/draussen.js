@@ -235,6 +235,16 @@ function kuehlkreis(stoff) {
 function schrift(b, wort, x, y, z, h, s) { const d = h / 5; let q = 0; for (const c of wort) { ZEICHEN[c].forEach((zeile, r) => [...zeile].forEach((k, i) => { if (k === '1') b.kasten(x, y + (4 - r) * d, z - s * (q + i) * d, .02, d * 1.01, d * 1.01); })); q += ZEICHEN[c][0].length + 1; } }
 
 // ---------- Cockpit der Lumen (steht weit weg von der Station), Blick nach -z ----------
+/** Warnmeldung, die sich im Cockpit über die Tonspur legt */
+export function warnschirm() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  const m = new T.Mesh(new T.PlaneGeometry(.62, .3), new T.ShaderMaterial({ uniforms: { t: { value: t }, zeit: allgemein.zeit, an: { value: 1 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D t; uniform float zeit, an; varying vec2 vU; void main(){ vec3 c = texture2D(t, vU).rgb; gl_FragColor = vec4(c * c * 1.9 * an * (.86 + .14 * sin(vU.y * 900.)) + vec3(.012, .004, .003), 1.); }' }));
+  m.position.set(-.02, .2, -.85); m.rotation.order = 'YXZ'; m.rotation.x = .42; m.translateY(.070); m.translateZ(-.13); m.rotateX(-1.5708); m.visible = false; let alt = '';
+  /** titel, zeile, wert 0..1 (Balken), rot = blinkt */
+  m.zeige = (titel, zeile, wert, farbe = '#ff4a24') => { const k = titel + zeile + Math.round(wert * 200) + farbe; m.visible = true; if (k === alt) return; alt = k; g.fillStyle = '#0b0403'; g.fillRect(0, 0, 1024, 512); g.fillStyle = farbe; g.fillRect(0, 0, 1024, 92); g.fillStyle = '#0b0403'; g.font = '700 62px Saira, sans-serif'; g.textBaseline = 'middle'; g.fillText(titel, 34, 50); g.fillStyle = '#ffe9dc'; g.font = '600 96px Saira, sans-serif'; g.fillText(zeile, 34, 200);
+    g.strokeStyle = farbe; g.lineWidth = 6; g.strokeRect(36, 330, 952, 92); g.fillStyle = farbe; for (let i = 0; i < 40; i++) if (i / 40 < wert) g.fillRect(50 + i * 23.2, 344, 17, 64); t.needsUpdate = true; };
+  return m;
+}
 export const COCKPIT = new T.Vector3(0, 900, 600);
 const weich = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 function glied(p, a, b, r1, r2) { const ba = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], pa = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], h = Math.max(0, Math.min(1, (pa[0] * ba[0] + pa[1] * ba[1] + pa[2] * ba[2]) / (ba[0] ** 2 + ba[1] ** 2 + ba[2] ** 2))); return Math.hypot(pa[0] - ba[0] * h, pa[1] - ba[1] * h, pa[2] - ba[2] * h) - (r1 + (r2 - r1) * h); }
@@ -304,14 +314,14 @@ export function draussen(renderer, planetBild) {
   const px = 2048, ziel = new T.WebGLRenderTarget(px, px, { depthTexture: new T.DepthTexture(px, px, T.UnsignedIntType) }), sk = new T.OrthographicCamera(-1, 1, 1, -1, 1, 600), nur = new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(1.); }' });
   w.schatten = (mitte, r) => {
     sk.left = sk.bottom = -r; sk.right = sk.top = r; sk.far = 300 + r * 2; sk.updateProjectionMatrix(); sk.position.copy(mitte).addScaledVector(SONNE_AUSSEN, 150 + r); sk.lookAt(mitte); sk.updateMatrixWorld();
-    const aus = [all.gruppe, w.lichter.mesh, w.streifen.mesh, w.funken, w.gas, w.feuer].filter(o => o?.visible); aus.forEach(o => { o.visible = false; });
+    const aus = [all.gruppe, w.lichter.mesh, w.streifen.mesh, w.funken, w.gas, w.feuer, w.nyx?.gruppe].filter(o => o?.visible); aus.forEach(o => { o.visible = false; });
     licht.schattenBild.value = null; szene.overrideMaterial = nur; const vor = renderer.getRenderTarget(); renderer.setRenderTarget(ziel); renderer.render(szene, sk); renderer.setRenderTarget(vor); szene.overrideMaterial = null; aus.forEach(o => { o.visible = true; });
     licht.schattenBild.value = ziel.depthTexture; licht.schattenVon.value.multiplyMatrices(sk.projectionMatrix, sk.matrixWorldInverse); licht.schattenAn.value = 1; licht.schattenPx.value = 1 / px * Math.min(1, 1.4); licht.schattenWeg.value = r / px * 5;
   };
   w.lampe = (i, p, reich, r, g, bl) => { licht.lampe.value.set([p.x ?? p[0], p.y ?? p[1], p.z ?? p[2], reich], i * 4); licht.lampeFarbe.value[i].setRGB(r, g, bl); };
   w.ring = null; all.gruppe.traverse(o => { if (o.geometry?.type === 'RingGeometry') w.ring = o; });
   w.himmel = (x, y, z, gross) => { all.gruppe.scale.setScalar(gross); all.gruppe.position.set(x, y, z); };
-  w.dunkel = () => { w.kuehl.stelle(w.leck); w.kuehl.splitter.visible = false; w.himmel(0, 0, 0, 12); licht.lampe.value.fill(0); w.lichter.leer(); w.streifen.leer(); licht.hitze.value.set(0, 0, 0); w.feuer.userData.alter.value = -1; w.ring.visible = true; w.station.position.set(0, 0, 0); w.station.rotation.set(0, 0, 0); w.funken.userData.alter.value = w.gas.userData.alter.value = -1; licht.glut.value = 1; licht.schattenAn.value = 0; };
+  w.dunkel = () => { w.nyx?.aus(); all.gruppe.visible = true; w.kuehl.stelle(w.leck); w.kuehl.splitter.visible = false; w.himmel(0, 0, 0, 12); licht.lampe.value.fill(0); w.lichter.leer(); w.streifen.leer(); licht.hitze.value.set(0, 0, 0); w.feuer.userData.alter.value = -1; w.ring.visible = true; w.station.position.set(0, 0, 0); w.station.rotation.set(0, 0, 0); w.funken.userData.alter.value = w.gas.userData.alter.value = -1; licht.glut.value = 1; licht.schattenAn.value = 0; };
   w.weg = () => { szene.traverse(o => { o.geometry?.dispose(); }); ziel.dispose(); ziel.depthTexture.dispose(); };
   return w;
 }

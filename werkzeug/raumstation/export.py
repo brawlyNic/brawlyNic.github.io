@@ -61,7 +61,7 @@ for an, kind in [(a, k) for a in (None, *geo.bewegliche) for k in geo.KINDS]:
     for k in ks:
         n = len(k['pos'])
         c['pos'].append(k['pos']); c['nrm'].append(k['nrm']); c['lm'].append(k['lm']); c['uv'].append((k['st'] + k['versatz']) * 1024)
-        c['farbe'].append(np.column_stack([np.tile(np.array(k['farbe']) * 255, (n, 1)), k['wear'] * 255]))
+        c['farbe'].append(k['gewicht'] * 255 if 'gewicht' in k else np.column_stack([np.tile(np.array(k['farbe']) * 255, (n, 1)), k['wear'] * 255]))
         c['eig'].append(np.tile([k['rau'] * 255, k['met'] * 255, min(k['em'] / 32, 1) ** .5 * 255, k['grp'] * 100], (n, 1)))
     c = {f: np.concatenate(v) for f, v in c.items()}
     netz(kind, dict(pos=qpos(c['pos']), nrm=qn(c['nrm']), lm=qlm(c['lm']), uv=np.round(c['uv']).astype('i2'),

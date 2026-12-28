@@ -8,7 +8,7 @@ import math
 import random
 import numpy as np
 
-KINDS = ['lack', 'metall', 'boden', 'weich']
+KINDS = ['lack', 'metall', 'boden', 'weich', 'natur']
 karten = []          # alle Karten der Szene
 kollision = []       # (x, z, halbe Breite, halbe Tiefe, Drehung, Höhe)
 kasten_namen = {}    # Name -> Nummer in kollision

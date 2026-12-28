@@ -1,10 +1,12 @@
 // Lädt einen Raum (Geometrie, vorberechnetes Licht, Türen, Lichtproben), nimmt seine Spiegelung auf und räumt ihn wieder weg.
 import * as T from './three.min.js';
 import { allgemein, stationMaterial, kleberMaterial, schirmMaterial, blattMaterial } from './material.js';
+import { naturMaterial } from './natur.js';
 
 const GEMEINSAM = { kleber: 'kleber.webp', schirme: 'schirme.webp', planet: 'planet.webp' }, RAUM = { raum: 'raum.bin', licht0: 'licht0.webp', licht1: 'licht1.webp' };
 for (const k of ['lack', 'metall', 'boden', 'weich']) for (const e of ['n', 'm']) GEMEINSAM[k + '_' + e] = `${k}_${e}.webp`;
 const ARTEN = { u2: Uint16Array, i2: Int16Array, i1: Int8Array, u1: Uint8Array }, NAME = { pos: 'position', nrm: 'normal', uv: 'duv' };
+const NATUR = { fels: 'nyx/fels.webp', schnee: 'nyx/schnee.webp', eis: 'nyx/eis.webp', wolken: 'nyx/wolken.webp' };
 const KACHEL = { lack: 1.6, metall: 1.1, boden: .62, weich: .5 }, STAERKE = { lack: .9, metall: .7, boden: 1, weich: .8 };
 
 export function lader(renderer, feinheit) {
@@ -35,11 +37,18 @@ export function lader(renderer, feinheit) {
     stoffe.kleber = kleberMaterial(bilder.kleber); stoffe.schirm = schirmMaterial(bilder.schirme); stoffe.blatt = blattMaterial();
   }
 
+  /** Oberflächen des Planeten, erst beim ersten Gebiet draußen */
+  let naturHolen = null;
+  const naturLaden = () => naturHolen ||= (async () => {
+    const da = await holeAlle(NATUR); await Promise.all(Object.keys(da).map(async n => { bilder[n] = await textur(da[n], { kachel: true }); })); stoffe.natur = naturMaterial(bilder, feinheit < 8);
+  })().catch(f => { naturHolen = null; throw f; });
+
   async function laden(name) {
     const da = await vorladen(name); geholt.delete(name);
     const p = await new Response(da.raum.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), l = new DataView(p).getUint32(0, true), ab = 4 + l;
     const kopf = JSON.parse(new TextDecoder().decode(new Uint8Array(p, 4, l))), [licht0, licht1] = await Promise.all([textur(da.licht0, { glatt: 1 }), textur(da.licht1, { glatt: 1 })]);
     const r = { name, kopf, punkte: kopf.punkte, gruppe: new T.Group(), meshes: [], kollision: kopf.kollision, grenzen: kopf.grenzen, licht0, licht1, lichtMax: kopf.lichtMax, tueren: {}, beweglich: {}, kasten: {}, tafeln: {}, umgebung: null };
+    if (kopf.teile.some(t => t.name === 'natur')) await naturLaden();
     for (const [n, i] of Object.entries(kopf.kasten || {})) r.kasten[n] = kopf.kollision[i];
     for (const n of kopf.tafeln || []) r.tafeln[n] = await textur(await hole(`${name}/${n}.webp`));
     for (const [n, schub] of Object.entries(kopf.beweglich || {})) {
@@ -55,7 +64,8 @@ export function lader(renderer, feinheit) {
       if (teil.name === 'kleber') m.renderOrder = 1;
       (teil.an ? r.beweglich[teil.an].userData.kern : r.gruppe).add(m); if (teil.name !== 'blatt') r.meshes.push(m);
     }
-    r.boden = bodenhoehe(kopf.boden || []); r.probe = lichtproben(kopf.proben);
+    const feld = kopf.hoehen && gelaende(kopf.hoehen); r.boden = bodenhoehe(kopf.boden || [], feld); r.draussen = !!feld;
+    r.untergrund = (x, z) => { for (const [x0, x1, z0, z1, art] of kopf.punkte.fest || []) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return art || 'platte'; return feld ? feld.art(x, z) : 'platte'; }; r.probe = lichtproben(kopf.proben);
     r.entsorgen = () => {
       r.gruppe.traverse(o => { o.geometry?.dispose(); if (o.material && !Object.values(stoffe).includes(o.material)) for (const m of [o.material].flat()) { m.map?.dispose(); m.dispose(); } });
       r.gruppe.removeFromParent(); licht0.dispose(); licht1.dispose(); Object.values(r.tafeln).forEach(t => t.dispose()); r.spiegelZiel?.dispose();
@@ -76,17 +86,30 @@ export function lader(renderer, feinheit) {
     auge.position.copy(a.sondenOrt.value); szene.add(auge); a.spiegel.value = 0; auge.update(renderer, szene); a.spiegel.value = 1; szene.remove(auge);
     const pm = new T.PMREMGenerator(renderer); r.spiegelZiel = pm.fromCubemap(wuerfel.texture); r.umgebung = r.spiegelZiel.texture; pm.dispose(); wuerfel.dispose();
     weg.forEach(o => { o.visible = true; });
+    a.schnee.value = k.schnee || 0;
     for (const n in stoffe) if (n !== 'schirm') { const m = stoffe[n]; if (!m.envMap) m.needsUpdate = true; m.envMap = r.umgebung; }
   }
   return { gemeinsames, laden, vorladen, einsetzen, bilder, set fortschritt(f) { melde = f; } };
 }
 
 /** Flächen und Rampen: [x0, x1, z0, z1, Höhe bei x0/z0, Höhe bei x1/z1, 'x' oder 'z'] */
-const bodenhoehe = liste => (x, z) => {
-  let h = -Infinity;
+const bodenhoehe = (liste, feld) => (x, z) => {
+  let h = feld ? feld.hoehe(x, z) : -Infinity;
   for (const [x0, x1, z0, z1, a, b, achse] of liste) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) h = Math.max(h, a + (b - a) * (achse === 'x' ? (x - x0) / (x1 - x0) : achse === 'z' ? (z - z0) / (z1 - z0) : 0));
   return h === -Infinity ? 0 : h;                 // auch Gruben: Höhe unter 0
 };
+
+/** Höhenfeld draußen: Höhe und Untergrund ('schnee', 'eis', 'fels') an jeder Stelle */
+function gelaende(k) {
+  const roh = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), h = new Uint16Array(roh(k.werte).buffer), art = roh(k.art), f = (k.bis - k.von) / 65535, NAMEN = ['schnee', 'eis', 'fels'];
+  return {
+    hoehe(x, z) {
+      const u = Math.max(0, Math.min(k.nx - 1.001, (x - k.x0) / k.schritt)), v = Math.max(0, Math.min(k.nz - 1.001, (z - k.z0) / k.schritt)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, o = j * k.nx + i;
+      return k.von + f * ((h[o] * (1 - a) + h[o + 1] * a) * (1 - b) + (h[o + k.nx] * (1 - a) + h[o + k.nx + 1] * a) * b);
+    },
+    art: (x, z) => NAMEN[art[Math.max(0, Math.min(k.nz - 1, Math.round((z - k.z0) / k.schritt))) * k.nx + Math.max(0, Math.min(k.nx - 1, Math.round((x - k.x0) / k.schritt)))]],
+  };
+}
 
 /** Umgebungslicht an einer Stelle: 18 Werte, je Richtung (+x −x +y −y +z −z) eine Farbe */
 function lichtproben(k) {

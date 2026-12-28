@@ -3,7 +3,7 @@ import * as T from './three.min.js';
 import { allgemein } from './material.js';
 
 const zufall = (a, b) => a + Math.random() * (b - a);
-const RAUSCHEN = `
+export const RAUSCHEN = `
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float wert(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`;
@@ -127,7 +127,7 @@ export function hologramm() {
 }
 
 // ---------- Teilchen ----------
-function punkte(n, felder, vertex, fragment, extra = {}) {
+export function punkte(n, felder, vertex, fragment, extra = {}) {
   const b = new T.BufferGeometry(); b.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
   for (const [k, [g, f]] of Object.entries(felder)) { const a = new Float32Array(n * g); for (let i = 0; i < n; i++) a.set(f(i), i * g); b.setAttribute(k, new T.BufferAttribute(a, g)); }
   const m = new T.Points(b, new T.ShaderMaterial({ uniforms: { zeit: allgemein.zeit, gr: allgemein.punkt, flackern: allgemein.flackern, ...extra }, vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
@@ -192,8 +192,8 @@ export class Nachbearbeitung {
     this.auf = m({ b: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } }, `uniform sampler2D b; uniform vec2 px; uniform float k; varying vec2 vU;
       vec3 h(float x, float y){ return texture2D(b, vU + vec2(x, y) * px).rgb; }
       void main(){ gl_FragColor = vec4((h(-2., 0.) + h(2., 0.) + h(0., 2.) + h(0., -2.) + 2. * (h(-1., 1.) + h(1., 1.) + h(1., -1.) + h(-1., -1.))) / 12. * k, 1.); }`, { blending: T.AdditiveBlending, transparent: true });
-    this.ende = m({ b: { value: null }, tiefe: { value: null }, glanz: { value: null }, zurueck: { value: new T.Matrix4() }, auge: { value: new T.Vector3() }, zeit: allgemein.zeit, ...saeulen, strom: allgemein.strom, dunst: { value: new T.Vector4(.035, .06, .075, .0055) }, belichtung: { value: 2 }, blende: { value: 1 }, seite: { value: 1 } }, `
-      uniform sampler2D b, glanz; uniform highp sampler2D tiefe; uniform mat4 zurueck; uniform vec3 auge; uniform vec4 dunst; uniform float zeit, blende, seite, belichtung, strom; varying vec2 vU; ${RAUSCHEN} ${SAEULEN}
+    this.ende = m({ b: { value: null }, tiefe: { value: null }, glanz: { value: null }, zurueck: { value: new T.Matrix4() }, auge: { value: new T.Vector3() }, zeit: allgemein.zeit, ...saeulen, strom: allgemein.strom, dunst: { value: new T.Vector4(.035, .06, .075, .0055) }, weite: { value: 40 }, belichtung: { value: 2 }, blende: { value: 1 }, seite: { value: 1 } }, `
+      uniform sampler2D b, glanz; uniform highp sampler2D tiefe; uniform mat4 zurueck; uniform vec3 auge; uniform vec4 dunst; uniform float zeit, blende, seite, belichtung, strom, weite; varying vec2 vU; ${RAUSCHEN} ${SAEULEN}
       // Weglänge des Blicks durch die schräge Lichtsäule einer Fensterscheibe
       float saeule(vec3 o, vec3 d, float l, vec4 w){ vec3 a = (vec3(w.xz, bereich.y) - o) / d, c = (vec3(w.yw, bereich.z) - o) / d, n = min(a, c), f = max(a, c);
         return max(min(min(f.x, f.y), min(f.z, l)) - max(max(n.x, n.y), max(n.z, 0.)), 0.); }
@@ -202,7 +202,7 @@ export class Nachbearbeitung {
       void main(){
         vec2 m = vU - .5; float rand = dot(m, m);
         vec3 c = vec3(texture2D(b, vU + m * rand * .010).r, texture2D(b, vU).g, texture2D(b, vU - m * rand * .010).b);
-        float tz = texture2D(tiefe, vU).r, drin = 1. - .85 * step(.9995, tz); vec4 w = zurueck * vec4(vec3(vU, min(tz, .9995)) * 2. - 1., 1.); vec3 ziel = w.xyz / w.w, d = ziel - auge; float l = length(d); d /= l; l = min(l, 40.); d *= l; ziel = auge + d;
+        float tz = texture2D(tiefe, vU).r, drin = 1. - .85 * step(.9995, tz); vec4 w = zurueck * vec4(vec3(vU, min(tz, .9995)) * 2. - 1., 1.); vec3 ziel = w.xyz / w.w, d = ziel - auge; float l = length(d); d /= l; l = min(l, weite); d *= l; ziel = auge + d;
         float s = 0.;
         if (sfarbe.x + sfarbe.y + sfarbe.z > 0.) {
           vec2 k = richtung.xy / richtung.z; vec3 au = lage(auge), zi = lage(ziel), o = vec3(au.xy - k * (au.z - bereich.x), au.z), e = vec3(zi.xy - k * (zi.z - bereich.x), zi.z), q = (e - o) / max(l, .001); q += step(abs(q), vec3(1e-5)) * 1e-5;
@@ -211,7 +211,7 @@ export class Nachbearbeitung {
         vec3 mitte = auge + d * .5; float n = wert(mitte.xy * 1.3 + zeit * .05) * .5 + wert(mitte.zy * 2.1 - zeit * .04) * .5;
         float phase = .5 + .35 * pow(max(dot(lage(d / l), -normalize(richtung)), 0.), 3.);
         c += sfarbe * strom * s * drin * (.45 + .9 * n) * phase * .030;
-        c = mix(c, dunst.rgb * strom, (1. - exp(-min(l, 40.) * dunst.w)) * drin);      // leichter Dunst
+        c = mix(c, dunst.rgb * strom, (1. - exp(-l * dunst.w)) * drin);      // leichter Dunst
         c += texture2D(glanz, vU).rgb * .085;
         c = aces(c * belichtung);
         c = pow(c, vec3(1. / 2.2)); float g = dot(c, vec3(.3, .55, .15));
@@ -222,7 +222,7 @@ export class Nachbearbeitung {
     this.stufen = [];
   }
   /** Lichtsäulen, Dunst und Belichtung des Raums */
-  raum(kopf) { saeulenEinstellen(kopf.strahlen); const u = this.ende.uniforms; u.dunst.value.fromArray(kopf.dunst); u.belichtung.value = kopf.belichtung; }
+  raum(kopf) { saeulenEinstellen(kopf.strahlen); const u = this.ende.uniforms; u.dunst.value.fromArray(kopf.dunst); u.belichtung.value = kopf.belichtung; u.weite.value = kopf.weite || 40; }
   set blende(v) { this.ende.uniforms.blende.value = v; } get blende() { return this.ende.uniforms.blende.value; }
   groesse(b, h, proben) {
     this.bild?.dispose(); this.bild?.depthTexture?.dispose(); this.stufen.forEach(s => s.dispose());

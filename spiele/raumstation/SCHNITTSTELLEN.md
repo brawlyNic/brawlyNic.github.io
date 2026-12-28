@@ -92,6 +92,25 @@ Ereignisse: `tot(satz)` (der Spieler stirbt), `verletzt(menge, ort)`, `alientod(
 Sie sind blind: Rennen hören sie etwa 12 m weit, Gehen 3 m, Stehen 1 m, Schüsse 25 m. Während eines Films sind die Kreaturen des Spiels angehalten und unsichtbar.
 Ein Raum hilft mit `punkte.wege` (Streifwege), `schaechte` und `brut1` bis `brut4`. Die Brutmutter braucht etwa 4,5 m Höhe und 6 m freien Umkreis.
 
+### Tiere von Nyx IV (`planet-aliens.js`, `planet-wesen.js`)
+
+Sie sind stumm und hören keine Schritte, sie sehen Wärme. Deckung hilft, Stille nicht. Feuer und Explosionen blenden sie kurz und locken andere an.
+
+| Art | Verhalten |
+| --- | --- |
+| `laeufer` | jagt im Rudel, umkreist den Spieler, weicht zur Seite, wenn man zielt, und greift am liebsten von hinten an |
+| `speier` | bleibt auf Abstand und spuckt in Bögen. Treffer bremsen den Spieler. Der leuchtende Kehlsack ist die Schwachstelle und platzt |
+| `graeber` | zieht unter dem Schnee heran (nur bei `raum.untergrund(x, z) === 'schnee'` oder ohne diese Funktion), warnt eine Sekunde und bricht dann hervor. Unten ist er nur durch Schall und Explosionen zu erreichen |
+| `koloss` | gepanzert. Rennt an, wirft Eis, stampft. Nach dem Anlauf sitzt er benommen da und öffnet drei Kerne auf dem Rücken |
+| `koloss_befallen` | Endgegner: vom Geflecht durchwachsen, sieht nur 10 m weit, hört dafür gut, ruft Kriecher und spricht mit fremden Stimmen |
+
+- Zustände wie oben, dazu `'zieht'`: Das Tier geht am Spieler vorbei, beachtet ihn nicht, verschwindet und zählt in `anzahl()` nicht mit (gedacht für den Koloss).
+- Tiere, die in `geschichte.js` bei einem Kapitel des Raums stehen, werden mit dem Raum geladen. Andere lädt `neu()` beim ersten Aufruf nach.
+- `schaden(treffer, menge, richtung, wirkung)`: `wirkung` ist wahlweise `{ art: 'bolzen' | 'feuer' | 'schall', durchschlag, brand }`. Zone `panzer` nimmt nur ein Viertel, `durchschlag` 0 bis 1 hebt das auf. `brand` sind Sekunden Nachbrennen (14 Schaden je Sekunde, gilt für alle Kreaturen außer der Brutmutter). `wesen.brand > 0` heißt: brennt gerade. Faktoren je Art: `feuer`, `schall`, `bolzen` in `TIERE`.
+- `wesen.taub` (Sekunden): hört nichts, Tiere erschrecken und weichen zurück. `wesen.gestoert?.('schall')` treibt den Gräber aus dem Schnee.
+- `spiel.ich.bremse` (0 bis 1) verlangsamt den Spieler und wird von den Tieren gesetzt.
+- Körper: `werkzeug/raumstation/aliens/formen_planet.py`, gebacken wie unten.
+
 Modelle: `werkzeug/raumstation/aliens/formen.py` beschreibt die Körper, `python backen.py <art> ../../../spiele/raumstation/daten/aliens` backt sie
 (Python 3.13, `pip install numpy scipy numba scikit-image fast-simplification xatlas pillow`), `ansicht.py` zeigt sie als Lehmmodell (dazu `bpy`).
 

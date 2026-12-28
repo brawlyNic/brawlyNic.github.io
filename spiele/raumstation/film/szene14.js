@@ -18,7 +18,7 @@ export const s14 = {
   id: 's14_himmel', zeilen: [[13.6, 's14_1']],
   async vorbereiten(f) {
     f.nyx = f.aussen.nyx = nyx(); const S = f.aussen.szene; S.add(f.nyx.gruppe); const g = f.menschen = new T.Group(), st = f.stoff = raumstoff(); f.edda = new Figur('edda', 'steht', st); f.tafel = tafel(st, ['DAS WAR', 'KEIN ECHO.']); g.add(f.edda.gruppe, f.tafel.brett); f.tafel.hand.visible = false;
-    f.edda.gruppe.rotation.y = Math.PI + .35; f.edda.gruppe.position.set(0, 0, 0); g.position.set(...B(2, hoehe(2, 40), 40)); f.amb = new T.HemisphereLight(0x8fb4d8, 0x5f7f9a, .55); f.key = new T.DirectionalLight(0xffa060, 1); f.key.position.set(N0.x * 50, 9, N0.z * 50); f.tl = f.key.target; g.add(f.amb, f.key, f.tl); S.add(g); f.menschen.visible = false;
+    f.edda.gruppe.rotation.y = Math.PI + .35; f.edda.gruppe.position.set(0, 0, 0); g.position.set(...B(2, hoehe(2, 40), 40)); f.amb = new T.HemisphereLight(0x8fb4d8, 0x5f7f9a, .55); f.key = new T.DirectionalLight(0xffa060, 1); f.key.position.set(N0.x * 50, 9, N0.z * 50); f.tl = f.key.target; f.schnee = new T.DirectionalLight(0xa9cbe6, 1.5); f.schnee.position.set(-6, 1.5, 6); g.add(f.schnee, f.schnee.target, f.amb, f.key, f.tl); S.add(g); f.menschen.visible = false;
     // Der Koloss steht nur als Umriss auf dem Grat
     try { const k = f.riese = await f.spiel.aliens?.darsteller?.('koloss'); if (k?.netz) { f.koloss = new T.Group(); f.heim = k.netz.parent; k.boden = () => 0; k.setze(0, 0, 0, 0); f.koloss.add(k.netz); f.koloss.position.set(...B(GRAT[0], hoehe(GRAT[0], GRAT[2]) - .3, GRAT[2])); S.add(f.koloss); } } catch (e) { console.info('Koloss fehlt noch', e?.message); }
   },
@@ -34,7 +34,7 @@ export const s14 = {
     { ...L, dauer: 7, mm: 26, wackeln: .5, kam: [[0, B(-3, hoehe(-3, 30) + .5, 30), B(-22, hoehe(-20, -30) + 4, -40), {}], [1, B(-3, hoehe(-3, 31) + .7, 31), B(-22, hoehe(-20, -30) + 4, -40), {}]],
       bild(f, t) { grund(f, { schnee: 1 }); const S = f.nyx.staub, a = f.t - SCHALL; if (a > 0) { S.von.value.set(-14, hoehe(-10, -40), -60); S.bis.value.set(-4, hoehe(-4, 26), 22); S.alter.value = a; S.dauer.value = .55; S.gross.value = 3.4; S.wurf.value = 5; S.quer.value = 3.4; S.deckt.value = .6; } koloss(f, Math.max(0, t - 1.8)); } },
     // Dann antwortet etwas aus der Tiefe. Edda hält die Tafel hoch.
-    { ...L, dauer: 12.6, mm: 38, wackeln: .35, kam: [[0, B(3.9, hoehe(2, 40) + 1.50, 42.1), B(1.9, hoehe(2, 40) + 1.32, 40), {}], [1, B(3.2, hoehe(2, 40) + 1.46, 41.5), B(2.0, hoehe(2, 40) + 1.26, 40.15), {}]],
+    { ...L, dauer: 12.6, mm: 38, wackeln: .35, kam: [[0, B(-.5, hoehe(2, 40) + 1.46, 41.6), B(1.95, hoehe(2, 40) + 1.37, 40), {}], [1, B(.35, hoehe(2, 40) + 1.44, 41.15), B(1.9, hoehe(2, 40) + 1.39, 40.1), {}]],
       bild(f, t) { const w = grund(f); void w; mensch(f, 1.15, rampe(t, 3.4, 5.2)); f.stoss = Math.max(f.stoss, .7 * Math.exp(-Math.max(0, t - 1) * 1.4) * +(t > 1)); f.schwarz = 1 - rampe(t, 11, 12.4); } },
   ],
   toene: [
@@ -44,4 +44,4 @@ export const s14 = {
   ],
 };
 function koloss(f, flucht) { const k = f.koloss; if (!k) return; k.visible = true; k.rotation.y = Math.atan2(N0.x, N0.z) + 1.9 * rampe(flucht, 0, 1.6); k.position.set(...B(GRAT[0] - 9 * Math.max(0, flucht - 1.4), hoehe(GRAT[0] - 9 * Math.max(0, flucht - 1.4), GRAT[2]) - .3, GRAT[2])); }
-function mensch(f, dreh, hoch = 0) { f.menschen.visible = true; const l = blitz(f.t), e = f.edda, b = f.tafel.brett; f.key.intensity = .5 + 9 * l; f.amb.intensity = 1.3; f.stoff.userData.lid.value = +(f.t % 4.1 < .14); e.gruppe.rotation.y = Math.PI - dreh * 1.9 + .3; e.kopf.rotation.set(.05 - .12 * hoch, .3 * Math.sin(f.t * .4), 0, 'YXZ'); b.visible = hoch > .01; f.tafel.schreiber.bis(1); f.tafel.hell.value = .5; if (b.visible) { b.rotation.set(-.18, 0, 0); b.position.set(0, .86 + .30 * hoch, .40); if (b.parent !== e.gruppe) e.gruppe.add(b); e.greife(0, new T.Vector3(.225, .80 + .30 * hoch, .39), { dreh: [-2.8, 0, 0] }); e.greife(1, new T.Vector3(-.225, .80 + .30 * hoch, .39), { dreh: [-2.8, 0, 0] }); } }
+function mensch(f, dreh, hoch = 0) { f.menschen.visible = true; const l = blitz(f.t), e = f.edda, b = f.tafel.brett; f.key.intensity = .5 + 9 * l; f.amb.intensity = 2.6; f.stoff.userData.lid.value = +(f.t % 4.1 < .14); e.gruppe.rotation.y = Math.PI + dreh * 1.75 + .3; e.kopf.rotation.set(.05 - .12 * hoch, .3 * Math.sin(f.t * .4), 0, 'YXZ'); b.visible = hoch > .01; f.tafel.schreiber.bis(1); f.tafel.hell.value = .5; if (b.visible) { b.rotation.set(-.18, 0, 0); b.position.set(0, .86 + .30 * hoch, .40); if (b.parent !== e.gruppe) e.gruppe.add(b); e.greife(0, new T.Vector3(.225, .80 + .30 * hoch, .39), { dreh: [-2.8, 0, 0] }); e.greife(1, new T.Vector3(-.225, .80 + .30 * hoch, .39), { dreh: [-2.8, 0, 0] }); } }

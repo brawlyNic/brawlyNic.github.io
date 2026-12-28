@@ -127,7 +127,7 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
   // Was sich gerade benutzen lässt: Ziele des Schritts und freiwillige Funde
   function griffe() {
     const l = [];
-    if (s.orte) {
+    if (s.orte && s.art !== 'weg') {
       if (traegt) l.push({ p: ort(s.zu), text: s.knopfZu, dauer: s.halten, ort: s.zu, tun: () => erreicht(traegt) });
       else for (const o of offen) l.push({ p: ort(o.name), text: s.knopf, dauer: s.halten, ort: o.name, tun: () => erreicht(o) });
     }

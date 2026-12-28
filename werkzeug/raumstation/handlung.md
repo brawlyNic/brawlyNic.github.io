@@ -73,7 +73,7 @@ Türen: `labor` → `schacht` → `zentrale` → `reaktor` → `deck` → `hanga
 | `garten` | | `lautsprecher` (Eddas Gießlieder, lenkt Jäger ab) `pumpenhaus` |
 | `labor` | | `kuehlraum` |
 | `reaktor` | | `werkbank` |
-| `hangar` | Lumen auf dem Landeplatz, aus der geflickten Leitung dampft es, Tor zur Atmosphäre | `kuehlkreis` `tor` |
+| `hangar` | Lumen auf dem Landeplatz, aus der geflickten Leitung dampft es, Tor zur Atmosphäre | `kuehlkreis` `torkurbel` (neben dem heruntergefallenen Außentor) |
 | `absturz` | wie vom Planeten-Chat vorgeschlagen | dazu `edda` (Platz im Wrack), `lotsenkern` (herausnehmbar) |
 | `schlucht` | wie vorgeschlagen | |
 | `lager` | wie vorgeschlagen, als Zuflucht warm und hell gegen draußen | dazu `falk` (verriegelter Raum), `heizung`, `raupe` |
@@ -96,7 +96,7 @@ Türen: `labor` → `schacht` → `zentrale` → `reaktor` → `deck` → `hanga
 
 | `id` | Kapitel | Sek. | Inhalt |
 |---|---|---|---|
-| `s12_befehl` | 8 | 45 | Okoyes Platz. Der Schirm springt an: „Erebos, hier Nyx-1. Lebt da oben noch wer?“ Edda hält Jona die Hand vor das Mikrofon |
+| `s12_befehl` | 8 | 45 | Okoyes Platz. Der Schirm springt an: „Erebos, hier Nyx-1. Lebt da oben noch wer?“ Auf den toten Schirmen erscheint Eddas Schrift: nicht antworten. Sie selbst sieht man noch nicht |
 | `s11_flucht` | Ende 11 | 100 | Lumen schießt aus dem Hangar, Erebos bricht. „Willkommen, Edda.“ „Ich habe nichts gesagt.“ Dann Alarm, Kühlkreis 2, das Triebwerk stirbt |
 | `s13_notlandung` | Beginn 12 | 75 | Sturz durch die Wolken, Aufschlag, Schleifspur, Stille, Schnee fällt durch das Dach |
 | `s14_himmel` | Ende 12 | 40 | Erebos geht in Trümmern über dem Horizont nieder. Sekunden später kommt der Schall, und das Eis antwortet |

@@ -14,6 +14,8 @@ export async function einrichten(spiel) {
     blick: () => [-Math.sin(ich.drehung), -Math.cos(ich.drehung)],
     lies: () => merker.lies('handlung'), setze: d => merker.setze('handlung', d),
     licht: v => { allgemein.strom.value = strom = v; }, bewege: griffe.bewege, fortschritt: griffe.fortschritt,
+    schaden: (menge, satz) => spiel.leben?.schaden(menge, null, satz),
+    schmelzbar: name => !!spiel.raum.eis?.[name] && !!spiel.waffen?.bestand?.().brenner,      // Raum: eis = { ortsname: … }, Waffen: spiel.melde('geschmolzen', ortsname)
     schone(k) { if (spiel.leben) spiel.leben.haerte = k; },       // wer oft hintereinander stirbt, steckt etwas mehr ein
     heile(menge) { if (menge) spiel.leben?.heilen(menge); },
     tuer(offen, ziel) {
@@ -36,6 +38,7 @@ export async function einrichten(spiel) {
     const stand = h.stand(), hier = spiel.raum.name;          // ?raum=… beginnt beim ersten Kapitel dieses Raums
     if (stand && KAPITEL[stand.kap].raum === hier) h.laden(); else { const k = KAPITEL.findIndex(q => q.raum === hier); h.neu(k < 0 ? undefined : k); }
   });
+  spiel.an('geschmolzen', name => h.melde('geschmolzen/' + name));
   spiel.an('tot', grund => h.verloren(grund));
   spiel.an('pause', () => { h.nutzen = false; });
 

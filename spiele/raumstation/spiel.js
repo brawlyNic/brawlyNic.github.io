@@ -12,6 +12,7 @@ import { KAPITEL } from './geschichte.js';
 import { spielstaende, SCHWERE } from './spielstand.js';
 import { einstellungen } from './optionen.js';
 import { menue } from './menue.js';
+import { vollbild } from './vollbild.js';
 import { filmton } from './film/filmton.js';
 
 const $ = id => document.getElementById(id), canvas = $('c');
@@ -104,7 +105,7 @@ function groesse() {
   const hoch = h > b; kamera.aspect = b / h; kamera.fov = hoch ? 78 : b / h > 1.9 ? 62 : 68; kamera.updateProjectionMatrix();
   allgemein.punkt.value = py / Math.tan(kamera.fov * Math.PI / 360) * .5;
 }
-let warten; addEventListener('resize', () => { clearTimeout(warten); warten = setTimeout(groesse, 80); });
+let warten; for (const n of ['resize', 'fullscreenchange', 'orientationchange']) addEventListener(n, () => { clearTimeout(warten); warten = setTimeout(() => { groesse(); if (!$('pause').hidden) neuZeichnen(); }, 80); });
 function anpassen(dt) {        // Automatik: Auflösung folgt der Geschwindigkeit des Geräts
   if (guete !== 'auto' || dt > .25 || wechsel) return;
   langsam = dt > 1 / 42 ? langsam + dt : Math.max(0, langsam - dt * .7); schnell = dt < 1 / 56 ? schnell + dt : 0;
@@ -145,19 +146,22 @@ function wachhalten() { navigator.wakeLock?.request('screen').then(w => { wach?.
 function sperren() { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* geht auch ohne */ } }
 function spielen(erstes) {
   musik?.ende(2.5); musik = null; $('pause').hidden = true; $('menue').hidden = false; spiel.laeuft = ich.aktiv = true; hudZeigen(); tonAn();
-  wachhalten(); if (!geraet.touch) sperren(); if (erstes) setTimeout(ortZeigen, 900);
+  wachhalten(); if (!geraet.touch) sperren(); vollbild.rein(); if (erstes) setTimeout(ortZeigen, 900);
   spiel.melde(erstes ? 'start' : 'weiter');
 }
 function pause() { if (!spiel.laeuft) return; spiel.laeuft = ich.aktiv = false; ich.loslassen(); hudZeigen(); $('pause').hidden = false; $('menue').hidden = true; klang.pause(); wach?.release().catch(() => {}); wach = null; document.exitPointerLock?.(); menu.pause(); spiel.melde('pause'); }
 const tun = () => { if (spiel.laeuft && benutzen && !spiel.kameraFuehrung && !wechsel) benutzen.tun(); };
 $('benutzen').onclick = tun; $('menue').onclick = pause;
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !geraet.touch) pause(); });
+// Der Wechsel ins Vollbild kann die Maus freigeben. Das ist keine Pause, sie wird gleich wieder gefangen
+let umbau = 0; document.addEventListener('fullscreenchange', () => { if (vollbild.an) { umbau = performance.now(); if (spiel.laeuft && !geraet.touch && !document.pointerLockElement) sperren(); } });
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement || geraet.touch) return; if (vollbild.wechselt || vollbild.an && performance.now() - umbau < 1200) setTimeout(() => { if (spiel.laeuft) sperren(); }, 150); else pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); klang.pause(); } else if (musik) klang.starten(); });
 addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (e.code === 'KeyE' && !e.repeat) tun(); });
 
 // ---------- Menü ----------
 const optionen = einstellungen(merken, {
   tempo: w => { ich.tempo = w; }, umkehren: w => { ich.umkehren = w === '1'; }, bewegung: w => { ich.bewegung = +w; }, laut: w => klang.lautstaerke(w), schrift: w => document.documentElement.classList.toggle('grosseschrift', w === 'gross'),
+  vollbild: w => { vollbild.setze(w === '1'); },
   hell: w => { post.ende.uniforms.hell.value = w; neuZeichnen(); },
   grafik: w => { guete = w; faktor = geraet.beginn; if (post.bild) { groesse(); neuZeichnen(); } },
 });
@@ -177,7 +181,7 @@ const menu = menue(spiel, staende, optionen, {
 /** vorbereiten() stellt den Spielstand ein und nennt den Raum, null heißt ganz von vorn */
 async function starten(vorbereiten) {
   const raum = vorbereiten() || START, k = spiel.probe ? null : staende.info()?.kapitel || KAPITEL[0]; menu.laden(k); tonAn();
-  if (geraet.touch) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); else sperren();      // nur direkt nach dem Klick erlaubt
+  if (!geraet.touch) sperren(); vollbild.rein();      // beides nur direkt nach dem Klick erlaubt, die Maus zuerst: das Vollbild verbraucht ihn
   try {
     lade.vorladen(raum).catch(() => {}); await bereit; hintergrund?.weg(); hintergrund = null; if (spiel.raum.name !== raum) await einziehen(raum); spielen(true); menu.fertig();
   } catch (f) { scheitern(f); }

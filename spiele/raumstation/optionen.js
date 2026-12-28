@@ -1,4 +1,6 @@
 // Einstellungen: gespeichert im Browser, sofort wirksam, im Hauptmenü und in der Pause dieselben.
+import { vollbild } from './vollbild.js';
+
 const bau = (tag, eltern, text) => { const e = document.createElement(tag); if (text != null) e.textContent = text; eltern.append(e); return e; };
 
 /** merken(name, wert?) liest oder speichert. wirken: { name: fn(wert) } setzt die Einstellung im Spiel um */
@@ -9,6 +11,7 @@ export function einstellungen(merken, wirken) {
       { id: 'umkehren', titel: 'Oben und unten tauschen', art: 'wahl', wahl: [['0', 'Aus'], ['1', 'An']], sonst: '0' },
     ],
     Bild: [
+      ...vollbild.moeglich ? [{ id: 'vollbild', titel: 'Vollbild', art: 'wahl', wahl: [['1', 'An'], ['0', 'Aus']], sonst: '1' }] : [],
       { id: 'hell', titel: 'Helligkeit', hilfe: 'Dunkle Ecken sollen gerade noch erkennbar sein.', art: 'regler', von: .7, bis: 1.5, schritt: .05, sonst: 1 },
       { id: 'grafik', titel: 'Grafik', art: 'wahl', wahl: [['auto', 'Automatisch'], ['hoch', 'Hoch'], ['sparsam', 'Sparsam']], sonst: 'auto' },
       { id: 'bewegung', titel: 'Wackeln der Kamera', hilfe: 'Aus hilft, wenn dir beim Spielen schwindlig wird.', art: 'wahl', wahl: [['1', 'An'], ['0', 'Aus']], sonst: '1' },
@@ -35,8 +38,7 @@ export function einstellungen(merken, wirken) {
     felder, lies: id => wert(alle.find(o => o.id === id)), anwenden() { for (const o of alle) wirken[o.id]?.(wert(o)); },
     seite(eltern) {
       for (const [titel, liste] of Object.entries(LISTE)) {
-        const g = felder(eltern, liste, titel);
-        if (titel === 'Bild' && document.fullscreenEnabled) { bau('span', g, 'Vollbild'); const b = bau('button', g, document.fullscreenElement ? 'Beenden' : 'Einschalten'); b.className = 'neben'; b.onclick = async () => { try { await (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })); } catch { /* vom Gerät verweigert */ } b.textContent = document.fullscreenElement ? 'Beenden' : 'Einschalten'; }; }
+        felder(eltern, liste, titel);
       }
     },
   };

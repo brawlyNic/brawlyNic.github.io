@@ -41,6 +41,7 @@ Ereignisse: `raum(raum)` nach jedem Laden, `verlassen(raum)`, `takt(dt)` nach de
   Kommen später Kapitel dazu, geht es dahinter weiter. Kapitel-Ids nicht ändern, sonst passen alte Spielstände nicht mehr.
 - Neuer Raum: `node werkzeug/raumstation/kapitelbilder.mjs <raum>` macht das Vorschaubild `daten/menue/<raum>.webp`. Ohne Bild bleibt die Karte dunkel.
 - Hintergrund: Er folgt dem Kapitel (`lageVon` in `kulisse.js`). `kulisse: 'anflug' | 'station' | 'absturz' | 'planet' | 'bild'` im Kapitel legt ihn fest.
+- `vollbild.js`: Vollbild ab der ersten Berührung, am Handy quer. Abschaltbar in den Einstellungen (`vollbild`).
 - Neue Einstellung: eine Zeile in `optionen.js`, Wirkung in `spiel.js`. `ich.bewegung` (0 oder 1) dämpft Wippen und Rütteln und gehört in jede neue Kamerabewegung.
 - Logbücher zeigt die Anzeige in `#archiv`. Eigene Knöpfe in der Pause: an `#pause` anhängen.
 - Automatische Tests: Ohne Spielstand öffnet `#los` die Seite „Neues Spiel“, `#m-beginnen` startet. Mit Spielstand oder `?raum=` startet `#los` direkt.

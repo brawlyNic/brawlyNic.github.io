@@ -10,8 +10,8 @@ const E = { ort: 'raum', buehne: true }, v = new T.Vector3(), PULT = [-3.7, 0, .
 const SATZ = ['EIN MENSCH.', 'ANTWORTE NICHT,', 'SONST FINDET', 'ES IHN.'];
 /** Punkt am Funkpult in Raumkoordinaten: x nach rechts, z zur bedienenden Person */
 const am = (x, y, z) => [PULT[0] + x * Math.cos(DREH) + z * Math.sin(DREH), y, PULT[2] - x * Math.sin(DREH) + z * Math.cos(DREH)];
-/** Lautstärke der Stimme zur Zeit t: Wörter und Pausen, dazwischen fast nichts */
-const WORTE = [[9.4, 10.0], [10.3, 10.5], [10.6, 11.2], [11.35, 11.7], [12.5, 12.8], [12.85, 13.0], [13.1, 13.5], [13.6, 14.1], [16.6, 17.0], [17.1, 17.8], [18.7, 19.1], [19.2, 19.5], [19.6, 19.8], [19.9, 20.2], [20.25, 20.8]];
+/** Lautstärke der Stimme zur Zeit t, abgelesen aus s12_1.mp3 und s12_2.mp3. Bei anderen Aufnahmen neu ablesen */
+const WORTE = [[9.35, 9.85], [10.35, 10.67], [10.8, 11.07], [11.75, 11.92], [12.02, 12.32], [12.35, 12.65], [12.7, 12.92], [16.55, 16.9], [16.95, 17.1], [17.25, 17.62], [17.78, 17.95], [18.25, 18.45], [18.5, 18.72], [18.8, 19.35], [19.47, 19.72], [19.77, 20.14]];
 const stimme = t => { let a = .03; for (const [u, w] of WORTE) if (t > u && t < w) a = Math.max(a, Math.sin((t - u) / (w - u) * Math.PI) ** .6); return a; };
 function spur() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'), tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;

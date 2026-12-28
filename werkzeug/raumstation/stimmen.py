@@ -12,7 +12,8 @@ import sherpa_onnx as so
 
 HIER = Path(__file__).resolve().parent
 FILM = HIER.parent.parent / 'spiele/raumstation/film'
-STIMME = {'kaja': (2, .8), 'lotse': (8, .87), 'okoye': (3, .84), 'wilk': (6, .82), 'echo': (2, .78), 'chor': (2, .74), 'rami': (7, .82), 'schloss': (4, .92)}       # Sprecher im Modell, Tempo
+STIMME = {'kaja': (2, .8), 'lotse': (8, .87), 'okoye': (3, .84), 'wilk': (6, .82), 'echo': (2, .78), 'chor': (2, .74), 'rami': (7, .82), 'schloss': (4, .92),
+          'falk': (9, .78), 'falkecho': (9, .76), 'halden': (0, .92), 'eddastimme': (1, .82)}       # Sprecher im Modell, Tempo
 CHOR = [(2, 0, 1), (6, -3, .8), (3, -1, .8), (9, -5, .7), (0, 2, .6), (7, -8, .7), (4, -12, .8)]       # Sprecher, Halbtöne, Lautstärke
 RATE = 44100
 
@@ -44,6 +45,13 @@ def funk(x, z):
     for a in z.integers(0, n - 400, int(n / RATE * 9)): knack[a:a + 300] += z.uniform(-.7, .7) * np.exp(-np.arange(300) / z.uniform(8, 50))
     y = y * np.convolve(an, np.ones(60) / 60, 'same') + rausch * (.05 + .12 * huelle ** 2 + .22 * (1 - an)) + band(knack, 300, 5000) * .5
     r = int(.05 * RATE); y[:r] *= np.linspace(0, 1, r); y[-r:] *= np.linspace(1, 0, r)
+    return y
+
+
+def sprechfunk(x, z):
+    """Heile Sprechverbindung: schmales Band, leicht gepresst, Rauschen nur solange die Taste gedrückt ist."""
+    x = np.concatenate([np.zeros(int(.16 * RATE)), x / np.abs(x).max(), np.zeros(int(.14 * RATE))]); n = len(x); y = np.tanh(band(x, 300, 3400) * 2.6) * .7 + band(z.normal(size=n), 500, 3800) * .022
+    for a, laut in ((0, .30), (n - int(.03 * RATE), .22)): k = int(.03 * RATE); y[a:a + k] += band(z.normal(size=k), 600, 3500) * laut * np.exp(-np.arange(k) / (.008 * RATE))
     return y
 
 
@@ -93,7 +101,7 @@ def geborgt(x, z):
     y = kehle(tiefer(x, -.7), z, .4, 25); y = np.concatenate([band(y, 240, 4200), np.zeros(int(.3 * RATE))]); d = int(.037 * RATE); y[d:] += .35 * y[:-d].copy(); return np.tanh(y * 1.4)
 
 
-ARTEN = {'geborgt': geborgt, 'bord': bordrechner, 'funk': funk, 'rekorder': rekorder, 'nah': nah, 'tuer': tuer, 'echo': echo, 'brust': brust}
+ARTEN = {'geborgt': geborgt, 'bord': bordrechner, 'funk': funk, 'sprechfunk': sprechfunk, 'rekorder': rekorder, 'nah': nah, 'tuer': tuer, 'echo': echo, 'brust': brust}
 
 
 def chor(satz, k, sprich_ein, z):
@@ -123,13 +131,13 @@ def funksprueche():
         s(m.KAPITEL); for (const k in m.LOGS) for (const t of m.LOGS[k].text) l.push([m.LOGS[k].wer, t, 1]); console.log(JSON.stringify(l.filter(z => m.SPRECHER[z[0]].art === 'stimme'))); }})"""], capture_output=True, text=True, check=True).stdout)
     aus = {}
     for wer, t, log in js:
-        teile = t if isinstance(t, list) else [t]; art = 'rekorder' if log or wer == 'kaja' else 'echo' if wer == 'echo' else 'nah' if wer in ('lotse', 'schloss') else 'geborgt'
+        teile = t if isinstance(t, list) else [t]; art = 'rekorder' if log or wer == 'kaja' else 'echo' if wer in ('echo', 'falkecho') else 'sprechfunk' if wer in ('falk', 'halden') else 'nah' if wer in ('lotse', 'schloss') else 'geborgt'
         aus.setdefault(kennung(wer, ' … '.join(teile)), (wer, teile, art))
     return aus
 
 
 def aussprache(t):
-    for a, b in ((r'\b0?(\d):(\d\d)\.', r'\1 Uhr \2.'), (r'C-07', 'C null sieben'), (r'\b112\b', 'einhundertzwölf'), (r'\b2, dann 1, dann 3\b', 'zwei, dann eins, dann drei'), (r'Schleuse 2', 'Schleuse zwei'), (r'Beet 9', 'Beet neun'), (r'\b29\b', 'neunundzwanzig'), (r'\b31\b', 'einunddreißig'), (r'\b2 Uhr', 'Zwei Uhr'), (r'Dr\.', 'Doktor'), (r'zwi…', 'zwischendurch.')): t = re.sub(a, b, t)
+    for a, b in ((r'Nyx-1', 'Nyx eins'), (r'Nyx IV', 'Nyx vier'), (r'Kühlkreis 2', 'Kühlkreis zwei'), (r'Tag 204', 'Tag zweihundertvier'), (r'\b0?(\d):(\d\d)\.', r'\1 Uhr \2.'), (r'C-07', 'C null sieben'), (r'\b112\b', 'einhundertzwölf'), (r'\b2, dann 1, dann 3\b', 'zwei, dann eins, dann drei'), (r'Schleuse 2', 'Schleuse zwei'), (r'Beet 9', 'Beet neun'), (r'\b29\b', 'neunundzwanzig'), (r'\b31\b', 'einunddreißig'), (r'\b2 Uhr', 'Zwei Uhr'), (r'Dr\.', 'Doktor'), (r'zwi…', 'zwischendurch.')): t = re.sub(a, b, t)
     return t
 
 

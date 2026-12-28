@@ -17,7 +17,7 @@ const NAH = HAFEN - KRAGEN, L = { ort: 'draussen', nah: .5 };       // Lumen-Urs
 const RAUM = { ort: 'raum' };
 export const s02 = {
   id: 's02_anflug', anschluss: true,
-  zeilen: [[3.0, 's02_1'], [12.2, 's02_2'], [22.6, 's02_3'], [31.6, 's02_4'], [44.0, 's02_5'], [48.0, 's02_8'], [50.4, 's02_6'], [56.0, 's02_7']],
+  zeilen: [[3.0, 's02_1'], [12.2, 's02_2'], [22.6, 's02_3'], [31.6, 's02_4'], [44.0, 's02_5'], [48.4, 's02_8'], [50.4, 's02_6'], [56.0, 's02_7']],
   async vorbereiten(f) { f.aliens = f.spiel.aliens; },
   warten: [[57.6, async f => { if (f.spiel.raum.name !== 'deck' && f.spiel.raeume.includes('deck')) await f.spiel.wechseln('deck'); f.da = true; const m = f.spiel.raum.name === 'deck' && f.spiel.aliens?.darsteller; if (m) try { f.jaeger = await f.spiel.aliens.darsteller('jaeger'); } catch (e) { console.warn('Darsteller fehlt', e); } }]],
   async ende(f) { f.jaeger?.weg(); if (!f.da && f.spiel.raum.name !== 'deck' && f.spiel.raeume.includes('deck')) await f.spiel.wechseln('deck').catch(() => {}); },

@@ -13,6 +13,16 @@ const STIL = `
 #h-funk small{display:block;font-size:16px;color:#aebdbd}
 #h-funk b{font-weight:600}
 #h-funk.schrift{font-size:23px;letter-spacing:.03em}
+#h-wahl{margin:0;padding:12px 16px 14px;background:#05080aeb;width:100%;pointer-events:auto;text-wrap:pretty}
+#h-wahl p{margin:0 0 8px;font-size:18px;color:#aebdbd}
+#h-wahl button{display:block;width:100%;min-height:48px;margin:6px 0 0;padding:8px 14px;border:0;background:#ffffff14;color:inherit;font:inherit;font-size:20px;line-height:1.3;text-align:left;cursor:pointer}
+#h-wahl button:hover,#h-wahl button:focus-visible{background:#ffffff2b}
+#h-wahl kbd{font:inherit;font-weight:600;color:#ffb35c;margin-right:10px}
+.touch #h-wahl kbd{display:none}
+#h-pegel{width:min(300px,60vw);height:12px;background:#05080ad9;position:relative}
+#h-pegel i{position:absolute;inset:0;background:#7fe6ff;transform-origin:0 50%}
+#h-pegel i+i{background:#ffb35c;top:auto;height:4px}
+#h-frost{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 26vmin 6vmin #cfeaf5}
 #h-kapitel{position:fixed;left:50%;top:26%;transform:translateX(-50%);width:calc(100vw - 56px);text-align:center;font-size:clamp(38px,6vw,64px);line-height:1;font-weight:600;text-wrap:balance;text-shadow:0 2px 24px #000c;opacity:0;transition:opacity 1s}
 #h-kapitel.an{opacity:1}
 #h-schluss{background:#05080a}
@@ -38,6 +48,9 @@ export function anzeige(spiel, laden, neu) {
   bau('style', '', document.head, STIL);
   const zielFeld = bau('div', 'h-ziel', hud, '<b></b><span hidden></span>'), titelFeld = bau('div', 'h-kapitel', hud), unten = bau('div', 'h-unten', hud);
   const funkFeld = bau('p', 'h-funk', unten); funkFeld.hidden = true; funkFeld.setAttribute('aria-live', 'polite');
+  const wahlFeld = bau('div', 'h-wahl', unten), pegelFeld = bau('div', 'h-pegel', unten, '<i></i><i></i>'), frostFeld = bau('div', 'h-frost', hud); wahlFeld.hidden = pegelFeld.hidden = true; let waehlen = null;
+  // Zahlentasten gehören während einer Frage der Antwort, sonst würden sie die Waffe wechseln
+  addEventListener('keydown', e => { const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1]; if (!waehlen || !n || !spiel.laeuft) return; e.preventDefault(); e.stopImmediatePropagation(); if (n <= wahlFeld.querySelectorAll('button').length && !e.repeat) waehlen(n - 1); }, true);
   const schluss = bau('div', 'h-schluss', document.body, '<h2></h2><p></p><button class="haupt"></button>'); schluss.className = 'schirm'; schluss.hidden = true;
   const archivKopf = bau('h2', '', $('pause')), archivFeld = bau('div', 'h-archiv', $('pause'));
   archivKopf.style.fontSize = '26px'; archivKopf.textContent = 'Logbücher'; archivKopf.hidden = true;
@@ -56,6 +69,15 @@ export function anzeige(spiel, laden, neu) {
     erledigt() { zielFeld.classList.add('fertig'); klang?.erledigt?.(); },
     uhr(sek, eilig) { const u = zielFeld.lastChild; u.hidden = sek == null; if (sek == null) return; const n = Math.ceil(sek), t = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; if (u.textContent !== t) u.textContent = t; u.classList.toggle('eilig', eilig); },
     marken(l) { orte = l; },
+    /** Frage mit Antworten, fn(Nummer ab 0). null schließt sie. Am Rechner mit den Zifferntasten, am Handy mit dem Finger */
+    wahl(frage, texte, fn) {
+      waehlen = frage ? fn : null; wahlFeld.hidden = !frage; wahlFeld.textContent = ''; if (!frage) return;
+      bau('p', '', wahlFeld).textContent = frage;
+      texte.forEach((t, i) => { const b = bau('button', '', wahlFeld, `<kbd>${i + 1}</kbd>`); b.type = 'button'; b.append(t); b.onclick = () => waehlen?.(i); });
+    },
+    /** Signalstärke 0 bis 1 und wie lange die Richtung schon gehalten wird, null blendet aus */
+    pegel(k, halt = 0) { pegelFeld.hidden = k == null; if (k == null) return; pegelFeld.firstChild.style.transform = `scaleX(${k.toFixed(2)})`; pegelFeld.lastChild.style.transform = `scaleX(${halt.toFixed(2)})`; },
+    frost(k) { frostFeld.style.opacity = (k * .8).toFixed(2); },
     // Der gemeinsame Knopf gehört auch den Türen: fremde Einträge bleiben stehen
     griff(g) {
       if (meiner && spiel.benutzen !== meiner) meiner = null;
@@ -82,7 +104,7 @@ export function anzeige(spiel, laden, neu) {
     verloren: grund => a.schirm('Verloren', grund, 'Vom Speicherpunkt weiter', laden),
     ende(ganz, zeit) {
       const min = Math.max(1, Math.round(zeit / 60)), dauer = min === 1 ? '1 Minute' : `${min} Minuten`;
-      a.schirm(ganz ? 'Erebos ist verglüht' : 'Fortsetzung folgt', ganz ? `Du hast die Geschichte in ${dauer} durchgespielt.` : `Hier endet die Geschichte vorerst. Gespielt: ${dauer}.`, 'Von vorn beginnen', neu);
+      a.schirm(ganz ? 'Es ist still auf Nyx' : 'Fortsetzung folgt', ganz ? `Du hast die Geschichte in ${dauer} durchgespielt.` : `Hier endet die Geschichte vorerst. Gespielt: ${dauer}.`, 'Von vorn beginnen', neu);
     },
 
     takt(dt) {

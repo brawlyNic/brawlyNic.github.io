@@ -128,13 +128,24 @@ Ausprobieren: `index.html?raum=<name>` startet in diesem Raum, `#standbild` häl
 ## Handlung
 
 `geschichte.js` enthält alle Texte, Szenen und Kapitel, `ablauf.js` spielt sie ab, `handlung.js` verbindet beides mit dem Gerüst. Überblick:
-`werkzeug/raumstation/handlung.md`. Nach Änderungen an der Geschichte: `node werkzeug/raumstation/pruefen.mjs`.
+`werkzeug/raumstation/handlung.md`. Nach Änderungen an der Geschichte: `node werkzeug/raumstation/pruefen.mjs` (Verweise, falsche Stimmen, Zeiten) und
+`node werkzeug/raumstation/durchlauf.mjs` (spielt alles ohne 3D durch und lädt jeden Speicherpunkt).
 
 Aufrufe unter `spiel.handlung`, für alle Teile:
 
 - `benutzen([x, y, z], text, fn, sekunden?)`: Griff im Raum, erscheint ab 1,9 m, mit Haltezeit. Liefert eine Funktion zum Entfernen.
 - `text.funk([['lotse', 'Satz.'], ...])`: Untertitel mit Sprecher aus `SPRECHER` (Promise). `text.stille()` bricht ab. `text.ziel(satz)`: Aufgabe oben links.
 - `melde('training')`: beendet den laufenden Schritt vom Typ `signal`.
+- `text.wahl(frage, texte, fn)`: Frage mit Antworten (Zifferntasten oder Finger), `null` schließt sie. `text.pegel(k, halt)`: Balken der Funkpeilung. `text.frost(0 bis 1)`: vereister Bildrand.
+
+Schrittarten stehen in `geschichte.js` über `KAPITEL`. Neu für Teil 2:
+
+- `schmelze`: Der Raum bietet `raum.eis = { ortsname: … }` an, die Waffe meldet `spiel.melde('geschmolzen', ortsname)`. Fehlt der Brenner oder das Eis, wird daraus ein gehaltener Griff.
+- `kaelte` im Kapitel: Der Spieler kühlt in so vielen Sekunden aus und wärmt sich im Umkreis von 5 m um die Orte in `waerme` auf. Ein Raum kann weitere Stellen als `punkte.waerme = [[x, z], ...]` liefern.
+- `ereignisse` im Kapitel: einmalige Wirkung beim ersten Näherkommen.
+- `gib` kennt `waffe`, `bolzen`, `gas`, `zellen` und geht als dritter Wert an `waffen.sammeln(schuss, granaten, gib)`.
+- `aliens.neu('koloss', { zustand: 'zieht' })` läuft nur vorbei und zählt nicht in `anzahl()`.
+- Varianten: `variante('absturz')` für das Deck, `variante('nacht')` für die Absturzstelle, `variante('sturm')` für das Lager.
 
 Was die Handlung von anderen Teilen erwartet. Fehlt etwas, spielt sie ohne weiter:
 

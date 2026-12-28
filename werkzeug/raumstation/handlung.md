@@ -1,92 +1,124 @@
 # Erebos: Handlung
 
-Kurzfassung für alle, die an Räumen, Aliens, Waffen und Zwischenszenen bauen. Alle Dialoge, Logbücher und Ziele stehen in
-`spiele/raumstation/geschichte.js`, dort wird auch geändert. **Diese Datei verrät das Ende.**
+Überblick für alle, die an Räumen, Aliens, Waffen und Zwischenszenen bauen. Texte, Dialoge und Schritte stehen in `spiele/raumstation/geschichte.js`. **Verrät das Ende.**
+Minuten sind Schätzungen für jemanden, der das Spiel nicht kennt. Gemessen ist noch nichts.
 
-## Worum es geht
+## Die Geschichte in Kürze
 
-Du bist Jona Voss vom Bergungsschiff *Lumen*. Die Orbitalstation Erebos über dem Eisplaneten Nyx IV schweigt seit zwei Tagen.
-41 Menschen waren an Bord, darunter deine Schwester Kaja, Technikerin (ihr Name klebt als „Prüfer: K. Voss“ schon im ersten Raum).
-Empfangen wurde nur ein zerhackter Funkspruch: „Jona … komm … ich bin in den Gärten … beeil dich.“ An Bord führt dich ihre Stimme weiter.
+**Teil 1, Erebos.** Wie bisher: Jona Voss sucht seine Schwester Kaja, ihre Stimme am Funk ist der Schwarm, Edda ist die Einzige, der man trauen kann.
+Neu: Im Befehlsstand erfährt man vom Bohrlager Nyx-1 unten auf dem Planeten. Von dort kam das Eis, dort leben vielleicht noch Menschen.
+Die Station wird zum Absturz gebracht, Jona, Edda und Lotse fliehen mit der *Lumen* aus dem Hangar.
 
-**Die Wahrheit:** Mit dem Eis von Nyx IV kam ein Organismus in die Bewässerung der Gärten. Er ist blind, jagt nach Gehör und ahmt nach, was er
-hört. Türen mit Sprachschloss öffnet er mit den Stimmen der Toten. Deshalb steht im Logbuch „Sie öffnen die Türen von innen“.
-Kaja ist seit Tag 212 tot. Die Stimme am Funk ist der Schwarm. Er will dich mit deinem Schiff im Hangar haben, um die Station zu verlassen.
+**Der Defekt** ist von Anfang an angelegt: Beim Andocken (`s02_anflug`) reißt der Kragen und beschädigt Kühlkreis 2 der Lumen. Lotse erwähnt es in Kapitel 2 und im Hangar,
+dort flickt man die Leitung notdürftig. Auf der Flucht hält der Flicken nicht, das Triebwerk überhitzt und schaltet ab. Notlandung auf Nyx IV.
+Der alte Schluss bleibt als Wendung kurz davor: „Sprachzugang bestätigt. Willkommen, Edda.“ „Ich habe nichts gesagt.“ Ein blinder Passagier ist an Bord.
+(Eddas Stimme hat der Schwarm, weil sie beim Gießen gesungen hat.)
 
-**Die faire Spur:** Die falsche Kaja sagt nie einen eigenen Satz. Sie setzt nur Stücke zusammen, die in Kajas echten Aufnahmen vorkommen. Das prüft
-`node werkzeug/raumstation/pruefen.mjs`. In der Krankenstation hört man ihren Funkspruch ungekürzt: „Bitte **komm nicht her**. Ich bin in den Gärten auf
-etwas gestoßen, das zuhört.“
+**Teil 2, Nyx IV.** Das Geflecht stammt aus der Tiefe unter Nyx-1 und schlief, weil auf Nyx nichts je einen Laut gibt: Die Tiere dort sind stumm. Der Einschlag von Erebos war
+das lauteste Geräusch in der Geschichte des Planeten, und der blinde Passagier hat ihm 41 Stimmen gebracht. Es will die Rückkehrkapsel. In der Umlaufbahn nähert sich das
+Rettungsschiff *Halden*, das Lotses Notruf gehört hat. In Nyx-1 lebt noch ein Mensch, Bohrmeister Henrik Falk. Dass er echt ist, erkennt man daran, dass er **neue** Sätze sagt.
+Er stirbt in Kapitel 17. Danach hört man ihn wieder, aber nur mit Sätzen, die man schon kennt.
 
-**Die Gegenstimme:** Dr. Edda Sørensen, Botanikerin, lebt. Sie schreibt nur auf Bildschirme und spricht nie: „SPRICH NICHT. SIE LERNEN.“ Zuerst wirkt
-sie wie die Bedrohung, später ist sie die Einzige, der man trauen kann. Sie hat das Eis in die Gärten gebracht.
+**Ende.** Der Schwarm lockt mit Stimmen, also lockt Jona ihn mit Kajas echtem Rekorder in die Tiefe und verbrennt den Kern. Damit gibt Jona das Letzte her, was von ihr
+bleibt. An der Rampe wartet der Koloss, befallen, und das stumme Tier spricht mit allen Stimmen. Die *Halden* hört 41 Menschen flehen und will niemanden aufnehmen. Da spricht
+Edda zum ersten Mal im Spiel, einen Satz, den es in keiner Aufnahme gibt. Die Schleuse geht auf.
 
-**Lotse** ist der Bordrechner der Lumen. Er erklärt im Trainingsraum die Steuerung und meldet sich bis Kapitel 2 und wieder im Finale.
+## Regeln der Welt (wichtig für Aliens, Waffen und Räume)
 
-## Ablauf
+- **Geflecht** (`kriecher`, `jaeger`, `brutmutter`): blind, jagt nach Gehör, spricht mit Stimmen der Toten. Hitze tötet es, Lärm weckt es.
+- **Tiere von Nyx** (`laeufer`, `speier`, `graeber`, `koloss`): stumm, sehen Wärme. Leise sein hilft nicht, Deckung hilft. Feuer und Explosionen blenden sie und lenken sie ab.
+- Der befallene Koloss kann beides nicht gut: Er sieht schlecht, hört gut und spricht.
+- Die falsche Kaja und später der falsche Falk sagen nur Sätze, die in Aufnahmen vorkommen. `pruefen.mjs` prüft das.
 
-Die Minuten schätzt `pruefen.mjs` aus Zielen, Gegnern, Texten und Zwischenszenen. Die Annahmen stehen dort, gemessen ist noch nichts.
+## Kapitel
 
-| Nr. | Kapitel | Raum (`id`) | Min. | Ziel | Begegnungen | Stimmung |
+| Nr. | Kapitel | Raum (`id`, `variante`) | Min. | Kern der Aufgabe | Gegner | Abwechslung |
 |---|---|---|---|---|---|---|
-| 1 | Probelauf | Trainingsraum auf der Lumen (`training`) | 8 | Laufen, umschauen, benutzen, schießen, Granate werfen | nur Zielscheiben | sauber, hell, sicher |
-| 2 | Niemand antwortet | Beobachtungsdeck C-07 (`deck`) | 8 | Notstrom herstellen, Türsteuerung neu starten, Tür zu den Quartieren öffnen | keine, nur Geräusche und eine Silhouette | leer, wartend |
-| 3 | Einundvierzig Betten | Quartiere (`gang`) | 12 | Lüftungsschotts schließen, Kajas Kabine finden, Sprachschloss umgehen | erste Kriecher aus den Schächten, dann 1 Jäger | eng, privat |
-| 4 | Schwere Fracht | Frachtraum (`fracht`) | 14 | Container entriegeln, drei Energiezellen zum Kran, Tor freiräumen | drei Wellen aus Kriechern und Jägern | hoch, unübersichtlich |
-| 5 | Was hier wächst | Gärten (`garten`) | 17 | Vier Helme, drei Ventile, drei Nester verbrennen, Ursprung finden | 2 streifende Jäger (schleichen), Kriecher im Bewuchs | schön und falsch |
-| 6 | Kaja | Krankenstation (`labor`) | 13 | Gewebeproben prüfen, Kajas ganze Aufnahme zusammensetzen, entkommen | erst still, dann Ansturm | kalt, traurig |
-| 7 | Edda | Reaktor (`reaktor`) | 16 | Kühlung umleiten, Brennstäbe einsetzen, Triebwerke scharf machen, Edda schützen | lange Verteidigung, am Ende 2 Jäger | heiß, laut |
-| 8 | Nyx im Fenster | Beobachtungsdeck, verändert (`deck`) | 8 | Kurs in die Atmosphäre setzen | Kriecher, 2 Jäger | Rot, Station kippt |
-| 9 | Das letzte Wort | Hangar (`hangar`) | 14 | Lumen betanken, Funk abschalten, die Brutmutter besiegen, Lumen erreichen | Brutmutter (Endgegner, „der Chor“), Kriecher | Zeitdruck |
+| 1 | Probelauf | `training` | 8 | Steuerung lernen | Zielscheiben | Übung |
+| 2 | Niemand antwortet | `deck` | 10 | Strom, Türsteuerung | keine | Suchen, Unruhe |
+| 3 | Einundvierzig Betten | `gang` | 15 | Schotts schließen, Kajas Kabine, Sprachschloss | Kriecher, 1 Jäger | erste Kämpfe, eng |
+| 4 | Schwere Fracht | `fracht` | 18 | Container, Energiezellen, Kran | Wellen | Tragen, Reihenfolge |
+| 5 | Was hier wächst | `garten` | 19 | Helme, Ventile, Nester verbrennen | 2 streifende Jäger | Schleichen, dann Feuer |
+| 6 | Kaja | `labor` | 15 | Proben, Kajas ganze Aufnahme | Ansturm am Ende | Stille, Wahrheit |
+| 7 | Zwischen den Wänden | **`schacht` neu** | 7 | Durch Wartungsschächte, Lüfter anhalten | 1 Jäger, besser nicht kämpfen | nur Schleichen |
+| 8 | Der Befehlsstand | **`zentrale` neu** | 13 | Zwei Befehlsschlüssel, Funk peilen, echte Stimme erkennen | wenige, dann Belagerung | Rätsel, erster Funkruf von Nyx-1 |
+| 9 | Edda | `reaktor` | 18 | Kühlung, Brennstäbe, Edda schützen | lange Verteidigung | heiß, laut |
+| 10 | Nyx im Fenster | `deck`, `absturz` | 8 | Kurs in die Atmosphäre | Kriecher, 2 Jäger | bekannter Ort, gekippt |
+| 11 | Das letzte Wort | `hangar` | 16 | Tanken, Kühlkreis flicken, Funk abschalten, Tor öffnen, Klammern lösen, Flucht | **Brutmutter** | Endgegner, Zeitdruck |
+| 12 | Aufschlag | `absturz` | 15 | Edda bergen, Notsender, Lotses Notstrom | erste Läufer | neue Regeln, Kälte, weiter Himmel |
+| 13 | Die Schlucht | `schlucht` | 16 | Eisbrücke, Sonde, Eiswand schmelzen | Läufer, erste Speier | Klettern, Deckung |
+| 14 | Nyx-1 | `lager` | 19 | Strom und Wärme, Falk finden, was geschah mit den sechs? | Gräber, Läufer | Zuflucht, Erkunden |
+| 15 | Was vom Himmel fiel | **`wrack` neu** | 14 | Energiezellen und Navigationsmodul aus dem gestürzten Ring holen | Kriecher, Jäger | wieder leise sein, bekannte Flure verdreht |
+| 16 | Der blinde Passagier | `absturz`, `nacht` | 13 | Edda und Lotses Kern holen, etwas ist im Schiff | Jäger, Läufer | Dunkelheit, Verfolgung |
+| 17 | Sturm | `lager`, `sturm` | 20 | Lager halten, Bohrturm starten, Falk | alles von Nyx, Koloss zieht vorbei | Belagerung, Verlust |
+| 18 | Die Stimme darunter | `hoehle` | 19 | Hinab, drei Nester, Rekorder am Kern zurücklassen | Kriecher, Jäger, Speier | beide Regeln zugleich |
+| 19 | Nach Hause | `rampe` | 28 | Kapsel laden, Energie, Startfreigabe | **befallener Koloss** | Endgegner, Start |
 
-Zusammen etwa 1 Stunde 50, wer sich umsieht oder öfter verliert, braucht zwei Stunden und mehr. Warum am Ende der Hangar: Beim Andocken an Schleuse 2 reißt der Kragen, Lotse zieht die Lumen ab und kann nur dort landen.
-Fehlt ein Raum noch, endet das Spiel nach dem letzten fertigen Kapitel mit „Fortsetzung folgt“.
+Teil 1 etwa 147, Teil 2 etwa 143, zusammen rund 290 Minuten samt 21 Minuten Zwischenszenen (`pruefen.mjs`, geschätzt).
+`durchlauf.mjs` spielt alles ohne 3D durch: Wer jeden Weg kennt, nie sucht und nie stirbt, braucht rund 124 Minuten. Der frühere Stand kam im echten Spiel mit einem Skript auf 41 Minuten.
 
-Waffen: Die Pistole und zwei Granaten hat man ab dem Training. Munition und weitere Granaten liegen ab Kapitel 2 in den Räumen.
+Türen: `labor` → `schacht` → `zentrale` → `reaktor` → `deck` → `hangar`, dann `absturz` → `schlucht` → `lager` → `wrack` → `absturz` → `lager` (Fahrt mit Falks Raupe) → `hoehle` → `rampe`.
 
-## Aliens
+## Orte, die dazukommen
 
-| `id` | Rolle |
-|---|---|
-| `kriecher` | hundegroß, flach, sechs Glieder, kommt in Gruppen von 2 bis 5 aus Schächten |
-| `jaeger` | 2,4 m, augenlos, geht aufrecht und sprintet auf allen vieren, Kern im Brustkorb. Allein oder zu zweit |
-| `brutmutter` | 4 m, mit dem schwarzen Geflecht verwachsen, im Hangar. Die Besatzung nannte sie „den Chor“, weil sie mit allen Stimmen spricht |
+`start`, `ausgang`, `brut1` bis `brut4` hat jeder Raum.
 
-Alle sind ein einziger Organismus. Das Geflecht nimmt Biomasse auf und formt daraus Körper, die menschliche Anatomie nachahmen.
-Gemeinsame Regel: Sie sehen nicht, sie hören. Rennen, Schüsse und Granaten locken an, eine Granate taugt auch zur Ablenkung. Vor dem Angriff hört man
-manchmal Bruchstücke menschlicher Sätze.
+| Raum | Zweck und Stimmung | Benannte Orte (neu) |
+|---|---|---|
+| `schacht` | Wartungsschächte hinter der Verkleidung: niedrig, Rohre, Gitter, Blick von oben in bekannte Räume | `klappe1` `klappe2` `klappe3` `luefter1` `luefter2` `nische1` `nische2` `lager` |
+| `zentrale` | Befehlsstand: große Karte der Station, Sternenfenster, Okoyes Platz, Barrikade | `kartentisch` `funkpult` `schluessel1` `schluessel2` `schluesselpult` `stuhl` `tresor` `barrikade` |
+| `deck` | | `schleuse2` (Blick auf den gerissenen Kragen) |
+| `gang` | | `kabine_brandt` `kabine_wilk` `waschraum` |
+| `fracht` | | `buero` (Wilks Verschlag) |
+| `garten` | | `lautsprecher` (Eddas Gießlieder, lenkt Jäger ab) `pumpenhaus` |
+| `labor` | | `kuehlraum` |
+| `reaktor` | | `werkbank` |
+| `hangar` | Lumen auf dem Landeplatz, aus der geflickten Leitung dampft es, Tor zur Atmosphäre | `kuehlkreis` `tor` |
+| `absturz` | wie vom Planeten-Chat vorgeschlagen | dazu `edda` (Platz im Wrack), `lotsenkern` (herausnehmbar) |
+| `schlucht` | wie vorgeschlagen | |
+| `lager` | wie vorgeschlagen, als Zuflucht warm und hell gegen draußen | dazu `falk` (verriegelter Raum), `heizung`, `raupe` |
+| `wrack` | Stück des Ringes schräg im Eis: Quartiere und verkohlte Gärten, aus Bauteilen der Station | `zelle1` `zelle2` `zelle3` `navigation` `kabine` `beet` |
+| `hoehle` | wie vorgeschlagen | dazu `rekorder` (Stelle am Kern) |
+| `rampe` | wie vorgeschlagen | |
+
+## Waffen
+
+| `id` | Woher | Wozu |
+|---|---|---|
+| Pistole, Granate | Training | Station, auf Nyx nur wenig Munition |
+| `bolzen` Bolzenwerfer | Kapitel 12, `absturz.bolzen` | leise und stark, gut gegen einzelne Läufer, in `wrack` und `hoehle` gegen Hörende |
+| `brenner` Schneidbrenner | Kapitel 13, `schlucht.brenner` | schmilzt Eiswände, hält Rudel ab, das Feuer blendet und lockt Wärmesehende |
+| `schall` Schallwerfer | Kapitel 17, `lager.schall` | stößt alles zurück, macht Geflecht kurz taub, lockt es danach an |
 
 ## Zwischenszenen
 
-| `id` | Wann | Sek. | Inhalt |
+`s01` bis `s10` bleiben, `s02` zeigt zusätzlich den Schaden am Kühlkreis. `s11_ende` wird zu `s11_flucht`.
+
+| `id` | Kapitel | Sek. | Inhalt |
 |---|---|---|---|
-| `s01_funkspruch` | Spielstart, vor dem Training | 45 | Schwarzes Bild, Rauschen, Kajas zerhackter Funkspruch. Lumen treibt vor Sternen, Jonas Handschuh am Regler |
-| `s02_anflug` | nach dem Training | 75 | Lumen fliegt auf die dunkle Station vor Nyx IV zu, ein Ring steht still. Andocken an Schleuse 2, der Kragen reißt, Lumen legt ab |
-| `s03_glas` | Ende Kapitel 2 | 35 | Etwas läuft außen über das Panoramafenster. Kajas Stimme an der Tür: „Bitte öffnen.“ Die Tür geht auf, niemand steht da |
-| `s04_kabine` | Mitte Kapitel 3 | 40 | Kajas Kabine: Foto von zwei Geschwistern, Rekorder, kaltes Essen. Im Schacht atmet etwas im Takt der Aufnahme |
-| `s05_container` | Kapitel 4, dritte Zelle | 45 | Ein Container öffnet sich von innen. Erster ganzer Blick auf einen Jäger. Er sagt mit Männerstimme: „Ist da jemand?“ |
-| `s06_gaerten` | Beginn Kapitel 5 | 50 | Langsame Fahrt durch blühende Beete unter Nyxlicht, dann hängen Helme im Geäst |
-| `s07_wahrheit` | Mitte Kapitel 6 | 90 | Kajas ungekürzte Aufnahme. Kaja verriegelt sich und schickt sie ab. Schnitt: Der Funk knackt, ihre Stimme sagt „Jona, hier ist Kaja.“ |
-| `s08_edda` | Beginn Kapitel 7 | 60 | Edda hinter Glas, Finger an den Lippen. Sie schreibt mit Fett auf die Scheibe |
-| `s09_kurs` | Ende Kapitel 8 | 45 | Triebwerke zünden, die Station kippt, Nyx IV füllt das Fenster, Trümmer gleiten durch den Raum |
-| `s10_chor` | Kapitel 9 | 50 | Die Wand des Hangars bewegt sich. 41 Stimmen, erst durcheinander, dann im Gleichklang |
-| `s11_ende` | Schluss | 120 | Lumen entkommt, Erebos verglüht. Stille. Lotse: „Sprachzugang bestätigt. Willkommen, Edda.“ Edda schreibt: „Ich habe nichts gesagt.“ |
+| `s12_befehl` | 8 | 45 | Okoyes Platz. Der Schirm springt an: „Erebos, hier Nyx-1. Lebt da oben noch wer?“ Edda hält Jona die Hand vor das Mikrofon |
+| `s11_flucht` | Ende 11 | 100 | Lumen schießt aus dem Hangar, Erebos bricht. „Willkommen, Edda.“ „Ich habe nichts gesagt.“ Dann Alarm, Kühlkreis 2, das Triebwerk stirbt |
+| `s13_notlandung` | Beginn 12 | 75 | Sturz durch die Wolken, Aufschlag, Schleifspur, Stille, Schnee fällt durch das Dach |
+| `s14_himmel` | Ende 12 | 40 | Erebos geht in Trümmern über dem Horizont nieder. Sekunden später kommt der Schall, und das Eis antwortet |
+| `s15_falk` | 14 | 60 | Die Tür in Nyx-1. Ein Mann mit Harpune verlangt einen Satz, den er noch nie gehört hat |
+| `s16_wrack` | 15 | 40 | Kajas Kabine, auf der Seite liegend, offen zum Himmel |
+| `s17_passagier` | 16 | 45 | Lotse spricht mit „Edda“. Die echte Edda steht hinter dir |
+| `s18_falks_ende` | 17 | 60 | Falk bleibt am Bohrturm. Später am Funk: derselbe Satz wie bei der Begrüßung |
+| `s19_kern` | 18 | 75 | Der Rekorder spielt im Dunkeln. Alles kommt, um zuzuhören. Dann das Feuer |
+| `s20_koloss` | 19 | 45 | Das stumme Tier macht den Mund auf, und 41 Stimmen kommen heraus |
+| `s21_ende` | Ende | 130 | Aufstieg, die Halden verweigert die Aufnahme, Edda spricht. Stille |
 
-Rund 11 Minuten. Die gesprochenen Zeilen stehen unter `SZENEN` in `geschichte.js`.
+Sprechrollen neu: Henrik Falk (rau, müde, trocken), Funkerin der *Halden* (sachlich), Edda in genau einem Satz.
 
-## Benannte Orte je Raum
+## Was wir von anderen Spielen übernehmen
 
-Die Handlung braucht diese Namen unter `punkte` in den Raumdaten, als `[x, y, z]` in Metern, erreichbar aus 1,6 m Abstand. `start` ist der Eintritt,
-`ausgang` die Tür zum nächsten Kapitel, `brut1` bis `brut4` sind Stellen, an denen Aliens auftauchen.
-
-Die Orte für `deck` stehen schon in `geschichte.js`. Fehlt ein Ort, überspringt das Spiel ihn und meldet es in der Konsole.
-
-| Raum | Orte |
+| Beobachtung | Was wir daraus machen |
 |---|---|
-| `training` | `start` `markierung` `terminal` `waffe` `schiessstand` `granaten` `wurfziel` `ausgang` |
-| `deck` | `start` `sicherung` `server` `spinde` `tanks` `logbuch` `pult` `kurs` `kiste` `quartiertuer` `ausgang` `brut1`–`brut4` |
-| `gang` | `start` `spind` `messe` `schott1` `schott2` `schott3` `kabine` `rekorder` `sprachschloss` `ausgang` `brut1`–`brut4` |
-| `fracht` | `start` `frachtbuch` `granaten` `container1` `container2` `container3` `zelle1` `zelle2` `zelle3` `kran` `ausgang` `brut1`–`brut4` |
-| `garten` | `start` `helm1` `helm2` `helm3` `helm4` `ventil1` `ventil2` `ventil3` `nest1` `nest2` `nest3` `proben` `beet` `ausgang` `brut1`–`brut4` |
-| `labor` | `start` `generator` `probe1` `probe2` `probe3` `analyse` `akte1` `akte2` `akte3` `bett` `schleuse` `ausgang` `brut1`–`brut4` |
-| `reaktor` | `start` `scheibe` `kuehlung1` `kuehlung2` `kuehlung3` `stab1` `stab2` `stab3` `steuerstab` `ausgang` `brut1`–`brut4` |
-| `hangar` | `start` `funk` `pumpe` `tankschlauch` `klammer1` `klammer2` `lumen` `brut1`–`brut4` |
+| Half-Life: Ereignisse hängen am zurückgelegten Weg, nicht an der Uhr. Wer weitergeht, erlebt binnen Sekunden etwas. Die Welt reagiert auf alles | Begegnungen beim Betreten von Orten auslösen, weniger reine Wartezeiten |
+| Half-Life 2 erfindet sich je Abschnitt neu, ein Werkzeug taugt für Kampf und Rätsel | jedes Kapitel hat eine eigene Haupttätigkeit, der Brenner ist Waffe und Schlüssel |
+| Valve beim Prüfen: vorhandene Elemente neu kombinieren statt spät neue einführen | in Teil 2 kommen Bekannte zurück, Kapitel 18 mischt beide Regeln |
+| Alien: Isolation: Das Monster lange nicht zeigen, wenig Munition, Speichern ist ein Moment der Ruhe. Laut dem Autor wurde das Spiel länger als gewollt | Schleichkapitel ohne Kampf, Ruheorte, Länge aus Abwechslung statt aus Wiederholung |
+| Metroid Prime: Auftakt auf einem Raumschiff, Flucht, dann der Planet. Das abgestürzte Schiff betritt man später wieder | Erebos liegt als `wrack` im Eis |
+| Dead Space (Neuauflage): 12 Kapitel, je etwa eine Stunde, jedes mit eigenem Ort und Auftrag | 19 kurze Kapitel mit klarem Auftrag |
+
+Quellen: [Half-Life-Entwurfsprozess](https://www.jmeiners.com/shamans/papers/art/half_life_design.pdf), [Valve, GDC 2006](https://cdn.fastly.steamstatic.com/apps/valve/2006/GDC2006_HL2DesignProcess.pdf), [Half-Life 2, GamesRadar](https://gamesradar.com/half-life-2-retrospective), [Alien: Isolation, Game Developer](https://www.gamedeveloper.com/design/fear-in-unpredictability-i-alien-isolation-i-s-brand-of-survival-horror), [Länge von Alien: Isolation, PC Gamer](https://www.pcgamer.com/games/horror/alien-isolation-is-way-too-long-because-its-xenomorph-got-way-too-smart-at-the-time-it-didnt-seem-that-long), [Metroid, Frigate Orpheon](https://metroid.fandom.com/wiki/Frigate_Orpheon), [Dead Space, Sportskeeda](https://sportskeeda.com/esports/all-chapters-dead-space-remake-long-take-complete).

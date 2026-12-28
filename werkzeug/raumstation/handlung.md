@@ -73,7 +73,7 @@ Türen: `labor` → `schacht` → `zentrale` → `reaktor` → `deck` → `hanga
 | `garten` | | `lautsprecher` (Eddas Gießlieder, lenkt Jäger ab) `pumpenhaus` |
 | `labor` | | `kuehlraum` |
 | `reaktor` | | `werkbank` |
-| `hangar` | Lumen auf dem Landeplatz, aus der geflickten Leitung dampft es, Tor zur Atmosphäre | `kuehlkreis` `torkurbel` (neben dem heruntergefallenen Außentor) |
+| `hangar` | Lumen auf dem Landeplatz, aus der geflickten Leitung dampft es, Tor zur Atmosphäre | `kuehlkreis` `tor` (neben dem heruntergefallenen Außentor) |
 | `absturz` | wie vom Planeten-Chat vorgeschlagen | dazu `edda` (Platz im Wrack), `lotsenkern` (herausnehmbar) |
 | `schlucht` | wie vorgeschlagen | |
 | `lager` | wie vorgeschlagen, als Zuflucht warm und hell gegen draußen | dazu `falk` (verriegelter Raum), `heizung`, `raupe` |

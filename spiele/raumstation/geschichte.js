@@ -477,7 +477,7 @@ export const KAPITEL = [
     { art: 'nutze', orte: ['funk'], ziel: 'Schalte Kajas Stimme ab', knopf: 'Funk abschalten', halten: 6, danach: { funk: [['lotse', 'Sprachzugang für Kaja Voss gelöscht. Es tut mir leid.']] } },
     { art: 'szene', id: 's10_chor' },
     { art: 'kampf', ziel: 'Besiege die Brutmutter', wellen: [[['brutmutter', 1, 'brut1', 'jagt']]], danach: { gib: { munition: 24 } } },
-    { art: 'nutze', orte: ['torkurbel'], ziel: 'Kurble das verklemmte Außentor hoch', knopf: 'Tor kurbeln', halten: 9, danach: { funk: [['lotse', 'Tor offen. Draußen brennt schon die Luft.']], neu: [['kriecher', 3, 'brut4', 'jagt']] } },
+    { art: 'nutze', orte: ['tor'], ziel: 'Kurble das verklemmte Außentor hoch', knopf: 'Tor kurbeln', halten: 9, danach: { funk: [['lotse', 'Tor offen. Draußen brennt schon die Luft.']], neu: [['kriecher', 3, 'brut4', 'jagt']] } },
     { art: 'nutze', orte: ['klammer1', 'klammer2'], frist: 150, ziel: 'Löse die Halteklammern der Lumen', knopf: 'Klammer lösen', halten: 3, je: [
       { neu: [['kriecher', 4, 'brut2', 'jagt']], funk: [['lotse', 'Eine Klammer noch. Die Außenhaut glüht schon.']] },
       { neu: [['kriecher', 3, 'brut3', 'jagt']], funk: [['lotse', 'Frei. Edda ist an Bord. Jetzt du.']] } ] },

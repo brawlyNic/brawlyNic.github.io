@@ -32,7 +32,7 @@ function anBord(f, nah = false) {
 }
 const VR = { ort: 'draussen', nah: .05 }, AB = { ort: 'raum' };
 export const s11 = {
-  id: 's11_flucht', zeilen: [[43.4, 's11_4'], [67.0, 's11_5'], [71.6, 's11_6'], [81.4, 's11_7'], [89.6, 's11_8']],
+  id: 's11_flucht', zeilen: [[21.6, 's11_2'], [34.6, 's11_1'], [43.4, 's11_4'], [66.2, 's11_5'], [72.8, 's11_6'], [86.0, 's11_7']],
   async vorbereiten(f) { f.warn = warnschirm(); f.aussen.cockpit.gruppe.add(f.warn); f.aussen.leck = true; },
   warten: [[BORD - .3, async f => { const s = f.spiel; if (s.raum.name !== 'training' && s.raeume.includes('training')) await s.wechseln('training'); aufstellen(f); }]],
   async ende(f) { f.weg?.forEach(w => w()); allgemein.strom.value = 1; const t = f.spiel.raum.tueren.ausgang; t?.blaetter.forEach(b => b.position.set(0, 0, 0)); t?.farbe(); },

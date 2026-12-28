@@ -13,10 +13,11 @@ import { s09 } from './szene9.js';
 import { s10 } from './szene10.js';
 import { s11 } from './szene11.js';
 import { s13 } from './szene13.js';
+import { s14 } from './szene14.js';
 
 export async function einrichten(spiel) {
   spiel.stimme = await sprecher(spiel);
-  spiel.film = abspieler(spiel, Object.fromEntries([s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s13].map(s => [s.id, s])));
+  spiel.film = abspieler(spiel, Object.fromEntries([s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s13, s14].map(s => [s.id, s])));
   // Container 112 bleibt zu, bis seine Szene gelaufen ist. Ein neues Spiel beginnt mit s01.
   const film = spiel.film; spiel.film = Object.assign(async id => { if (id === 's01_funkspruch') spiel.merker.setze('film.container', false); const lief = await film(id); if (id === 's05_container' && lief) spiel.merker.setze('film.container', true); return lief; }, film);
   spiel.an('raum', r => { if (r.name === 'fracht' && !spiel.merker.lies('film.container')) containertuer(r, 0, 0); });

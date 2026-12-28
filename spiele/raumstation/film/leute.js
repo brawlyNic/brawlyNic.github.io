@@ -6,12 +6,14 @@ import { Bau, farbe } from './bau.js';
 /** Stoff für Modelle aus dem Baukasten, die in einem Raum stehen. Danach spiel.beleuchte(objekt) rufen. */
 export function raumstoff({ glut = 1 } = {}) {
   const m = new T.MeshStandardMaterial({ roughness: 1, metalness: 1 });
+  m.userData.mund = { value: 0 }; m.userData.lid = { value: 0 };          // 0..1, bewegen Gesichter (nur Haut)
   m.onBeforeCompile = s => {
-    s.vertexShader = 'attribute vec4 farbe, eig; varying vec4 vF; varying vec3 vE; varying vec3 vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = farbe; vE = eig.xyz; vO = position;');
-    s.fragmentShader = `varying vec4 vF; varying vec3 vE; varying vec3 vO;
+    s.uniforms.mund = m.userData.mund; s.uniforms.lid = m.userData.lid;
+    s.vertexShader = 'uniform float mund, lid; attribute vec4 farbe, eig; varying vec4 vF; varying vec3 vE; varying vec3 vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = farbe; vE = eig.xyz; vO = position; if (eig.z < -.5 && position.z > .03) { float a = abs(position.x), u = smoothstep(.0888, .0862, position.y) * smoothstep(.030, .048, position.y + .02) * smoothstep(.055, .012, a) * smoothstep(.03, .075, position.z); transformed.y -= mund * .0085 * u; transformed.z -= mund * .0030 * u; transformed.y += mund * .0012 * smoothstep(.0885, .0905, position.y) * smoothstep(.102, .094, position.y) * smoothstep(.022, .008, a); float q = (a - .0312) / .0150, o = smoothstep(.1475, .1505, position.y) * smoothstep(.1625, .1555, position.y) * max(0., 1. - q * q) * smoothstep(.070, .078, position.z); transformed.y -= lid * .0105 * o; transformed.z += lid * .0016 * o; }');
+    s.fragmentShader = `uniform float mund; varying vec4 vF; varying vec3 vE; varying vec3 vO;
 float korn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 h = vec4(0., 57., 113., 170.) + dot(i, vec3(1., 57., 113.)); vec4 a = fract(sin(h) * 43758.5), b = fract(sin(h + 1.) * 43758.5); vec4 q = mix(a, b, f.x); return mix(mix(q.x, q.y, f.y), mix(q.z, q.w, f.y), f.z); }
 ` + s.fragmentShader.replace('#include <color_fragment>', `float fleck = korn(vO * 21.) * .6 + korn(vO * 90.) * .4; bool haut = vE.z < -.5 && vE.z > -1.5, haar = vE.z < -1.5; float straehne = 0.;
-        if (haut) { float pore = korn(vO * 1500.); diffuseColor.rgb *= vF.rgb * (.90 + .14 * fleck + .12 * (pore - .5)); }
+        if (haut) { float pore = korn(vO * 1500.); diffuseColor.rgb *= vF.rgb * (.90 + .14 * fleck + .12 * (pore - .5)); float spalt = smoothstep(.0030, .0012, abs(vO.y - .0875 + vO.x * vO.x * 2.2)) * smoothstep(.022, .015, abs(vO.x)) * step(.07, vO.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .004, .003), spalt * smoothstep(.04, .3, mund)); }
         else if (haar) { float w = atan(vO.x, vO.z + .02); straehne = korn(vec3(w * 70., vO.y * 14., 3.)) * .6 + korn(vec3(w * 190., vO.y * 20., 9.)) * .4; diffuseColor.rgb *= vF.rgb * (.35 + 1.25 * straehne * straehne); }
         else diffuseColor.rgb *= vF.rgb * (.6 + .6 * fleck) * (.85 + .3 * korn(vO * 420.));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vE.x + (haar ? (.5 - straehne) * .5 : (fleck - .5) * .2), .05, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vE.y;')

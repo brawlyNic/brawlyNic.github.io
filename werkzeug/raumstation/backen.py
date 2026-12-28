@@ -21,7 +21,16 @@ sz.render.engine = 'CYCLES'
 cy = sz.cycles
 cy.device = 'CPU'; cy.samples = SAMPLES; cy.use_adaptive_sampling = False
 cy.max_bounces = 6; cy.diffuse_bounces = 6; cy.sample_clamp_indirect = 6; cy.use_light_tree = True
-sz.world = bpy.data.worlds.new('w'); sz.world.color = (0, 0, 0)
+sz.world = bpy.data.worlds.new('w'); sz.world.color = (0, 0, 0); hg = None
+if getattr(raum, 'HIMMEL', None):               # Tageslicht: [(Höhe von -1 bis 1, (r, g, b)), ...], linear
+    sz.world.use_nodes = True; nt = sz.world.node_tree; hg = nt.nodes.get('Background') or nt.nodes.new('ShaderNodeBackground'); aus = nt.nodes.get('World Output') or nt.nodes.new('ShaderNodeOutputWorld'); nt.links.new(hg.outputs[0], aus.inputs[0])
+    tc = nt.nodes.new('ShaderNodeTexCoord'); tr = nt.nodes.new('ShaderNodeSeparateXYZ'); mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = -1; ra = nt.nodes.new('ShaderNodeValToRGB'); el = ra.color_ramp.elements
+    top = max(max(f) for _, f in raum.HIMMEL); hg.inputs[1].default_value = top
+    while len(el) < len(raum.HIMMEL):
+        el.new(.5)
+    for e, (h, f) in zip(el, raum.HIMMEL):
+        e.position = (h + 1) / 2; e.color = (*[c / top for c in f], 1)
+    nt.links.new(tc.outputs['Generated'], tr.inputs[0]); nt.links.new(tr.outputs[2], mr.inputs[0]); nt.links.new(mr.outputs[0], ra.inputs[0]); nt.links.new(ra.outputs[0], hg.inputs[0])
 
 ks = [k for k in geo.karten if k['bake']]
 pos = np.concatenate([k['pos'] for k in ks]); lm = np.concatenate([k['lm'] for k in ks]).copy()
@@ -36,7 +45,7 @@ f = np.ones((n, 4), 'f4'); i = 0
 mats = {}; mi = []
 for k in ks:
     m = len(k['pos']); c = np.array(lin(k['farbe']))
-    f[i:i + m, :3] = np.minimum(c * (.8 if k['met'] > .5 else 1) + (.06 if k['met'] > .5 else 0), .85); i += m
+    f[i:i + m, :3] = np.minimum(c * (.8 if k['met'] > .5 else 1) + (.06 if k['met'] > .5 else 0), .85) if 'albedo' not in k else k['albedo']; i += m
     s = (k['farbe'], k['em'], k['grp']) if k['em'] else None
     mi += [mats.setdefault(s, len(mats))] * (m // 3)
 fa.data.foreach_set('color', f.ravel())
@@ -90,6 +99,8 @@ ob.select_set(True); bpy.context.view_layer.objects.active = ob
 for g in () if os.environ.get('NUR_PROBEN') else (0, 1):
     cy.samples = SAMPLES if g == 0 else max(8, SAMPLES // 3)
     t = time.time()
+    if hg:                                      # der Himmel gehört zum festen Licht
+        hg.inputs[1].default_value = 0 if g else top
     for e, s in strahler:
         e.inputs[1].default_value = s[1] if s[2] == g else 0
     for l, lg in lampen:
@@ -101,6 +112,8 @@ for g in () if os.environ.get('NUR_PROBEN') else (0, 1):
 
 # ---------- Lichtproben: winzige Würfel im freien Raum, für andere Flächen unsichtbar ----------
 t = time.time(); x0, x1, z0, z1 = raum.GRENZEN; hoch = raum.SPIEGEL[1][1]
+if hg:
+    hg.inputs[1].default_value = top
 von = np.array([x0 + .3, .35, z0 + .3]); bis = np.array([x1 - .3, max(1.6, hoch - .5), z1 - .3])
 zahl = np.maximum(2, np.round((bis - von) / [1.5, 1.15, 1.5]).astype(int) + 1); schritt = (bis - von) / (zahl - 1)
 gz, gy, gx = np.meshgrid(*[np.arange(zahl[i]) for i in (2, 1, 0)], indexing='ij')
@@ -138,6 +151,8 @@ gut = np.ones(N, bool)
 for k in geo.kollision:
     c, s = np.cos(k[4]), np.sin(k[4]); dx, dz = mitte[:, 0] - k[0], mitte[:, 2] - k[1]
     gut &= ~((abs(dx * c - dz * s) < k[2]) & (abs(dx * s + dz * c) < k[3]) & (mitte[:, 1] < k[5]))
+if getattr(raum, 'GELAENDE', None):              # Proben unter dem Schnee zählen nicht
+    gut &= mitte[:, 1] > raum.GELAENDE(mitte[:, 0], mitte[:, 2]) + .12
 gut &= p.max(1) > 1e-5
 for i in np.where(~gut)[0]:
     e = ((mitte[gut] - mitte[i]) ** 2).sum(1); q = np.argsort(e)[:4]; w = 1 / (e[q] + .01); p[i] = (p[gut][q] * w[:, None]).sum(0) / w.sum()

@@ -25,10 +25,27 @@ werden in der Konsole gemeldet, das Spiel läuft weiter.
 | `beleuchte(objekt)` | bewegliche Dinge (Aliens, Waffen, Kisten) bekommen Licht und Spiegelung des Raums, siehe unten. Liefert eine Funktion zum Abmelden |
 | `hinweis(text, dauer?)` | kurze Zeile unten in der Mitte |
 | `benutzen` | `{ text, tun }` zeigt "E: text" oder am Handy einen Knopf, `null` nimmt ihn weg |
-| `merker` | gespeicherter Spielstand: `merker.lies(k)`, `merker.setze(k, wert)`, `merker.leeren()` |
+| `merker` | Spielstand des gewählten Platzes: `merker.lies(k)`, `merker.setze(k, wert)`, siehe Hauptmenü |
+| `schwere` | Anteil des Schadens nach Schwierigkeit (0,55, 1 oder 1,6) |
+| `titel()` | zurück ins Hauptmenü |
+| `probe` | Raumname, wenn mit `?raum=` oder `?film=` gestartet, sonst leer. Dann wird nichts gespeichert |
 
 Ereignisse: `raum(raum)` nach jedem Laden, `verlassen(raum)`, `takt(dt)` nach der Bewegung des Spielers, `start()`, `pause()`, `weiter()`,
 `tuer(tuer)` wenn eine Tür aufgeht. `an('raum', fn)` ruft `fn` sofort, wenn schon ein Raum geladen ist.
+
+## Hauptmenü (`menue.js`, `spielstand.js`, `optionen.js`, `kulisse.js`)
+
+- Kapitelwahl, Ladebild und „Fortsetzen“ lesen `KAPITEL` (`id`, `titel`, `ort`, `raum`, wahlweise `teil` als Zwischenüberschrift). Gezeigt wird nur, was erreicht ist.
+- Drei Plätze im `localStorage`: `erebos:stand`, `erebos:stand.2`, `erebos:stand.3`, der aktive steht in `erebos:platz`. `merker.setze('handlung', stand)` legt am
+  Kapitelanfang (`schritt` 0) von selbst alle Merker als Kapitelstand ab und merkt die weiteste Stelle. `setze('handlung', null)` heißt: durchgespielt.
+  Kommen später Kapitel dazu, geht es dahinter weiter. Kapitel-Ids nicht ändern, sonst passen alte Spielstände nicht mehr.
+- Neuer Raum: `node werkzeug/raumstation/kapitelbilder.mjs <raum>` macht das Vorschaubild `daten/menue/<raum>.webp`. Ohne Bild bleibt die Karte dunkel.
+- Hintergrund: Er folgt dem Kapitel (`lageVon` in `kulisse.js`). `kulisse: 'anflug' | 'station' | 'absturz' | 'planet' | 'bild'` im Kapitel legt ihn fest.
+- `vollbild.js`: Vollbild ab der ersten Berührung, am Handy quer. Abschaltbar in den Einstellungen (`vollbild`).
+- Neue Einstellung: eine Zeile in `optionen.js`, Wirkung in `spiel.js`. `ich.bewegung` (0 oder 1) dämpft Wippen und Rütteln und gehört in jede neue Kamerabewegung.
+- Logbücher zeigt die Anzeige in `#archiv`. Eigene Knöpfe in der Pause: an `#pause` anhängen.
+- Automatische Tests: Ohne Spielstand öffnet `#los` die Seite „Neues Spiel“, `#m-beginnen` startet. Mit Spielstand oder `?raum=` startet `#los` direkt.
+- Prüfen: `node --test werkzeug/raumstation/spielstand.test.mjs`.
 
 ## `spiel.raum`
 
@@ -37,7 +54,7 @@ Ereignisse: `raum(raum)` nach jedem Laden, `verlassen(raum)`, `takt(dt)` nach de
 - `meshes`: Geometrie mit Index, `position` und `lm` (Mesh trägt Maßstab und Ursprung). Türblätter hängen in eigenen Gruppen.
 - `kollision`: `[x, z, halbe Breite, halbe Tiefe, Winkel, Höhe, an]`. Eintrag 6 auf `false` schaltet den Kasten ab.
 - `kasten[name]`: benannte Kollisionskästen (`block(..., name='tor')`), schaltbar mit `raum.kasten.tor[6] = false`.
-- `beweglich[name]`: Gruppe mit allem, was in Python in `with beweglich(name, verschiebung):` steht. `position` bewegt sie, `userData.schub` ist die Verschiebung, `userData.dreh.rotation` dreht um den in Python angegebenen `punkt`.
+- `beweglich[name]`: Gruppe mit allem, was in Python in `with beweglich(name, verschiebung):` steht. `position` bewegt sie, `userData.schub` ist die Verschiebung, `userData.dreh.rotation` dreht um den in Python angegebenen `punkt`, und zwar um die Achsen des Bauteils: `x` quer, `y` hoch, `z` aus der Wand heraus, egal an welcher Wand es sitzt.
 - `grenzen`: `[x0, x1, z0, z1]`. `umgebung`: PMREM-Textur für `envMap`.
 - `punkte`: alles aus `PUNKTE` der Python-Datei: `start [x, z, Drehung]`, `schaechte [[x, y, z], ...]`, `wege [[x, z], ...]`, `deckung`, `ziele {name: [x, y, z]}`.
 - `tueren[name]`: `sperren(text)`, `freigeben()`, `zu`, `offen`, `ziel`.
@@ -58,13 +75,16 @@ Neue Lampen kosten in allen Shadern Zeit. Es gibt Helmlampe und Warnlampe, dazu 
 | --- | --- |
 | `waffen.ziele.add(ziel)` / `.delete(ziel)` | Trefferziel anmelden. `strahl(ursprung, richtung, weite)` liefert `null` oder `{ abstand, punkt, normale, ... }`; `schaden(treffer, menge, richtung)`, `explosion(ort, radius, menge)` und `laerm(ort, reichweite)` ruft die Waffe auf. Pistole 25, Granate 160 bei 4,5 m Radius, ohne Abfall und ohne Wände gerechnet |
 | `kugelZiel(mitte, radius, treffer)` | fertiges Übungsziel (Export), `treffer(punkt, art, schaden)` |
-| `geben(name)`, `nehmen(name)` | `'pistole'` oder `'granate'` freischalten oder sperren |
+| `geben(name)`, `nehmen(name)` | `'pistole'`, `'granate'`, `'bolzen'`, `'brenner'`, `'schall'` freischalten oder sperren. Neue Waffen von Nyx kommen geladen und gleich in die Hand |
+| `aktiv`, `wechseln(name)`, `weiter(±1)` | Waffe in der Hand lesen, wechseln, durchschalten |
+| `abzug(true / false)` | Abzug drücken und loslassen |
 | `vorrat(schuss, granaten)` | Vorrat setzen |
-| `sammeln(schuss, granaten)` | dazugeben, liefert was wirklich eingesteckt wurde |
-| `bestand()`, `setzen(bestand)` | lesen und wiederherstellen: `{ pistole, granate, magazin, schuss, granaten }` |
+| `sammeln(schuss, granaten, { waffe, bolzen, gas, zellen }?)` | dazugeben, liefert was wirklich eingesteckt wurde. `waffe` steht darin als Anzeigename und nur, wenn sie neu ist |
+| `schmelzbar({ name, ort, radius, sekunden, schmilzt(k) })` | Hindernis, das der Schneidbrenner wegschmilzt. Danach `spiel.melde('geschmolzen', name)`. Liefert eine Funktion zum Abmelden, beim Raumwechsel verschwindet es von selbst |
+| `bestand()`, `setzen(bestand)` | lesen und wiederherstellen: `{ pistole, granate, magazin, schuss, granaten, aktiv }`, dazu je Waffe von Nyx `bolzen` (Besitz), `bolzenMagazin`, `bolzenVorrat` und so weiter |
 | `gesperrt`, `versteckt` | Bedienung sperren; Waffe und Anzeige ausblenden |
-| `auf(name, fn)` | `schuss`, `treffer`, `leer`, `zielen`, `nachgeladen`, `wurf`, `explosion`, `laerm` |
-| `modell(name)` | `'pistole'`, `'granate'`, `'magazin'` zum Hinlegen, schon beleuchtet. Beim Entfernen `modell.userData.lichtAus()` aufrufen |
+| `auf(name, fn)` | `schuss`, `treffer`, `leer`, `zielen`, `nachgeladen`, `wurf`, `explosion`, `laerm`, `wechsel`, `flamme` (`{ an, ort, richtung, weite }`, zehnmal je Sekunde) |
+| `modell(name)` | `'pistole'`, `'granate'`, `'magazin'`, `'bolzen'`, `'brenner'`, `'schall'`, Vorräte `'pfeile'`, `'flasche'`, `'zelle'` zum Hinlegen, schon beleuchtet. Beim Entfernen `modell.userData.lichtAus()` aufrufen |
 | `sprengen(ort, radius?, menge?)`, `ruetteln(0 bis 1)` | Explosion auslösen; Bild erschüttern |
 | `BELEGUNG` | Tasten und Knöpfe als Liste: `{ id, name, taste, touch, knopf }` |
 
@@ -72,6 +92,19 @@ Neue Lampen kosten in allen Shadern Zeit. Es gibt Helmlampe und Warnlampe, dazu 
 Granaten bleiben immer über `raum.boden(x, z)` und höchstens 1,2 m außerhalb von `raum.grenzen`. Fest ist alles in `raum.meshes`, dazu jedes Mesh in `raum.gruppe` mit `userData.fest = 'glas' | 'metall' | 'weich'`. Türen zählen an ihrer aktuellen Stelle.
 
 Modelle und Texturen: `python werkzeug/raumstation/waffen.py spiele/raumstation/daten/waffen` (wie `backen.py`, dazu `pip install scikit-image fonttools brotli`).
+
+### Waffen von Nyx IV (`waffen-planet.js`)
+
+| Waffe | Wirkung |
+| --- | --- |
+| `bolzen` Bolzenwerfer | 110 Schaden, durchschlägt Panzer, nur 6 m weit zu hören. 4 im Halter, 24 in der Tasche. Bolzen bleiben stecken oder liegen und werden im Vorbeigehen eingesammelt |
+| `brenner` Schneidbrenner | Flamme bis 6,5 m, zehnmal je Sekunde 4,5 Schaden, setzt in Brand. Eine Flasche (100) reicht knapp 8 Sekunden, 300 in der Tasche |
+| `schall` Schallwerfer | halten lädt (0,3 bis 1,35 s), loslassen stößt im Kegel bis 11 m alles zurück, 30 bis 90 Schaden, macht 3 bis 6 s taub. Danach 45 m weit zu hören. 3 Zellen, 12 in der Tasche |
+
+Ein Trefferziel kann dafür zusätzlich `kegel(ort, richtung, weite, halberWinkel, menge, wirkung)` haben, Ergebnis ist die Zahl der Getroffenen. `schaden` bekommt als viertes Argument
+`wirkung`: `{ art: 'bolzen' | 'feuer' | 'schall', durchschlag, brand, stoss, taub }`, bei der Pistole fehlt es. Werte stehen oben in `waffen-planet.js`.
+Bei Aliens ruft `kegel` für jedes getroffene Wesen `gestoert?.(art)` auf und setzt `taub` in Sekunden. Wer mit `w.brand` > 0 brennt, bekommt Flammen gezeichnet.
+Modelle und Texturen: `SATZ=planet python werkzeug/raumstation/waffen.py spiele/raumstation/daten/waffen`.
 
 ## Kreaturen (`aliens.js`, `leben.js`)
 
@@ -92,12 +125,32 @@ Ereignisse: `tot(satz)` (der Spieler stirbt), `verletzt(menge, ort)`, `alientod(
 Sie sind blind: Rennen hören sie etwa 12 m weit, Gehen 3 m, Stehen 1 m, Schüsse 25 m. Während eines Films sind die Kreaturen des Spiels angehalten und unsichtbar.
 Ein Raum hilft mit `punkte.wege` (Streifwege), `schaechte` und `brut1` bis `brut4`. Die Brutmutter braucht etwa 4,5 m Höhe und 6 m freien Umkreis.
 
+### Tiere von Nyx IV (`planet-aliens.js`, `planet-wesen.js`)
+
+Sie sind stumm und hören keine Schritte, sie sehen Wärme. Deckung hilft, Stille nicht. Feuer und Explosionen blenden sie kurz und locken andere an.
+
+| Art | Verhalten |
+| --- | --- |
+| `laeufer` | jagt im Rudel, umkreist den Spieler, weicht zur Seite, wenn man zielt, und greift am liebsten von hinten an |
+| `speier` | bleibt auf Abstand und spuckt in Bögen. Treffer bremsen den Spieler. Der leuchtende Kehlsack ist die Schwachstelle und platzt |
+| `graeber` | zieht unter dem Schnee heran (nur bei `raum.untergrund(x, z) === 'schnee'` oder ohne diese Funktion), warnt eine Sekunde und bricht dann hervor. Unten ist er nur durch Schall und Explosionen zu erreichen |
+| `koloss` | gepanzert. Rennt an, wirft Eis, stampft. Nach dem Anlauf sitzt er benommen da und öffnet drei Kerne auf dem Rücken |
+| `koloss_befallen` | Endgegner: vom Geflecht durchwachsen, sieht nur 10 m weit, hört dafür gut, ruft Kriecher und spricht mit fremden Stimmen |
+
+- Zustände wie oben, dazu `'zieht'`: Das Tier geht am Spieler vorbei, beachtet ihn nicht, verschwindet und zählt in `anzahl()` nicht mit (gedacht für den Koloss).
+- Tiere, die in `geschichte.js` bei einem Kapitel des Raums stehen, werden mit dem Raum geladen. Andere lädt `neu()` beim ersten Aufruf nach.
+- `schaden(treffer, menge, richtung, wirkung)`: `wirkung` ist wahlweise `{ art: 'bolzen' | 'feuer' | 'schall', durchschlag, brand }`. Zone `panzer` nimmt nur ein Viertel, `durchschlag` 0 bis 1 hebt das auf. `brand` sind Sekunden Nachbrennen (14 Schaden je Sekunde, gilt für alle Kreaturen außer der Brutmutter). `wesen.brand > 0` heißt: brennt gerade. Faktoren je Art: `feuer`, `schall`, `bolzen` in `TIERE`.
+- `wesen.taub` (Sekunden): hört nichts, Tiere erschrecken und weichen zurück. `wesen.gestoert?.('schall')` treibt den Gräber aus dem Schnee.
+- `spiel.ich.bremse` (0 bis 1) verlangsamt den Spieler und wird von den Tieren gesetzt.
+- Körper: `werkzeug/raumstation/aliens/formen_planet.py`, gebacken wie unten.
+
 Modelle: `werkzeug/raumstation/aliens/formen.py` beschreibt die Körper, `python backen.py <art> ../../../spiele/raumstation/daten/aliens` backt sie
 (Python 3.13, `pip install numpy scipy numba scikit-image fast-simplification xatlas pillow`), `ansicht.py` zeigt sie als Lehmmodell (dazu `bpy`).
 
 ## Neuer Raum
 
 1. `werkzeug/raumstation/raeume/<name>.py`: `aufbauen()`, `PUNKTE`, `GRENZEN`, wahlweise `BODEN`, `SPIEGEL`, `SONDE`, `LEITLICHT`, `DUNST`, `STRAHLEN`, `LICHTER`.
+   Kleine Zimmer hinter einem Wandfeld baut `nebenraum(...)`, das Feld steht dann als `('l', funktion)` in `reihe`, und `GRENZEN` muss das Zimmer einschließen.
    Bauteile (Paneele, Wandfelder, Kisten, Türen) liegen in `bauteile.py`, `raeume/deck.py` ist das Vorbild.
 2. `./bauen.sh <name> [Größe] [Samples]` schreibt `daten/<name>/`. `NUR_KOPF=1 ./bauen.sh <name>` erneuert in Sekunden nur Punkte, Kollision
    und Grenzen, ohne neues Licht. Wer Geometrie ändert, muss neu backen.
@@ -105,6 +158,8 @@ Modelle: `werkzeug/raumstation/aliens/formen.py` beschreibt die Körper, `python
    Mit `versteckt=True` wirft eine Fläche nur Schatten und fehlt im Spiel (Ersatz für Dinge, die erst im Spiel dazukommen).
    `python plan.py <name> plan.png` zeichnet den Grundriss und meldet Orte, die man nicht erreicht.
 4. In `raeume/karte.js` eintragen: Startraum und wohin jede Tür führt.
+
+Gebiete auf dem Planeten (Gelände, Himmel, Wetter, Fassungen) beschreibt `werkzeug/raumstation/planet.md`.
 
 Aufkleber und Bildschirmbilder sind gemeinsam (`atlas.json`, `aufkleber.html`). Braucht ein Raum eigene, bekommt er eine eigene Tafel:
 `raeume/<name>.atlas.json` und `raeume/<name>.bilder.js` mit `Object.assign(K, {...})` für Aufkleber und `Object.assign(S, {...})` für Schirme.
@@ -121,20 +176,33 @@ Alle Aufrufe hängen an `spiel.raum` und stellen nur die Bewegung dar, `k` läuf
 | `garten` | `ventil('ventil1' bis 'ventil3', k)`, `beweglich.helm1` bis `helm4` hängen im Baum, `wasser` ist das Becken |
 | `labor` | `hebel(k)`: Handhebel der Schleuse. Unter dem Tuch bei `punkte.koerper` liegt Kaja, die Funkkammer dort hat die verbogene Tür |
 | `reaktor` | `last` (0 bis 1) färbt den Kern von Blau nach Orange, `klappe(1 bis 3, k)`, `stab(1 bis 3, k)` (bei 1 weg), `steuerstab(k)`. `punkte.edda` liegt im verschlossenen Leitstand hinter Glas |
-| `hangar` | `glut` (0 bis 1): Atmosphäre vor dem Tor, `klammer(1 oder 2, k)` klappt auf, `lumen` ist das Schiff (aus `film/draussen.js`), `punkte.brutmutter` der Platz vor dem Geflecht |
+| `schacht` | `klappe(1 bis 3, k)` schiebt die Blende vor einem Gitter hoch, `luefter(1 oder 2, k)` bremst das Rad (bis 0,6) und schwenkt es auf, der Weg ist erst bei 1 frei. `wege` wächst um `wege2`, sobald der erste Lüfter offen ist |
+| `zentrale` | `karte(k)` schaltet das Hologramm ein, `fund(1 oder 2, k)` nimmt einen Schlüssel weg, `eingesteckt(0 bis 2)`, `schluessel(k)` dreht beide, `barrikade(k)` schiebt sie zur Seite |
+| `hangar` | `glut` (0 bis 1): Atmosphäre vor dem Tor, `klammer(1 oder 2, k)` klappt auf, `tor(k)` kurbelt das Außentor hoch (steht offen, bis die Handlung es auf 0 setzt), `kuehlkreis(k)` setzt den Flicken und stoppt den Dampf, `punkte.torrahmen` ist die Größe der Öffnung, `lumen` ist das Schiff (aus `film/draussen.js`), `punkte.brutmutter` der Platz vor dem Geflecht |
 
 Ausprobieren: `index.html?raum=<name>` startet in diesem Raum, `#standbild` hält die Schleife an (`erebos.takt(dt)`, `erebos.zeichne()`).
 
 ## Handlung
 
 `geschichte.js` enthält alle Texte, Szenen und Kapitel, `ablauf.js` spielt sie ab, `handlung.js` verbindet beides mit dem Gerüst. Überblick:
-`werkzeug/raumstation/handlung.md`. Nach Änderungen an der Geschichte: `node werkzeug/raumstation/pruefen.mjs`.
+`werkzeug/raumstation/handlung.md`. Nach Änderungen an der Geschichte: `node werkzeug/raumstation/pruefen.mjs` (Verweise, falsche Stimmen, Zeiten) und
+`node werkzeug/raumstation/durchlauf.mjs` (spielt alles ohne 3D durch und lädt jeden Speicherpunkt).
 
 Aufrufe unter `spiel.handlung`, für alle Teile:
 
 - `benutzen([x, y, z], text, fn, sekunden?)`: Griff im Raum, erscheint ab 1,9 m, mit Haltezeit. Liefert eine Funktion zum Entfernen.
 - `text.funk([['lotse', 'Satz.'], ...])`: Untertitel mit Sprecher aus `SPRECHER` (Promise). `text.stille()` bricht ab. `text.ziel(satz)`: Aufgabe oben links.
 - `melde('training')`: beendet den laufenden Schritt vom Typ `signal`.
+- `text.wahl(frage, texte, fn)`: Frage mit Antworten (Zifferntasten oder Finger), `null` schließt sie. `text.pegel(k, halt)`: Balken der Funkpeilung. `text.frost(0 bis 1)`: vereister Bildrand.
+
+Schrittarten stehen in `geschichte.js` über `KAPITEL`. Neu für Teil 2:
+
+- `schmelze`: Der Raum bietet `raum.eis = { ortsname: … }` an, die Waffe meldet `spiel.melde('geschmolzen', ortsname)`. Fehlt der Brenner oder das Eis, wird daraus ein gehaltener Griff.
+- `kaelte` im Kapitel: Der Spieler kühlt in so vielen Sekunden aus und wärmt sich im Umkreis von 5 m um die Orte in `waerme` auf. Ein Raum kann weitere Stellen als `punkte.waerme = [[x, z], ...]` liefern.
+- `ereignisse` im Kapitel: einmalige Wirkung beim ersten Näherkommen.
+- `gib` kennt `waffe`, `bolzen`, `gas`, `zellen` und geht als dritter Wert an `waffen.sammeln(schuss, granaten, gib)`.
+- `aliens.neu('koloss', { zustand: 'zieht' })` läuft nur vorbei und zählt nicht in `anzahl()`.
+- Varianten: `variante('absturz')` für das Deck, `variante('nacht')` für die Absturzstelle, `variante('sturm')` für das Lager.
 
 Was die Handlung von anderen Teilen erwartet. Fehlt etwas, spielt sie ohne weiter:
 

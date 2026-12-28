@@ -1,5 +1,7 @@
 // Eigene Schirme des Hangars
 Object.assign(S,{
+ kuehl(g){kopf(g,'KÜHLKREIS 2',ROT,'LUMEN');txt(g,'Druck',16,76,28,W);txt(g,'0,8 bar',496,76,40,ROT,'right');g.strokeStyle=C;g.lineWidth=7;g.beginPath();g.moveTo(24,190);g.lineTo(150,190);g.lineTo(150,130);g.lineTo(330,130);g.lineTo(330,190);g.lineTo(488,190);g.stroke();g.strokeStyle='#04141b';g.lineWidth=14;g.beginPath();g.moveTo(232,130);g.lineTo(256,130);g.stroke();txt(g,'Leck',244,104,24,ROT,'center');txt(g,'Triebwerk nur kurz belastbar',16,232,24,A)},
+ torbild(g){kopf(g,'AUSSENTOR',A,'HANGAR 1');g.strokeStyle=A;g.lineWidth=4;g.strokeRect(28,56,220,170);g.globalAlpha=.35;g.fillStyle=A;for(let i=0;i<3;i++)g.fillRect(34,62+i*42,208,38);g.globalAlpha=1;txt(g,'Tor klemmt',276,84,32,ROT);txt(g,'Hebel ziehen',276,130,26,W);txt(g,'und halten',276,162,26,W);txt(g,'Kraftfeld stabil',276,210,22,C)},
  funk(g){kopf(g,'FUNK',ROT,'KANAL 4');txt(g,'Kaja Voss',16,74,42,W);txt(g,'Sprachzugang: aktiv',16,116,27,ROT);g.strokeStyle=ROT;g.lineWidth=3;g.beginPath();for(let x=16;x<496;x+=2){const e=.4+.6*Math.abs(Math.sin(x*.021));g.lineTo(x,168+Math.sin(x*.35)*22*e*Math.sin(x*.05))}g.stroke();txt(g,'41 Stimmen auf einer Leitung',16,228,27,'#ffb39c')},
  pumpe(g){kopf(g,'BETANKUNG',A,'LUMEN');txt(g,'Tank',16,80,30,W);g.globalAlpha=.2;g.fillStyle=A;g.fillRect(110,66,380,30);g.globalAlpha=1;for(let x=0;x<70;x+=14){g.fillRect(110+x,66,10,30)}txt(g,'18 %',498,130,44,A,'right');txt(g,'Pumpe steht',16,150,30,ROT);txt(g,'Klammern geschlossen',16,206,30,W)},
 });

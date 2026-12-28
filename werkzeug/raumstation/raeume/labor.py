@@ -125,8 +125,12 @@ def optisch():
             for s in (-1, 1):
                 schlauch([(x, .94, s * .3), (x + .05, .8, s * .4), (x + .02, .62, s * .36)], .022, 6, 4, enden=True, **dict(POLSTER, farbe='#5a4a34'))
         with lage(verschiebe(.1, .955, 0), drehe('x', -90)):
-            harzfleck(0, 0, .75, 11, 4, .5); harzknolle(-.2, .05, .2, .6); harzknolle(.24, -.08, .13, .6)
-        block(0, 0, 2.0, .7, 1.1)
+            harzfleck(0, 0, .3, 9, 3, .5); harzknolle(-.2, .05, .2, .6); harzknolle(.24, -.08, .13, .6)
+        R = random.Random(8)                    # Stränge laufen über die Kante bis zum Boden
+        for k in range(12):
+            s = -1 if k % 2 else 1; x = -.75 + k * .125 + R.uniform(-.05, .05); u = R.uniform(.02, .5)
+            schlauch([(x * .5, .985, s * .1), (x * .85, .975, s * .27), (x, .9, s * .36), (x + R.uniform(-.06, .06), (.9 + u) / 2, s * .345), (x + R.uniform(-.1, .1), u, s * R.uniform(.33, .37))], [.034, .03, .026, .017, .005], 7, 4, **HARZ)
+        block(0, 0, 2.0, .8, 1.1)
     # Lampe: Arm und zwei Teller
     schlauch([(0, H, .3), (0, 2.75, .3), (.5, 2.68, .4), (.3, 2.45, .6)], .035, 10, 4, **WEISSL)
     with lage(verschiebe(.25, 2.3, .62), drehe('x', 10), drehe('z', 8)):
@@ -263,7 +267,7 @@ def funkkammer():
     with lage(verschiebe(-6.4, 0, -5.55), drehe('y', 130)):
         with lage(verschiebe(0, .3, 0), drehe('z', 86)):
             stuhl()
-        block(0, 0, 1.0, .7, .6)
+        block(-.45, 0, 1.25, .75, .6)
     # Unter dem Tuch
     with lage(verschiebe(-7.75, 0, -2.75), drehe('y', 90)):
         kasten((0, .22, 0), (.8, .06, 2.0), .02, **dict(MINT, kind='weich'))
@@ -381,7 +385,7 @@ def aufbauen():
     haupt(); kuehlraum(); funkkammer(); spuren()
 
 
-PUNKTE = dict(start=[0, 0, 5.0], blick=0, generator=[3.4, 1.0, 5.6], probe1=[.1, 1.1, .6], probe2=[7.1, 1.2, 3.5], probe3=[4.6, 1.0, -2.6], analyse=[2.0, 1.2, -2.9], akte1=[-3.4, 1.8, -6.3], akte2=[-5.0, 1.8, 2.6], akte3=[-7.8, 1.4, -6.1], bett=[-4.2, .9, .1],
+PUNKTE = dict(kuehlraum=[8.3, .75, 2.3], start=[0, 0, 5.0], blick=0, generator=[3.4, 1.0, 5.6], probe1=[.1, 1.1, .6], probe2=[7.1, 1.2, 3.5], probe3=[4.6, 1.0, -2.6], analyse=[2.0, 1.2, -2.9], akte1=[-3.4, 1.8, -6.3], akte2=[-5.0, 1.8, 2.6], akte3=[-7.8, 1.4, -6.1], bett=[-4.2, .9, .1],
               schleuse=[1.62, 1.4, -6.1], ausgang=[0, 1.3, -6.3], brut1=[-3.6, .1, -5.0], brut2=[7.6, .1, 1.2], brut3=[-6.4, .1, -4.6], brut4=[3.9, .1, 3.6], scheibe=[5.32, 1.75, 2.6], frost=[7.2, .4, 1.3], koerper=[-7.75, .4, -2.75], tuer=[-5.2, 1.2, -2.6],
               schaechte=[[-4.4, 2.9, -5.6], [4.3, 2.9, 5.4], [6.6, 2.9, 3.2]], wege=[[0, 4], [-1.7, 1.2], [-1.4, -2.2], [0, -5.2], [4.0, -4.6], [3.6, -.6], [6.6, .4], [2.6, 2.4]])
 GRENZEN = [-9.0, 9.0, -9.0, 6.4]

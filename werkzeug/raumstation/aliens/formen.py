@@ -355,3 +355,8 @@ def brutmutter():
 
 ARTEN = dict(jaeger=jaeger, kriecher=kriecher, brutmutter=brutmutter)
 GITTER = dict(jaeger=.032, kriecher=.026, brutmutter=.075)
+
+# Die Tiere des Planeten stehen in formen_planet.py
+def alle():
+    import formen_planet as fp
+    ARTEN.update(fp.ARTEN); GITTER.update(fp.GITTER)

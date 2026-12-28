@@ -28,8 +28,13 @@ async function laden(art, renderer, sparsam) {
   g.boundingSphere = new T.Sphere(V(), 1e4); return { art, g, k, f, e, n, sparsam };
 }
 
+/** Farben von Licht, Blut und durchscheinender Haut: Station warm und rot, Nyx kalt und blau */
+const STATION = { glut: '2.6, .42, .05', wunde: '.030, .004, .005', saum: '.95, .30, .22', rand: '.55, .22, .18', zahn: '.62, .58, .50', matt: '1.' }, NYX = { glut: '.16, 1.55, 1.75', wunde: '.004, .014, .036', saum: '.26, .62, .88', rand: '.20, .44, .55', zahn: '.62, .70, .74', matt: '0.' }, BEFALLEN = { ...NYX, glut: STATION.glut };
+const FARBEN = { laeufer: NYX, speier: NYX, graeber: NYX, koloss: NYX, koloss_befallen: BEFALLEN };
+
 // ---------- Haut: nass, durchscheinend, mit eingebackenen Falten ----------
 function hautStoff(v, u) {
+  const h = FARBEN[v.art] || STATION;
   const m = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u, { bildF: { value: v.f }, bildE: { value: v.e }, bildN: { value: v.n }, zeit: allgemein.zeit });
@@ -42,27 +47,28 @@ function hautStoff(v, u) {
       #include <common>`);
     f('map_fragment', `
       if (vergehen > 0.) { float r = hn(vRuhe * 34.) * .7 + hn(vRuhe * 90.) * .3; if (r < vergehen * 1.05) discard; }
-      eig3 = texture2D(bildE, vHu).rgb; diffuseColor.rgb = pow(texture2D(bildF, vHu).rgb, vec3(2.2)); { float g = dot(diffuseColor.rgb, vec3(.3, .55, .15)), rot = clamp((diffuseColor.r - g) / (diffuseColor.r + .001) * 1.6, 0., 1.); diffuseColor.rgb = mix(vec3(g), diffuseColor.rgb, mix(.72, 1., rot)) * mix(.74, .60, rot); if (vHu.y > 1. - 1. / 16.) diffuseColor.rgb *= vec3(.62, .58, .50) * (.55 + .8 * hn(vRuhe * 130.)); } dGlut = smoothstep(.5, .62, eig3.b) * (eig3.b * 2. - 1.); dHaut = eig3.b < .5 ? eig3.b * 2. : 0.;
+      eig3 = texture2D(bildE, vHu).rgb; diffuseColor.rgb = pow(texture2D(bildF, vHu).rgb, vec3(2.2)); { float g = dot(diffuseColor.rgb, vec3(.3, .55, .15)), rot = clamp((diffuseColor.r - g) / (diffuseColor.r + .001) * 1.6, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb * .8, mix(vec3(g), diffuseColor.rgb, mix(.72, 1., rot)) * mix(.74, .60, rot), ${h.matt}); if (vHu.y > 1. - 1. / 16.) diffuseColor.rgb *= vec3(${h.zahn}) * (.55 + .8 * hn(vRuhe * 130.)); } dGlut = smoothstep(.5, .62, eig3.b) * (eig3.b * 2. - 1.); dHaut = eig3.b < .5 ? eig3.b * 2. : 0.;
       float ${v.sparsam ? 'fein = .5' : 'fein = hn(vRuhe * 420.)'}, tropf = smoothstep(.56, .75, hn(vRuhe * vec3(70., 26., 70.) + vec3(0., zeit * .12, 0.)));
-      if (wunde > 0.) { float w = smoothstep(1. - wunde * .55, 1.05 - wunde * .45, hn(vRuhe * 9.) * .7 + hn(vRuhe * 31.) * .3); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.030, .004, .005), w * .9); eig3.g = mix(eig3.g, .12, w); }`);
+      if (wunde > 0.) { float w = smoothstep(1. - wunde * .55, 1.05 - wunde * .45, hn(vRuhe * 9.) * .7 + hn(vRuhe * 31.) * .3); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${h.wunde}), w * .9); eig3.g = mix(eig3.g, .12, w); }${h === STATION ? '' : `
+      diffuseColor.rgb *= mix(.16, 1., smoothstep(.35, 2.4, length(vViewPosition)));     // helle Haut überstrahlt sonst im Helmlicht`}`);
     f('roughnessmap_fragment', 'float roughnessFactor = clamp(eig3.g + (fein - .5) * .22 - tropf * .20 * (1. - dGlut), .07, 1.);');
     f('metalnessmap_fragment', 'float metalnessFactor = 0.;');
     f('normal_fragment_maps', `
       if (vHu.y < 1. - 1. / 16.) { normal = normalize(vHaut * (texture2D(bildN, vHu).rgb * 2. - 1.)); if (dot(normal, normalize(vViewPosition)) < -.25) normal = -normal; }
 ${v.sparsam ? '' : `{ float nah = smoothstep(2.6, .7, length(vViewPosition)); if (nah > 0.) { vec3 e = vRuhe * 420.; normal = normalize(normal + vHaut * (vec3(hn(e + vec3(.9,0,0)), hn(e + vec3(0,.9,0)), hn(e + vec3(0,0,.9))) - fein) * .34 * nah); } }`}`);
     f('emissivemap_fragment', `
-      if (dGlut > 0.) { float kr = hn(vRuhe * 22. + vec3(0., -zeit * .35, zeit * .2)); totalEmissiveRadiance = vec3(2.6, .42, .05) * dGlut * glut * (.35 + 1.3 * kr * kr); }`);
+      if (dGlut > 0.) { float kr = hn(vRuhe * 22. + vec3(0., -zeit * .35, zeit * .2)); totalEmissiveRadiance = vec3(${h.glut}) * dGlut * glut * (.35 + 1.3 * kr * kr); }`);
     // Licht dringt in dünne Haut ein: die Schattengrenze wird rot und weich statt hart
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), rand = pow(1. - nv, 3.);
         #if NUM_SPOT_LIGHTS > 0
         { vec3 zl = spotLights[0].position + vViewPosition; float ab = length(zl), nl = dot(normal, zl / ab), hell = getSpotAttenuation(spotLights[0].coneCos, spotLights[0].penumbraCos, dot(zl / ab, spotLights[0].direction)) * getDistanceAttenuation(ab, spotLights[0].distance, spotLights[0].decay);
-          float um = clamp((nl + .45) / 1.45, 0., 1.) - clamp(nl, 0., 1.); reflectedLight.directDiffuse += spotLights[0].color * hell * um * dHaut * diffuseColor.rgb * vec3(.95, .30, .22) * RECIPROCAL_PI * 2.2; }
+          float um = clamp((nl + .45) / 1.45, 0., 1.) - clamp(nl, 0., 1.); reflectedLight.directDiffuse += spotLights[0].color * hell * um * dHaut * diffuseColor.rgb * vec3(${h.saum}) * RECIPROCAL_PI * 2.2; }
         #endif
-        reflectedLight.indirectDiffuse += irradiance * diffuseColor.rgb * vec3(.55, .22, .18) * rand * dHaut * .35; }
+        reflectedLight.indirectDiffuse += irradiance * diffuseColor.rgb * vec3(${h.rand}) * rand * dHaut * .35; }
       { float schatten = mix(eig3.r, 1., dGlut); reflectedLight.indirectDiffuse *= schatten; reflectedLight.indirectSpecular *= clamp(schatten * 1.25 - .1, 0., 1.); reflectedLight.directDiffuse *= mix(1., schatten, .55); reflectedLight.directSpecular *= mix(1., schatten, .7); }`);
   };
-  m.customProgramCacheKey = () => v.sparsam ? 'alienhaut-s' : 'alienhaut'; return m;
+  m.customProgramCacheKey = () => 'alienhaut' + (v.sparsam ? '-s' : '') + h.matt + h.glut; return m;
 }
 
 // ---------- Skelett ----------
@@ -108,12 +114,12 @@ export class Rig {
 const g1 = V(), g2 = V(), g3 = V(), g4 = V(), g5 = V(), g6 = V(), h1 = V(), h2 = V(), h3 = V(), h4 = V();
 
 /** Fuß oder Hand, die am Boden haftet und nachsetzt */
-class Tritt {
+export class Tritt {
   constructor(phase, heim) { this.phase = phase; this.heim = heim; this.ort = V(); this.von = V(); this.nach = V(); this.t = 1; this.dauer = .3; this.hub = .1; this.neu = true; }
 }
 
 // ---------- Gemeinsames aller Kreaturen ----------
-class Wesen {
+export class Wesen {
   constructor(v, szene, spiel) {
     this.v = v; this.art = v.art; this.rig = new Rig(v); this.ort = V(); this.lauf = V(); this.drehung = 0; this.kipp = 0; this.rollen = 0; this.oben = 1; this.zeit = Math.random() * 90; this.saat = Math.random() * 50; this.hoehe = 0;
     this.blick = null; this.maul = 0; this.kiefer = 0; this.maulIst = 0; this.kieferIst = 0; this.tempo = 0; this.phase = Math.random(); this.akt = null; this.tot = 0; this.zuck = V(); this.zuckV = V(); this.atem = Math.random() * 6; this.erregt = 0; this.boden = () => 0;
@@ -313,4 +319,6 @@ export class Brutmutter extends Wesen {
   }
 }
 const a4 = V();
+export { V, Q, dreh, welle, X, Y, Z };
+/** Weitere Arten melden sich hier an: planet-wesen.js */
 export const KLASSEN = { jaeger: Jaeger, kriecher: Kriecher, brutmutter: Brutmutter };

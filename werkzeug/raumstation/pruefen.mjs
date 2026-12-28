@@ -6,10 +6,15 @@ import { SPRECHER, LOGS, SZENEN, ORTE, KAPITEL } from '../../spiele/raumstation/
 
 const fehler = [], glatt = s => ' ' + s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
 const archiv = Object.values(LOGS).filter(l => l.wer === 'kaja').map(l => glatt(l.text.join(' ')));
-const benutzt = new Set(), arten = new Set(['kriecher', 'jaeger', 'brutmutter']);
+// Der falsche Falk kennt alles, was der echte gesagt hat: Logbücher, Szenen und Funk
+const sammle = (o, wer, l = []) => { if (Array.isArray(o)) { if (o[0] === wer && typeof o[1] === 'string') l.push(glatt(o[1])); else o.forEach(x => sammle(x, wer, l)); } else if (o && typeof o === 'object') Object.values(o).forEach(x => sammle(x, wer, l)); return l; };
+const falk = [...Object.values(LOGS).filter(l => l.wer === 'falk').map(l => glatt(l.text.join(' '))), ...sammle([SZENEN, KAPITEL], 'falk')];
+const benutzt = new Set(), arten = new Set(['kriecher', 'jaeger', 'brutmutter', 'laeufer', 'speier', 'graeber', 'koloss', 'koloss_befallen']);
 const zeile = (wo, [wer, text]) => {
   if (!SPRECHER[wer]) fehler.push(`${wo}: Sprecher ${wer} fehlt`);
-  if (wer === 'echo') for (const s of Array.isArray(text) ? text : [fehler.push(`${wo}: echo braucht eine Liste`) && '']) if (!archiv.some(a => a.includes(glatt(s)))) fehler.push(`${wo}: „${s}“ steht in keiner Aufnahme von Kaja`);
+  const quelle = { echo: archiv, falkecho: falk }[wer];
+  if (quelle) for (const s of Array.isArray(text) ? text : [fehler.push(`${wo}: ${wer} braucht eine Liste`) && '']) if (!quelle.some(a => a.includes(glatt(s)))) fehler.push(`${wo}: „${s}“ steht in keiner Aufnahme (${wer})`);
+  if (wer === 'eddastimme' && wo !== 's21_ende') fehler.push(`${wo}: Edda spricht nur ganz am Schluss`);
 };
 const log = (wo, id) => { if (!id) return; benutzt.add(id); if (!LOGS[id]) fehler.push(`${wo}: Logbuch ${id} fehlt`); };
 const brut = (wo, liste) => { for (const [art, n, ort] of liste || []) if (!arten.has(art) || !(n > 0) || !ort) fehler.push(`${wo}: Begegnung ${art} ungültig`); };
@@ -21,13 +26,16 @@ const orte = {}, gespielt = new Set();
 for (const k of KAPITEL) {
   const o = orte[k.raum] ||= new Set(['start']);
   for (const f of k.funde || []) { o.add(f.ort); log(k.id, f.log); }
+  for (const e of k.ereignisse || []) { o.add(e.ort); wirkung(`${k.id}/Ereignis ${e.ort}`, e); (e.neu || []).forEach(n => o.add(n[2])); }
+  for (const n of k.waerme || []) o.add(n);
   k.schritte.forEach((s, i) => {
     const wo = `${k.id}/${i + 1}`;
     if (s.art === 'szene') { gespielt.add(s.id); if (!SZENEN[s.id]) fehler.push(`${wo}: Szene ${s.id} fehlt`); }
     if (s.art === 'ausgang') o.add('ausgang');
     for (const n of [s.ort, s.zu, ...(s.orte || [])]) if (n) o.add(n);
     (s.zeilen || []).concat(s.falsch || []).forEach(z => zeile(wo, z));
-    for (const w of [s.start, s.danach, ...(s.je || [])]) { wirkung(wo, w); (w?.neu || []).forEach(n => o.add(n[2])); }
+    if (s.art === 'wahl' && s.optionen.filter(q => q.richtig).length !== 1) fehler.push(`${wo}: genau eine Antwort muss richtig sein`);
+    for (const w of [s.start, s.danach, ...(s.je || []), ...(s.optionen || [])]) { wirkung(wo, w); (w?.neu || []).forEach(n => o.add(n[2])); }
     for (const w of s.wellen || []) { brut(wo, w); w.forEach(n => o.add(n[2])); }
     if (!['szene', 'funk'].includes(s.art) && !s.ziel) fehler.push(`${wo}: Ziel fehlt`);
   });
@@ -44,9 +52,9 @@ for (const [r, o] of Object.entries(orte)) {
 }
 // Geschätzte Spielzeit. Annahmen in Sekunden, bis echte Messungen da sind: Weg samt Suchen je Ziel, Kampf je Wesen, Lesezeit wie im Spiel,
 // dazu ein Fünftel der Kampfzeit für verlorene Kämpfe.
-const WEG = 26, KAMPF = { kriecher: 6, jaeger: 25, brutmutter: 240 }, lesen = z => z.reduce((a, [, t]) => a + 1.5 + String(t).length * .062, 0);
+const WEGE = { 1: 26, 2: 36 }, KAMPF = { kriecher: 6, jaeger: 25, brutmutter: 240, laeufer: 14, speier: 22, graeber: 45, koloss: 0, koloss_befallen: 300 }, lesen = z => z.reduce((a, [, t]) => a + 1.5 + String(t).length * .062, 0);
 const dauer = k => {
-  let t = k.id === 'probelauf' ? 360 : 40, kampf = 0;            // 40 s zum Umsehen, das Training rechnet mit 6 Minuten
+  const WEG = WEGE[k.teil]; let t = k.id === 'probelauf' ? 360 : 40, kampf = 0;            // 40 s zum Umsehen, das Training rechnet mit 6 Minuten
   const da = l => (l || []).reduce((a, [art, n]) => a + KAMPF[art] * n, 0);
   const w = x => { if (!x) return; if (x.log && !x.stumm) t += lesen(LOGS[x.log].text.map(z => ['', z])); if (x.funk) t += lesen(x.funk) * .5; kampf += da(x.neu); };   // Funk läuft halb nebenbei
   for (const f of k.funde || []) { t += WEG * .6; w(f); }
@@ -54,15 +62,19 @@ const dauer = k => {
     if (s.art === 'szene') t += SZENEN[s.id].sekunden;
     if (s.zeilen) t += lesen(s.zeilen) * .5;
     t += (s.orte?.length || (/geh|ausgang/.test(s.art) ? 1 : 0)) * (WEG + (s.halten || 0)) * (s.art === 'bringe' ? 2 : s.art === 'folge' ? 1.4 : 1);
+    if (s.art === 'peile') t += WEG + s.richtung.length * 22;
+    if (s.art === 'schmelze') t += WEG + (s.halten || 6);
+    if (s.art === 'wahl') { t += 20; w(s.optionen.find(q => q.richtig)); }
     const wellen = (s.wellen || []).reduce((a, x) => a + da(x), 0);
     if (s.art === 'halte') t += Math.max(s.sekunden, wellen); else kampf += wellen;
     [s.start, s.danach, ...(s.je || [])].forEach(w);
   }
   return (t + kampf * 1.2) / 60;
 };
-let gesamt = 0;
-for (const k of KAPITEL) { const m = dauer(k); gesamt += m; console.log(`  ${k.titel.padEnd(20)} ${m.toFixed(0).padStart(3)} min`); }
+let gesamt = 0; const teile = {};
+for (const k of KAPITEL) { const m = dauer(k); gesamt += m; teile[k.teil] = (teile[k.teil] || 0) + m; console.log(`  ${k.titel.padEnd(20)} ${m.toFixed(0).padStart(3)} min`); }
 const woerter = Object.values(LOGS).flatMap(l => l.text).join(' ').split(/\s+/).length;
+for (const n in teile) console.log(`  Teil ${n}: ${teile[n].toFixed(0)} min`);
 console.log(`${KAPITEL.length} Kapitel, etwa ${gesamt.toFixed(0)} Minuten geschätzt, ${Object.keys(LOGS).length} Logbücher (${woerter} Wörter), Szenen ${Object.values(SZENEN).reduce((a, s) => a + s.sekunden, 0)} s`);
 if (fehler.length) { console.error(fehler.join('\n')); process.exit(1); }
 console.log('Geschichte in Ordnung');

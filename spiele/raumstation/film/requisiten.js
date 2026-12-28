@@ -46,7 +46,9 @@ export function foto() {
     const w = g.createRadialGradient(512, 375, 300, 512, 375, 660); w.addColorStop(0, 'rgba(40,20,5,0)'); w.addColorStop(1, 'rgba(40,20,5,.5)'); g.fillStyle = w; g.fillRect(0, 0, 1024, 750); for (let i = 0; i < 40; i++) S(`rgba(255,245,225,${z(.05, .3)})`, z(.6, 1.6), [z(0, 1024), z(0, 750)], [z(0, 1024), z(0, 750)]); S('rgba(255,250,235,.55)', 3, [905, 750], [1024, 628]); g.strokeStyle = '#eee6d2'; g.lineWidth = 58; g.strokeRect(0, 0, 1024, 750);
   });
   const geo = new T.PlaneGeometry(.15, .11, 14, 10), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / .075, y = p.getY(i) / .055; p.setZ(i, .004 * x * x + .012 * Math.max(0, x - y - 1.45) ** 1.3); } geo.computeVertexNormals();
-  return new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, color: '#8f7a5c', side: T.DoubleSide }));
+  // Rückseite: Kajas Bleistift
+  const hinten = leinwand(1024, 750, g => { const z = wuerfeln(5150); g.fillStyle = '#d9cfb6'; g.fillRect(0, 0, 1024, 750); for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(80,60,30,${z(.02, .09)})`; g.fillRect(z(0, 1024), z(0, 750), z(1, 5), z(1, 3)); } const s = new Schreiber(['GELÄNDER', 'NICHT', 'VERGESSEN'], { breite: 1024, hoehe: 750, dick: 3.4, lage: { links: .12, oben: .66, hoehe: .13, abstand: .21 } }); s.bis(1); const p = document.createElement('canvas'); p.width = 1024; p.height = 750; const q = p.getContext('2d'); q.drawImage(s.c, 0, 0); q.globalCompositeOperation = 'difference'; q.fillStyle = '#fff'; q.fillRect(0, 0, 1024, 750); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .8; g.drawImage(p, 0, 0); g.globalAlpha = 1; });
+  hinten.wrapS = T.RepeatWrapping; hinten.repeat.x = -1; hinten.offset.x = 1; const m = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, color: '#8f7a5c' })), r = new T.Mesh(geo, new T.MeshBasicMaterial({ map: hinten, color: '#8f7a5c', side: T.BackSide })); r.position.z = -.0006; m.add(r); m.userData.hinten = r; return m;
 }
 
 /** Ein Teller, zwei Tage alt: angetrocknete Nudeln, Gabel. Durchmesser 24 cm. */

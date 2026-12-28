@@ -1,0 +1,94 @@
+/* Hauptmenü, Ladebild und Unterseiten. Aufbau in menue.js */
+#start,#pause,#laden,#m-seite{z-index:6}
+#m-seite{z-index:7}
+#laden{z-index:8}
+#start{justify-content:flex-end;gap:0;transition:opacity .6s;background:linear-gradient(90deg,#05080af0 0,#05080ac2 26%,#05080a00 62%),linear-gradient(0deg,#05080ab3 0,#05080a00 34%)}
+#m-bild{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;animation:m-zug 50s ease-in-out infinite alternate}
+@keyframes m-zug{from{transform:scale(1.02)}to{transform:scale(1.12) translateX(-2%)}}
+#start h1{letter-spacing:.02em;margin-left:-.04em}
+#m-satz{margin:14px 0 0!important;max-width:21em!important;font-size:20px;text-shadow:0 1px 8px #000c;text-wrap:balance}
+#m-liste,#p-liste{display:flex;flex-direction:column;align-items:flex-start;margin-top:26px}
+.m-haupt{display:block;width:min(400px,100%);min-height:64px;padding:11px 26px 12px;text-align:left;background:#e2682a;color:#140a05;clip-path:polygon(0 0,100% 0,100% calc(100% - 15px),calc(100% - 15px) 100%,0 100%);transition:background .15s}
+.m-haupt b{display:block;font-size:25px;line-height:1.15;font-weight:600}
+.m-haupt span{display:block;font-size:17px;line-height:1.25}
+.m-haupt:hover,.m-haupt:focus-visible{background:#ff8241}
+.m-haupt:disabled{background:#26343a;color:#9fb2b5;cursor:default}
+.m-haupt:focus-visible{outline:0;box-shadow:inset 0 0 0 3px #140a05}
+.m-zeile{min-height:46px;padding:0 26px 0 0;background:none;color:#c5d2d2;font-size:22px;line-height:1.2;text-align:left;transition:color .15s,transform .15s}
+.m-haupt+.m-zeile{margin-top:12px}
+.m-zeile:hover,.m-zeile:focus-visible{color:#fff;transform:translateX(8px)}
+.m-zeile:focus-visible{outline:0;box-shadow:-8px 0 0 -4px #e2682a}
+#p-stand{margin-top:8px!important}
+
+#m-seite{justify-content:flex-start;gap:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:#05080ae8;transition:none;padding-top:0}
+#m-seite>*{flex:none;width:min(920px,100%)}
+/* Einstellungen: rechts bleibt das Bild sichtbar, damit man Helligkeit und Grafik beurteilen kann */
+#m-seite.durch{background:linear-gradient(90deg,#05080af5 0,#05080aeb 56%,#05080a1f 88%)}
+#m-seite.durch>*{width:min(640px,100%)}
+#start[inert],#pause[inert]{background:none!important}
+#start[inert]>*,#pause[inert]>*{visibility:hidden}
+#m-kopf{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:16px;padding:max(22px,env(safe-area-inset-top)) 0 12px;margin-bottom:6px;background:#05080a}
+#m-kopf h2{font-size:clamp(32px,5vw,46px)}
+#m-zurueck{width:48px;height:48px;flex:none;background:#1a2328;display:grid;place-content:center}
+#m-zurueck:hover{background:#2b383f}
+#m-zurueck svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5}
+#m-inhalt{padding-bottom:12px}
+#m-inhalt h3{margin:30px 0 8px;font-size:24px;line-height:1.2;font-weight:600}
+#m-inhalt h3:first-child{margin-top:0}
+#m-inhalt>p{margin:0 0 16px}
+#m-inhalt>.m-haupt{margin-top:26px}
+
+.m-kapitel{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:14px}
+.m-karte{position:relative;display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:16/9;padding:12px 14px;overflow:hidden;background:#172025;text-align:left}
+.m-karte img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.m-karte::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#05080af0 0,#05080a99 34%,#05080a00 72%)}
+.m-karte>span{position:relative;z-index:1;font-size:16px;line-height:1.25;color:#d3dede}
+.m-karte>span b{display:block;font-size:23px;line-height:1.15;font-weight:600;color:#fff}
+.m-karte:hover img,.m-karte:focus-visible img{transform:scale(1.05)}
+.m-karte:hover,.m-karte:focus-visible{outline:3px solid #e2682a;outline-offset:0}
+.m-karte.hier{box-shadow:0 0 0 2px #e2682a}
+
+.m-auswahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px}
+.m-auswahl button{min-height:64px;padding:12px 16px;background:#ffffff12;color:#c5d2d2;text-align:left;font-size:17px;line-height:1.3}
+.m-auswahl button b{display:block;font-size:22px;font-weight:600;color:#fff}
+.m-auswahl button:hover{background:#ffffff20}
+.m-auswahl button[aria-pressed=true]{background:#dfe8e6;color:#27343a}
+.m-auswahl button[aria-pressed=true] b{color:#0b1114}
+.m-platz{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 0;border-top:1px solid #ffffff26}
+.m-platz p{flex:1 1 240px;margin:0}
+.m-platz p b{display:block;font-size:22px;line-height:1.2;color:#fff;font-weight:600}
+.m-platz .neben{align-self:auto}
+.neben:hover{background:#ffffff2b}
+.neben.ernst{background:#8f2413;color:#fff}
+
+.m-regler{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);align-items:center;gap:8px 20px;max-width:640px}
+.m-regler small{display:block;font-size:16px;line-height:1.25;color:#a9b9ba}
+#m-tasten{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:6px 20px;max-width:640px;margin:0}
+#m-tasten dt{color:#a9b9ba}#m-tasten dd{margin:0}
+
+#laden{gap:8px;background:#05080a;transition:opacity .5s}
+#laden img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
+#laden::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,#05080af2 0,#05080a4d 70%)}
+#laden>:not(img){position:relative;z-index:2}
+#laden h2{font-size:clamp(42px,8vw,84px)}
+#laden #balken{margin-top:14px}
+#laden .m-tipp{margin-top:10px}
+
+html.grosseschrift #h-funk{font-size:27px}
+html.grosseschrift #film .text{font-size:clamp(24px,3.4vh + 8px,38px)}
+
+/* Handy quer: Titel oben, Einträge in zwei Spalten */
+@media(max-height:480px){
+  #start{justify-content:flex-start}
+  #start h1{font-size:54px!important}
+  #m-satz{margin:4px 0 auto!important;font-size:18px}
+  #m-liste{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:26px;margin-top:8px}
+  #m-liste .m-haupt{grid-column:1/-1;width:360px;min-height:58px;padding:8px 24px 9px;margin-bottom:6px}
+  #m-liste .m-haupt+.m-zeile{margin-top:0}
+  .m-zeile{font-size:20px;min-height:44px}
+  #pause h2{font-size:32px}
+  #p-liste{margin-top:10px}#p-liste .m-haupt+.m-zeile{margin-top:4px}
+}
+@media(orientation:portrait){#start{background:linear-gradient(0deg,#05080af5 0,#05080ad9 42%,#05080a00 74%)}}
+@media(max-width:480px){.m-regler,#m-tasten{grid-template-columns:minmax(0,1fr);gap:2px}#m-tasten dd{margin-bottom:8px}.m-haupt{width:100%}}
+@media(prefers-reduced-motion:reduce){.m-karte img,.m-zeile{transition:none}#m-bild{animation:none}}

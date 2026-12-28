@@ -4,7 +4,7 @@ import { wuerfeln } from './bau.js';
 
 // Striche je Buchstabe in einem Feld 0..1 (x) mal 0..1 (y nach oben)
 const S = {
-  A: '0,0 .4,1 .8,0|.15,.38 .66,.36', B: '0,0 0,1 .5,.95 .6,.76 .45,.55 0,.52|.45,.52 .7,.3 .55,.04 0,0', C: '.75,.82 .45,1 .12,.8 0,.45 .15,.1 .45,0 .78,.16', D: '0,0 0,1 .4,.95 .72,.65 .7,.3 .4,.03 0,0',
+  A: '0,0 .4,1 .8,0|.15,.38 .66,.36', Ä: '0,0 .4,.86 .8,0|.15,.34 .66,.32|.2,1.06 .22,1.12|.56,1.06 .58,1.12', Ö: '.4,.86 .08,.7 0,.38 .18,.05 .46,0 .74,.22 .76,.58 .4,.86|.2,1.06 .22,1.12|.54,1.06 .56,1.12', Ü: '0,.86 .03,.25 .3,0 .62,.18 .68,.86|.14,1.06 .16,1.12|.5,1.06 .52,1.12', B: '0,0 0,1 .5,.95 .6,.76 .45,.55 0,.52|.45,.52 .7,.3 .55,.04 0,0', C: '.75,.82 .45,1 .12,.8 0,.45 .15,.1 .45,0 .78,.16', D: '0,0 0,1 .4,.95 .72,.65 .7,.3 .4,.03 0,0',
   E: '.65,1 0,.97 0,0 .68,.02|0,.52 .5,.54', F: '.65,1 0,.97 0,0|0,.52 .5,.54', G: '.75,.82 .42,1 .1,.8 0,.4 .16,.06 .5,0 .76,.18 .76,.45 .45,.44', H: '0,0 0,1|.72,0 .7,1|0,.5 .7,.54', I: '.1,0 .12,1',
   J: '.55,1 .55,.2 .35,0 .05,.14', K: '0,0 0,1|.65,1 .02,.45 .7,0', L: '0,1 0,0 .62,.03', M: '0,0 .08,1 .45,.35 .82,1 .9,0', N: '0,0 .03,1 .68,0 .7,1', O: '.4,1 .08,.8 0,.42 .18,.05 .46,0 .74,.25 .76,.65 .4,1',
   P: '0,0 0,1 .5,.96 .66,.74 .48,.5 0,.46', R: '0,0 0,1 .5,.96 .64,.75 .46,.54 0,.5|.3,.5 .7,0', S: '.66,.86 .4,1 .1,.86 .12,.62 .55,.42 .64,.16 .36,0 .02,.14', T: '0,.97 .8,1|.4,.98 .38,0', U: '0,1 .03,.25 .3,0 .62,.18 .68,1', V: '0,1 .38,0 .76,1', W: '0,1 .22,0 .48,.7 .72,0 .98,1', Z: '0,.97 .7,1 .02,0 .72,.03', '.': '.1,.02 .14,.05 .1,.02',
@@ -25,7 +25,12 @@ export class Schreiber {
   /** k = 0..1; liefert die Stiftspitze [x, y] und ob sie gerade aufliegt */
   bis(k) {
     const ziel = Math.round(k * this.punkte.length); if (ziel < this.n) this.leeren(); const { g, c, fett } = this, z = wuerfeln(this.n * 31 + 5);
-    for (; this.n < ziel; this.n++) { const [x, y] = this.punkte[this.n], X = x * c.width, Y = (1 - y) * c.height; g.fillStyle = '#fff'; const r = this.dick; for (let i = 0; i < (fett ? 12 : 9); i++) { g.globalAlpha = fett ? .7 : z(.12, .6); const w = z(0, 6.28), q = r * Math.sqrt(z()); g.beginPath(); g.arc(X + Math.cos(w) * q, Y + Math.sin(w) * q, fett ? r * z(.3, .75) : z(.6, 2.2), 0, 7); g.fill(); } this.tex.needsUpdate = true; }
+    for (; this.n < ziel; this.n++) { const [x, y, neu] = this.punkte[this.n], X = x * c.width, Y = (1 - y) * c.height; g.fillStyle = g.strokeStyle = '#fff'; const r = this.dick;
+      if (fett) {          // Fingerkuppe: feste Rillen ziehen durch das Fett, der Rand bleibt weich
+        const v = this.n && !neu ? this.punkte[this.n - 1] : [x, y], U = v[0] * c.width, V = (1 - v[1]) * c.height, q = wuerfeln(99); g.lineCap = 'round';
+        for (let i = 0; i < 22; i++) { const w = i * 2.39996, d = r * .86 * Math.sqrt((i + .5) / 22), a = Math.cos(w) * d, b = Math.sin(w) * d; g.globalAlpha = q(.10, .5); g.lineWidth = r * q(.16, .5); g.beginPath(); g.moveTo(U + a, V + b); g.lineTo(X + a + .01, Y + b); g.stroke(); }
+      } else for (let i = 0; i < 9; i++) { g.globalAlpha = z(.12, .6); const w = z(0, 6.28), q = r * Math.sqrt(z()); g.beginPath(); g.arc(X + Math.cos(w) * q, Y + Math.sin(w) * q, z(.6, 2.2), 0, 7); g.fill(); }
+      this.tex.needsUpdate = true; }
     const p = this.punkte[Math.min(ziel, this.punkte.length - 1)]; return [p[0], p[1], this.punkte[Math.min(ziel, this.punkte.length - 1)][2]];
   }
 }

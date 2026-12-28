@@ -314,6 +314,7 @@ def rueckwand():
                 paneel(s * 3.7, y, 2.6, h, .02, .1, einzug=.16)
             paneel(s * 3.3, 3.3, 1.7, 1.15, .02, .1, **GRAU)
         lamellen(3.7, .62, 1.6, .6, 7, .13)
+        kasten((3.7, 1.98, .135), (1.9, 1.06, .05), .014, 'h', **DUNKEL); bildschirm('kragen', 3.7, 2.0, 1.6, .8, .15, .05, em=1.3, farbe='#9fc4d0')       # Blick auf den gerissenen Kragen
         kleber('erebos', -3.62, 1.98, 1.9, .95, .1385)
         # Warnleuchte (dreht sich im Spiel)
         with lage(verschiebe(0, 3.82, .45), drehe('x', 0)):
@@ -510,7 +511,7 @@ def aufbauen():
 
 
 # Startplatz und Sonderpunkte fürs Spiel
-PUNKTE = dict(start=[.0, 0, 6.9], dampf=[-HB + .26, 1.68, -1.5 - .28], warnlicht=[0, 3.68, LZ - .55], holo=[0, 1.5, 0], funken=[-.35, HOCH - .5, 5.3],
+PUNKTE = dict(schleuse2=[-3.7, 1.6, 8.6], start=[.0, 0, 6.9], dampf=[-HB + .26, 1.68, -1.5 - .28], warnlicht=[0, 3.68, LZ - .55], holo=[0, 1.5, 0], funken=[-.35, HOCH - .5, 5.3],
               schaechte=[[HB - .3, 2.6, 4.5], [-SX, HOCH - .6, 1.5]], wege=[[0, 3.5], [3, 3.2], [3.2, -2.2], [0, -3], [-3, -2.2], [-3, 3.2]])
 TUEREN = dict(quartiertuer=dict(ort=[HB, 0, 4.5], raus=[1, 0], blaetter=[], kaesten=[], breite=1.6, tiefe=3))
 GRENZEN = [-5.1, 5.1, -8.4, 8.4]

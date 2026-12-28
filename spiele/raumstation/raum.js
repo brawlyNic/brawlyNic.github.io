@@ -1,10 +1,12 @@
 // Lädt einen Raum (Geometrie, vorberechnetes Licht, Türen, Lichtproben), nimmt seine Spiegelung auf und räumt ihn wieder weg.
 import * as T from './three.min.js';
 import { allgemein, stationMaterial, kleberMaterial, schirmMaterial, blattMaterial } from './material.js';
+import { naturMaterial } from './natur.js';
 
 const GEMEINSAM = { kleber: 'kleber.webp', schirme: 'schirme.webp', planet: 'planet.webp' }, RAUM = { raum: 'raum.bin', licht0: 'licht0.webp', licht1: 'licht1.webp' };
 for (const k of ['lack', 'metall', 'boden', 'weich']) for (const e of ['n', 'm']) GEMEINSAM[k + '_' + e] = `${k}_${e}.webp`;
 const ARTEN = { u2: Uint16Array, i2: Int16Array, i1: Int8Array, u1: Uint8Array }, NAME = { pos: 'position', nrm: 'normal', uv: 'duv' };
+const NATUR = { fels: 'nyx/fels.webp', schnee: 'nyx/schnee.webp', eis: 'nyx/eis.webp', wolken: 'nyx/wolken.webp' };
 const KACHEL = { lack: 1.6, metall: 1.1, boden: .62, weich: .5 }, STAERKE = { lack: .9, metall: .7, boden: 1, weich: .8 };
 
 export function lader(renderer, feinheit) {
@@ -35,16 +37,24 @@ export function lader(renderer, feinheit) {
     stoffe.kleber = kleberMaterial(bilder.kleber); stoffe.schirm = schirmMaterial(bilder.schirme); stoffe.blatt = blattMaterial();
   }
 
+  /** Oberflächen des Planeten, erst beim ersten Gebiet draußen */
+  let naturHolen = null;
+  const naturLaden = () => naturHolen ||= (async () => {
+    const da = await holeAlle(NATUR); await Promise.all(Object.keys(da).map(async n => { bilder[n] = await textur(da[n], { kachel: true }); })); stoffe.natur = naturMaterial(bilder, feinheit < 8);
+  })().catch(f => { naturHolen = null; throw f; });
+
   async function laden(name) {
     const da = await vorladen(name); geholt.delete(name);
     const p = await new Response(da.raum.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), l = new DataView(p).getUint32(0, true), ab = 4 + l;
     const kopf = JSON.parse(new TextDecoder().decode(new Uint8Array(p, 4, l))), [licht0, licht1] = await Promise.all([textur(da.licht0, { glatt: 1 }), textur(da.licht1, { glatt: 1 })]);
     const r = { name, kopf, punkte: kopf.punkte, gruppe: new T.Group(), meshes: [], kollision: kopf.kollision, grenzen: kopf.grenzen, licht0, licht1, lichtMax: kopf.lichtMax, tueren: {}, beweglich: {}, kasten: {}, tafeln: {}, umgebung: null };
+    if (kopf.teile.some(t => t.name === 'natur')) await naturLaden();
     for (const [n, i] of Object.entries(kopf.kasten || {})) r.kasten[n] = kopf.kollision[i];
     for (const n of kopf.tafeln || []) r.tafeln[n] = await textur(await hole(`${name}/${n}.webp`));
     for (const [n, schub] of Object.entries(kopf.beweglich || {})) {
-      const g = r.beweglich[n] = new T.Group(), dreh = g.userData.dreh = new T.Group(), kern = g.userData.kern = new T.Group(); g.userData.schub = new T.Vector3(...schub);
-      dreh.position.set(...schub.slice(3)); kern.position.copy(dreh.position).negate(); g.add(dreh.add(kern)); r.gruppe.add(g);
+      // lage stellt die Achsen des Bauteils her, kern nimmt sie wieder zurück: dreh.rotation gilt so an jeder Wand gleich
+      const [sx, sy, sz, x, y, z, w = 0] = schub, g = r.beweglich[n] = new T.Group(), lage = new T.Group(), dreh = g.userData.dreh = new T.Group(), kern = g.userData.kern = new T.Group(); g.userData.schub = new T.Vector3(sx, sy, sz);
+      lage.position.set(x, y, z); lage.rotation.y = w; kern.rotation.y = -w; kern.position.set(-x, -y, -z).applyAxisAngle(new T.Vector3(0, 1, 0), -w); g.add(lage.add(dreh.add(kern))); r.gruppe.add(g);
     }
     for (const teil of kopf.teile) {
       const g = new T.BufferGeometry(), d = new Int32Array(p, ab + teil.index, teil.anzahl), ix = teil.ecken > 65535 ? new Uint32Array(d.length) : new Uint16Array(d.length);
@@ -55,7 +65,8 @@ export function lader(renderer, feinheit) {
       if (teil.name === 'kleber') m.renderOrder = 1;
       (teil.an ? r.beweglich[teil.an].userData.kern : r.gruppe).add(m); if (teil.name !== 'blatt') r.meshes.push(m);
     }
-    r.boden = bodenhoehe(kopf.boden || []); r.probe = lichtproben(kopf.proben);
+    const feld = kopf.hoehen && gelaende(kopf.hoehen); r.boden = bodenhoehe(kopf.boden || [], feld); r.draussen = !!feld;
+    r.untergrund = (x, z) => { for (const [x0, x1, z0, z1, art] of kopf.punkte.fest || []) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return art || 'platte'; return feld ? feld.art(x, z) : 'platte'; }; r.probe = lichtproben(kopf.proben);
     r.entsorgen = () => {
       r.gruppe.traverse(o => { o.geometry?.dispose(); if (o.material && !Object.values(stoffe).includes(o.material)) for (const m of [o.material].flat()) { m.map?.dispose(); m.dispose(); } });
       r.gruppe.removeFromParent(); licht0.dispose(); licht1.dispose(); Object.values(r.tafeln).forEach(t => t.dispose()); r.spiegelZiel?.dispose();
@@ -66,11 +77,15 @@ export function lader(renderer, feinheit) {
   /** Licht, Spiegelung und Lichtsäulen auf diesen Raum einstellen. Danach darf gezeichnet werden. */
   function einsetzen(r, szene, post) {
     const k = r.kopf, a = allgemein;
-    a.licht0.value = r.licht0; a.licht1.value = r.licht1; a.lichtMax.value.fromArray(k.lichtMax); a.flackern.value = 1; a.strom.value = a.abnutzung.value = 1;
+    a.licht0.value = r.licht0; a.licht1.value = r.licht1; a.lichtMax.value.fromArray(k.lichtMax); a.flackern.value = 1; a.strom.value = a.abnutzung.value = 1; a.draussen.value = a.grau.value = 0; a.ton.value.set(1, 1, 1);
     a.sondenOrt.value.fromArray(k.sonde); a.spiegelMin.value.fromArray(k.spiegel[0]); a.spiegelMax.value.fromArray(k.spiegel[1]); a.leitlicht.value.fromArray(k.leitlicht).normalize();
     stoffe.kleber.userData.tafel.value = r.tafeln.kleber || bilder.kleber; stoffe.schirm.userData.tafel.value = r.tafeln.schirme || bilder.schirme;
     post.raum(k); szene.add(r.gruppe); r.gruppe.updateMatrixWorld(true);
-    // Umgebung einmal aufnehmen: daraus entstehen die Spiegelungen auf Boden und Metall
+    a.schnee.value = k.schnee || 0; spiegeln(r, szene);
+  }
+  /** Umgebung einmal aufnehmen: daraus entstehen die Spiegelungen auf Boden und Metall. Noch einmal nötig, wenn sich das Wetter ändert */
+  function spiegeln(r, szene) {
+    const a = allgemein; r.spiegelZiel?.dispose();
     const wuerfel = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType }), auge = new T.CubeCamera(.1, 900, wuerfel), weg = [];
     szene.traverse(o => { if (o.visible && (o.userData.ohneSpiegel || o.isLight || o.parent === szene && o !== r.gruppe)) { o.visible = false; weg.push(o); } });
     auge.position.copy(a.sondenOrt.value); szene.add(auge); a.spiegel.value = 0; auge.update(renderer, szene); a.spiegel.value = 1; szene.remove(auge);
@@ -78,15 +93,27 @@ export function lader(renderer, feinheit) {
     weg.forEach(o => { o.visible = true; });
     for (const n in stoffe) if (n !== 'schirm') { const m = stoffe[n]; if (!m.envMap) m.needsUpdate = true; m.envMap = r.umgebung; }
   }
-  return { gemeinsames, laden, vorladen, einsetzen, bilder, set fortschritt(f) { melde = f; } };
+  return { gemeinsames, laden, vorladen, einsetzen, spiegeln, bilder, set fortschritt(f) { melde = f; } };
 }
 
 /** Flächen und Rampen: [x0, x1, z0, z1, Höhe bei x0/z0, Höhe bei x1/z1, 'x' oder 'z'] */
-const bodenhoehe = liste => (x, z) => {
-  let h = -Infinity;
-  for (const [x0, x1, z0, z1, a, b, achse] of liste) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) h = Math.max(h, a + (b - a) * (achse === 'x' ? (x - x0) / (x1 - x0) : achse === 'z' ? (z - z0) / (z1 - z0) : 0));
+const bodenhoehe = (liste, feld) => (x, z) => {
+  let h = feld ? feld.hoehe(x, z) : -Infinity;
+  for (const [x0, x1, z0, z1, a, b = a, achse] of liste) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) h = Math.max(h, a + (b - a) * (achse === 'x' ? (x - x0) / (x1 - x0) : achse === 'z' ? (z - z0) / (z1 - z0) : 0));
   return h === -Infinity ? 0 : h;                 // auch Gruben: Höhe unter 0
 };
+
+/** Höhenfeld draußen: Höhe und Untergrund ('schnee', 'eis', 'fels') an jeder Stelle */
+function gelaende(k) {
+  const roh = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), h = new Uint16Array(roh(k.werte).buffer), art = roh(k.art), f = (k.bis - k.von) / 65535, NAMEN = ['schnee', 'eis', 'fels'];
+  return {
+    hoehe(x, z) {
+      const u = Math.max(0, Math.min(k.nx - 1.001, (x - k.x0) / k.schritt)), v = Math.max(0, Math.min(k.nz - 1.001, (z - k.z0) / k.schritt)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, o = j * k.nx + i;
+      return k.von + f * ((h[o] * (1 - a) + h[o + 1] * a) * (1 - b) + (h[o + k.nx] * (1 - a) + h[o + k.nx + 1] * a) * b);
+    },
+    art: (x, z) => NAMEN[art[Math.max(0, Math.min(k.nz - 1, Math.round((z - k.z0) / k.schritt))) * k.nx + Math.max(0, Math.min(k.nx - 1, Math.round((x - k.x0) / k.schritt)))]],
+  };
+}
 
 /** Umgebungslicht an einer Stelle: 18 Werte, je Richtung (+x −x +y −y +z −z) eine Farbe */
 function lichtproben(k) {
@@ -135,8 +162,8 @@ export function tueren(spiel, raum, code, ziele, gibtEs) {
 }
 
 // ---------- Licht für alles, was sich bewegt ----------
-const PROBE_KOPF = `uniform vec3 probe[6]; uniform float strom, spiegel;
-vec3 probenLicht(vec3 n) { vec3 q = n * n; return (q.x * (n.x > 0. ? probe[0] : probe[1]) + q.y * (n.y > 0. ? probe[2] : probe[3]) + q.z * (n.z > 0. ? probe[4] : probe[5])) * strom; }
+const PROBE_KOPF = `uniform vec3 probe[6]; uniform float strom, spiegel, draussen, grau; uniform vec3 ton;
+vec3 probenLicht(vec3 n) { vec3 q = n * n, l = q.x * (n.x > 0. ? probe[0] : probe[1]) + q.y * (n.y > 0. ? probe[2] : probe[3]) + q.z * (n.z > 0. ? probe[4] : probe[5]); return mix(l, vec3(dot(l, vec3(.3, .5, .2))), grau) * ton * mix(strom, 1., draussen); }
 #include <common>`;
 const PROBE_LICHT = `{ vec3 nw = inverseTransformDirection(normal, viewMatrix); vec3 vor = probenLicht(nw); irradiance += vor * PI;
 #if defined(ENVMAP_TYPE_PMREM) && defined(RE_IndirectSpecular)
@@ -152,7 +179,7 @@ export function probenlicht() {
     neu() { frisch = true; },
     stoff(m) {
       const vorher = m.onBeforeCompile, schluessel = m.customProgramCacheKey;
-      m.onBeforeCompile = function (s, r) { vorher.call(this, s, r); s.uniforms.probe = zeiger; s.uniforms.strom = allgemein.strom; s.uniforms.spiegel = allgemein.spiegel;
+      m.onBeforeCompile = function (s, r) { vorher.call(this, s, r); s.uniforms.probe = zeiger; for (const u of ['strom', 'spiegel', 'draussen', 'grau', 'ton']) s.uniforms[u] = allgemein[u];
         s.fragmentShader = s.fragmentShader.replace('#include <common>', PROBE_KOPF).replace('#include <lights_fragment_maps>', PROBE_LICHT); };
       m.customProgramCacheKey = function () { return schluessel.call(this) + 'probe'; }; m.needsUpdate = true; return m;
     },

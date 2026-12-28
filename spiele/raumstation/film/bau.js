@@ -54,9 +54,12 @@ export class Bau {
     if (hinten) this.flaeche([...ringe[0]].reverse()); if (vorn) this.flaeche([...ringe[ringe.length - 1]]);
     return this;
   }
-  dreh(profil, n = 16, glatt = true) {  // Drehkörper um y, Profil [[r, y], …] von unten nach oben
+  dreh(profil, n = 16, glatt = true) {  // Drehkörper um y, Profil [[r, y], …] von unten nach oben. Große Körper bekommen von selbst genug Ecken für einen runden Umriss
+    const weit = Math.max(...profil.map(p => p[0])); if (n > 6) n = Math.max(n, weit > 3 ? 72 : weit > .6 ? 48 : weit > .15 ? 24 : n);
     return this.huelle(profil.map(([r, y]) => Array.from({ length: n }, (_, i) => { const w = -i / n * 6.28318; return [Math.cos(w) * Math.max(r, .0005), y, Math.sin(w) * Math.max(r, .0005)]; })), { glatt, vorn: profil.at(-1)[0] > .001, hinten: profil[0][0] > .001 });
   }
+  /** Reif: geschlossenes Profil um y, außen von unten nach oben */
+  reif(profil, n = 48, glatt = false) { return this.huelle([...profil, profil[0]].map(([r, y]) => Array.from({ length: n }, (_, i) => { const w = -i / n * 6.28318; return [Math.cos(w) * r, y, Math.sin(w) * r]; })), { glatt, vorn: false, hinten: false }); }
   zwischen(a, b, tun) {                 // y-Achse von a nach b
     const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), o = new T.Object3D(); o.position.fromArray(a); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); o.updateMatrix();
     const alt = this.m; this.m = alt.clone().multiply(o.matrix); tun(l); this.m = alt; return this;
@@ -64,7 +67,7 @@ export class Bau {
   rohr(a, b, r, n = 8, r2 = r) { return this.zwischen(a, b, l => this.dreh([[r, 0], [r2, l]], n)); }
   balken(a, b, d, t = d) { return this.zwischen(a, b, l => this.kasten(0, l / 2, 0, d, l, t)); }
   leitung(punkte, r, n = 7) { for (let i = 1; i < punkte.length; i++) this.rohr(punkte[i - 1], punkte[i], r, n); return this; }
-  sdf(d, von, bis, h) {                 // weiche Formen (Handschuh): Oberfläche einer Abstandsfunktion, h = Rasterweite
+  sdf(d, von, bis, h, faerben) {        // weiche Formen (Handschuh): Oberfläche einer Abstandsfunktion, h = Rasterweite, faerben(p) = eigene Farbe je Ecke (linear)
     const nx = Math.ceil((bis[0] - von[0]) / h), ny = Math.ceil((bis[1] - von[1]) / h), nz = Math.ceil((bis[2] - von[2]) / h), W = new Float32Array((nx + 1) * (ny + 1) * (nz + 1)), id = (i, j, k) => i + (nx + 1) * (j + (ny + 1) * k), V = new Map();
     const ort = (i, j, k) => [von[0] + i * h, von[1] + j * h, von[2] + k * h];
     for (let k = 0; k <= nz; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) W[id(i, j, k)] = d(...ort(i, j, k));
@@ -76,7 +79,7 @@ export class Bau {
       const p = ort(i + s[0] / n, j + s[1] / n, k + s[2] / n), e = h * .6;
       V.set(id(i, j, k), [p, norm([d(p[0] + e, p[1], p[2]) - d(p[0] - e, p[1], p[2]), d(p[0], p[1] + e, p[2]) - d(p[0], p[1] - e, p[2]), d(p[0], p[1], p[2] + e) - d(p[0], p[1], p[2] - e)])]);
     }
-    const quad = (a, b, c, e, um) => { let l = [a, b, c, e].map(x => V.get(x)); if (l.some(x => !x)) return; if (um) l.reverse(); this.flaeche(l.map(x => x[0]), l.map(x => x[1]), l.map(x => [x[0][0] + x[0][2] * .5, x[0][1]])); };
+    const quad = (a, b, c, e, um) => { let l = [a, b, c, e].map(x => V.get(x)); if (l.some(x => !x)) return; if (um) l.reverse(); const ab = this.F.length; this.flaeche(l.map(x => x[0]), l.map(x => x[1]), l.map(x => [x[0][0] + x[0][2] * .5, x[0][1]])); if (faerben) [0, 1, 2, 0, 2, 3].forEach((q, i) => { const c = l[q][2] ||= faerben(l[q][0]); for (let k = 0; k < 3; k++) this.F[ab + i * 4 + k] = c[k]; }); };
     for (let k = 1; k < nz; k++) for (let j = 1; j < ny; j++) for (let i = 1; i < nx; i++) {
       const o = W[id(i, j, k)] <= 0;
       if (o !== W[id(i + 1, j, k)] <= 0) quad(id(i, j - 1, k - 1), id(i, j, k - 1), id(i, j, k), id(i, j - 1, k), !o);

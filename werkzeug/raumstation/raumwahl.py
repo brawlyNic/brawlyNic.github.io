@@ -9,7 +9,7 @@ name = sys.argv[1]
 raum = importlib.import_module(name)
 x0, x1, z0, z1 = raum.GRENZEN
 for k, v in dict(PUNKTE={}, BODEN=[], TUEREN={}, STRAHLEN=None, LICHTER=[], SPIEGEL=[[x0, 0, z0], [x1, 4, z1]], SONDE=[(x0 + x1) / 2, 1.9, (z0 + z1) / 2],
-                 LEITLICHT=[0, 1, .15], DUNST=[.035, .06, .075, .0055], BELICHTUNG=2).items():
+                 LEITLICHT=[0, 1, .15], DUNST=[.035, .06, .075, .0055], BELICHTUNG=2, WEITE=40, SCHNEE=0, HIMMEL=None, GELAENDE=None, INNEN=None).items():
     if not hasattr(raum, k):
         setattr(raum, k, v)
 
@@ -23,7 +23,8 @@ def kopf():
     """Alles, was ohne neues Licht geändert werden kann"""
     import geo
     return dict(kollision=[[*k, True] for k in geo.kollision], punkte=raum.PUNKTE, tueren={**geo.tueren, **raum.TUEREN}, beweglich=geo.bewegliche, kasten=geo.kasten_namen, tafeln=TAFELN, grenzen=raum.GRENZEN, boden=raum.BODEN,
-                spiegel=raum.SPIEGEL, sonde=raum.SONDE, leitlicht=raum.LEITLICHT, dunst=raum.DUNST, belichtung=raum.BELICHTUNG, strahlen=raum.STRAHLEN)
+                spiegel=raum.SPIEGEL, sonde=raum.SONDE, leitlicht=raum.LEITLICHT, dunst=raum.DUNST, belichtung=raum.BELICHTUNG, strahlen=raum.STRAHLEN,
+                weite=raum.WEITE, schnee=raum.SCHNEE, **(dict(hoehen=raum.GELAENDE.daten()) if raum.GELAENDE else {}))
 
 
 def lichtproben(ordner):

@@ -9,16 +9,18 @@ import { RAEUME, START, TUEREN } from './raeume/karte.js';
 import { TEILE } from './teile.js';
 import { geraet } from './geraet.js';
 import { KAPITEL } from './geschichte.js';
+import { spielstaende, SCHWERE } from './spielstand.js';
+import { einstellungen } from './optionen.js';
+import { menue } from './menue.js';
+import { vollbild } from './vollbild.js';
+import { filmton } from './film/filmton.js';
 
 const $ = id => document.getElementById(id), canvas = $('c');
-const HILFE = { true: 'Linker Daumen: laufen. Rechter Daumen: umschauen. Knöpfe rechts unten: schießen, zielen, nachladen, Granate.', false: 'WASD: laufen. Maus: umschauen. Umschalt: rennen. E: benutzen. Linksklick: schießen. Rechtsklick: zielen. R: nachladen. G: Granate. Esc: Pause.' };
-const hilfeZeigen = () => { $('hilfe').textContent = HILFE[geraet.touch]; $('version').textContent = geraet.name + '-Version'; };
-hilfeZeigen();
 const merken = (k, v) => { try { if (v === undefined) return localStorage.getItem('erebos:' + k); localStorage.setItem('erebos:' + k, v); } catch { return null; } };
 
 let renderer;
 try { renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
-catch { $('los').textContent = 'Dein Browser zeigt kein 3D (WebGL 2)'; throw new Error('WebGL 2 fehlt'); }
+catch { $('los').firstElementChild.textContent = 'Dein Browser zeigt kein 3D (WebGL 2)'; throw new Error('WebGL 2 fehlt'); }
 renderer.toneMapping = T.NoToneMapping;
 renderer.outputColorSpace = T.LinearSRGBColorSpace;     // Farbumwandlung macht die Nachbearbeitung
 
@@ -28,8 +30,7 @@ const helm = new T.SpotLight('#dcebff', 9, 13, .62, .85, 1.6); szene.add(helm, h
 const warnlampe = new T.SpotLight('#ff2410', 0, 14, .7, .8, 1.5); szene.add(warnlampe, warnlampe.target);
 
 // ---------- Was alle Teile benutzen ----------
-let stand = {}; try { stand = JSON.parse(merken('stand')) || {}; } catch { /* beschädigt: von vorn */ }
-const horcher = {}, beleuchtet = new Set(), da = name => RAEUME.includes(name);
+const horcher = {}, beleuchtet = new Set(), da = name => RAEUME.includes(name), staende = spielstaende({ lies: merken, setze: merken }, KAPITEL, da);
 let code = {}, wechsel = null, benutzen = null, hinweisUhr;
 const spiel = window.erebos = {
   szene, kamera, renderer, post, klang, ich, helm, warnlampe, geraet, get amHandy() { return geraet.touch; }, allgemein, raum: null, laeuft: false, zeit: 0, kameraFuehrung: null,
@@ -39,7 +40,9 @@ const spiel = window.erebos = {
   hinweis(text, dauer = 3.2) { const h = $('hinweis'); clearTimeout(hinweisUhr); h.textContent = text; h.classList.add('an'); hinweisUhr = setTimeout(() => h.classList.remove('an'), dauer * 1000); },
   get benutzen() { return benutzen; },
   set benutzen(b) { benutzen = b; $('benutzen').hidden = !b; if (b) $('benutzen').textContent = geraet.touch ? b.text : 'E: ' + b.text; },
-  merker: { lies: k => stand[k], setze(k, v) { stand[k] = v; merken('stand', JSON.stringify(stand)); }, leeren() { stand = {}; merken('stand', '{}'); } },
+  merker: staende, probe: '', get schwere() { return SCHWERE[staende.schwere].schaden; },
+  /** Zurück ins Hauptmenü. Alles Wichtige ist gespeichert, neu laden räumt den Rest auf. */
+  titel() { location.reload(); },
   /** Licht und Spiegelung des Raums auf bewegliche Dinge legen. anker: Objekt, an dessen Stelle das Licht gemessen wird; hoehe: Meter darüber */
   beleuchte(objekt, { anker = objekt, hoehe = .8 } = {}) {
     const p = probenlicht(), stoffe = new Map(), ort = new T.Vector3();
@@ -58,6 +61,8 @@ const spiel = window.erebos = {
       const schritt = () => { const k = Math.min(1, dauer ? (performance.now() - t0) / 1000 / dauer : 1); post.blende = von + (ziel - von) * k; if (k < 1) setTimeout(schritt, 16); else fertig(); }; schritt();
     });
   },
+  /** Spiegelungen neu aufnehmen, wenn sich Himmel oder Licht des Raums geändert haben */
+  spiegeln() { lade.spiegeln(spiel.raum, szene); beleuchtet.forEach(b => b.raum(spiel.raum)); },
   wechseln(name, tuer) {
     if (wechsel) return wechsel;
     if (!da(name)) return Promise.reject(new Error('Raum fehlt: ' + name));
@@ -71,27 +76,27 @@ const spiel = window.erebos = {
     })();
   },
 };
-geraet.beiWechsel(() => { hilfeZeigen(); spiel.benutzen = benutzen; if (geraet.touch) document.exitPointerLock?.(); });
-ich.schritt = k => klang.schritt(k, code.untergrund?.(ich.x, ich.z) || 'platte');
-ich.sperren = sperren; ich.tempo = +(merken('tempo') || 1);
+geraet.beiWechsel(() => { spiel.benutzen = benutzen; if (geraet.touch) document.exitPointerLock?.(); });
+ich.schritt = k => klang.schritt(k, code.untergrund?.(ich.x, ich.z) || spiel.raum.untergrund(ich.x, ich.z));
+ich.sperren = sperren;
 
 async function einziehen(name, tuer) {
   const [neu, modul] = await Promise.all([lade.laden(name), import(`./raeume/${name}.js`)]);
   if (spiel.raum) { spiel.melde('verlassen', spiel.raum); code.verlassen?.(spiel, spiel.raum); spiel.raum.entsorgen(); }
   spiel.benutzen = null; spiel.raum = neu; code = modul.default; warnlampe.intensity = 0;
   code.aufbauen?.(spiel, neu); tueren(spiel, neu, code, TUEREN, da);
-  const s = staub(neu.grenzen, neu.kopf.spiegel[1][1]); s.renderOrder = 3; s.userData.ohneSpiegel = true; neu.gruppe.add(s);
+  if (!neu.draussen) { const s = staub(neu.grenzen, neu.kopf.spiegel[1][1]); s.renderOrder = 3; s.userData.ohneSpiegel = true; neu.gruppe.add(s); }
   lade.einsetzen(neu, szene, post);
   const t = neu.kopf.tueren?.[tuer], p = neu.punkte;
   if (t) ich.betreten(neu, [t.ort[0] - t.raus[0] * .9, 0, t.ort[2] - t.raus[1] * .9], Math.atan2(t.raus[0], t.raus[1]) * 180 / Math.PI); else ich.betreten(neu, p.start, p.blick || 0);
-  beleuchtet.forEach(b => b.raum(neu)); await code.betreten?.(spiel, neu); spiel.merker.setze('raum', name); spiel.melde('raum', neu);
-  takt(.016); zeichne();
+  klang.umgebung(neu.draussen ? 'draussen' : 'station'); beleuchtet.forEach(b => b.raum(neu)); await code.betreten?.(spiel, neu); spiel.merker.setze('raum', name); spiel.melde('raum', neu);
+  takt(.016); zeichne(); hintergrund?.bild(0);
   for (const n of Object.keys(neu.tueren)) if (da(neu.tueren[n].ziel)) lade.vorladen(neu.tueren[n].ziel).catch(() => {});
 }
 function ortZeigen() { const o = $('ort'); o.children[0].textContent = code.titel || ''; o.children[1].textContent = code.untertitel || ''; o.classList.add('an'); clearTimeout(ortZeigen.uhr); ortZeigen.uhr = setTimeout(() => o.classList.remove('an'), 5600); }
 
 // ---------- Bildgröße und Qualität ----------
-let guete = merken('grafik') || 'auto', faktor = geraet.beginn, langsam = 0, schnell = 0;
+let guete = 'auto', faktor = geraet.beginn, langsam = 0, schnell = 0;
 function groesse() {
   const b = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, guete === 'sparsam' ? 1.1 : geraet.schaerfe) * (guete === 'auto' ? faktor : 1);
   const px = Math.max(320, Math.round(b * dpr)), py = Math.max(200, Math.round(h * dpr));
@@ -100,7 +105,7 @@ function groesse() {
   const hoch = h > b; kamera.aspect = b / h; kamera.fov = hoch ? 78 : b / h > 1.9 ? 62 : 68; kamera.updateProjectionMatrix();
   allgemein.punkt.value = py / Math.tan(kamera.fov * Math.PI / 360) * .5;
 }
-let warten; addEventListener('resize', () => { clearTimeout(warten); warten = setTimeout(groesse, 80); });
+let warten; for (const n of ['resize', 'fullscreenchange', 'orientationchange']) addEventListener(n, () => { clearTimeout(warten); warten = setTimeout(() => { groesse(); if (!$('pause').hidden) neuZeichnen(); }, 80); });
 function anpassen(dt) {        // Automatik: Auflösung folgt der Geschwindigkeit des Geräts
   if (guete !== 'auto' || dt > .25 || wechsel) return;
   langsam = dt > 1 / 42 ? langsam + dt : Math.max(0, langsam - dt * .7); schnell = dt < 1 / 56 ? schnell + dt : 0;
@@ -109,7 +114,7 @@ function anpassen(dt) {        // Automatik: Auflösung folgt der Geschwindigkei
 }
 
 // ---------- Ablauf ----------
-let vorher = 0, film = false;
+let vorher = 0, film = false, hintergrund = null, seit = 0;      // hintergrund: Bild hinter dem Hauptmenü
 const nachVorn = new T.Vector3();
 function takt(dt) {
   spiel.zeit += dt; allgemein.zeit.value = spiel.zeit;
@@ -126,7 +131,10 @@ const zeichne = () => post.zeichne(szene, kamera);
 Object.assign(spiel, { takt, zeichne, groesse });
 function schleife(jetzt) {
   requestAnimationFrame(schleife);
-  const dt = (jetzt - vorher) / 1000; vorher = jetzt; if (document.hidden || !spiel.raum) return;
+  const dt = (jetzt - vorher) / 1000; vorher = jetzt; if (document.hidden) return;
+  // Hinter dem Menü reichen am Handy 30 Bilder je Sekunde
+  if (hintergrund) { seit += Math.min(dt, .1); if (seit > (geraet.leicht ? .03 : 0)) { hintergrund.bild(seit); seit = 0; } return; }
+  if (!spiel.raum || !$('laden').hidden && !spiel.laeuft) return;
   if (!$('pause').hidden) return;                 // in der Pause steht das Bild
   takt(Math.min(dt, .05)); zeichne(); if (spiel.laeuft) anpassen(dt);
 }
@@ -137,36 +145,61 @@ let wach = null;
 function wachhalten() { navigator.wakeLock?.request('screen').then(w => { wach?.release().catch(() => {}); wach = w; }).catch(() => {}); }
 function sperren() { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* geht auch ohne */ } }
 function spielen(erstes) {
-  $('start').classList.add('weg'); $('pause').hidden = true; $('menue').hidden = false; spiel.laeuft = ich.aktiv = true; hudZeigen(); klang.starten(); klang.lautstaerke(+(merken('laut') ?? .8));
-  wachhalten(); if (geraet.touch) { if (erstes) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } else sperren();
-  if (erstes) setTimeout(ortZeigen, 900);
+  musik?.ende(2.5); musik = null; $('pause').hidden = true; $('menue').hidden = false; spiel.laeuft = ich.aktiv = true; hudZeigen(); tonAn();
+  wachhalten(); if (!geraet.touch) sperren(); vollbild.rein(); if (erstes) setTimeout(ortZeigen, 900);
   spiel.melde(erstes ? 'start' : 'weiter');
 }
-function pause() { if (!spiel.laeuft) return; spiel.laeuft = ich.aktiv = false; ich.loslassen(); hudZeigen(); $('pause').hidden = false; $('menue').hidden = true; klang.pause(); wach?.release().catch(() => {}); wach = null; document.exitPointerLock?.(); spiel.melde('pause'); }
+function pause() { if (!spiel.laeuft) return; spiel.laeuft = ich.aktiv = false; ich.loslassen(); hudZeigen(); $('pause').hidden = false; $('menue').hidden = true; klang.pause(); wach?.release().catch(() => {}); wach = null; document.exitPointerLock?.(); menu.pause(); spiel.melde('pause'); }
 const tun = () => { if (spiel.laeuft && benutzen && !spiel.kameraFuehrung && !wechsel) benutzen.tun(); };
-$('benutzen').onclick = tun; $('weiter').onclick = () => spielen(false); $('menue').onclick = pause;
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !geraet.touch) pause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+$('benutzen').onclick = tun; $('menue').onclick = pause;
+// Der Wechsel ins Vollbild kann die Maus freigeben. Das ist keine Pause, sie wird gleich wieder gefangen
+let umbau = 0; document.addEventListener('fullscreenchange', () => { if (vollbild.an) { umbau = performance.now(); if (spiel.laeuft && !geraet.touch && !document.pointerLockElement) sperren(); } });
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement || geraet.touch) return; if (vollbild.wechselt || vollbild.an && performance.now() - umbau < 1200) setTimeout(() => { if (spiel.laeuft) sperren(); }, 150); else pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); klang.pause(); } else if (musik) klang.starten(); });
 addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (e.code === 'KeyE' && !e.repeat) tun(); });
-$('tempo').oninput = e => { ich.tempo = +e.target.value; merken('tempo', e.target.value); };
-$('laut').oninput = e => { klang.lautstaerke(+e.target.value); merken('laut', e.target.value); };
-const grafikZeigen = () => { for (const b of $('grafik').children) b.setAttribute('aria-pressed', b.dataset.g === guete); };
-$('grafik').onclick = e => { const g = e.target.dataset.g; if (!g) return; guete = g; faktor = geraet.beginn; merken('grafik', g); grafikZeigen(); groesse(); zeichne(); };
-$('tempo').value = merken('tempo') || 1; $('laut').value = merken('laut') ?? .8; grafikZeigen();
-canvas.addEventListener('webglcontextlost', () => {
-  pause(); $('pause').hidden = true; $('start').classList.remove('weg'); $('neu').hidden = true; $('hilfe').textContent = 'Die Grafik wurde vom Gerät unterbrochen.';
-  $('los').textContent = 'Neu laden'; $('los').onclick = () => location.reload();
+
+// ---------- Menü ----------
+const optionen = einstellungen(merken, {
+  tempo: w => { ich.tempo = w; }, umkehren: w => { ich.umkehren = w === '1'; }, bewegung: w => { ich.bewegung = +w; }, laut: w => klang.lautstaerke(w), schrift: w => document.documentElement.classList.toggle('grosseschrift', w === 'gross'),
+  vollbild: w => { vollbild.setze(w === '1'); },
+  hell: w => { post.ende.uniforms.hell.value = w; neuZeichnen(); },
+  grafik: w => { guete = w; faktor = geraet.beginn; if (post.bild) { groesse(); neuZeichnen(); } },
 });
+const neuZeichnen = () => { if (hintergrund) hintergrund.bild(0); else if (spiel.raum) zeichne(); };      // in der Pause steht das Bild sonst
+const tonAn = () => { klang.lautstaerke(optionen.lies('laut')); klang.starten(); };
+// Menümusik: tiefe Flächen und ab und zu ein fernes Stöhnen im Metall. Browser erlauben Ton erst nach dem ersten Klick.
+let musik = null;
+function musikAn() {
+  if (musik || spiel.laeuft || !$('laden').hidden) return; tonAn(); const m = musik = filmton(klang); if (!m) return; let n = 0;
+  const FOLGE = [[36.7, 55, 73.4, 110], [36.7, 58.3, 73.4, 116.5], [32.7, 49, 77.8, 98], [34.6, 51.9, 69.3, 103.8]];
+  const satz = () => { if (musik !== m) return; m.flaeche(FOLGE[n % 4], 17, { laut: .13, ein: 5, weg: 7, hell: [140, 420, 180] }); if (n % 2) m.metall(.05, 70 + Math.random() * 60, 5, Math.random() * 1.6 - .8); if (n % 4 === 2) m.flaeche([440, 466.2], 12, { laut: .008, ein: 5, weg: 6, hell: [600, 1500, 500], art: 'triangle' }); n++; setTimeout(satz, 11000); }; satz();
+}
+const menu = menue(spiel, staende, optionen, {
+  weiter: () => spielen(false), titel: () => spiel.titel(), klang: () => { if (hintergrund || !spiel.raum) musikAn(); }, starten,
+  speicherpunkt() { spielen(false); spiel.handlung.laden(); },
+});
+/** vorbereiten() stellt den Spielstand ein und nennt den Raum, null heißt ganz von vorn */
+async function starten(vorbereiten) {
+  const raum = vorbereiten() || START, k = spiel.probe ? null : staende.info()?.kapitel || KAPITEL[0]; menu.laden(k); tonAn();
+  if (!geraet.touch) sperren(); vollbild.rein();      // beides nur direkt nach dem Klick erlaubt, die Maus zuerst: das Vollbild verbraucht ihn
+  try {
+    lade.vorladen(raum).catch(() => {}); await bereit; hintergrund?.weg(); hintergrund = null; if (spiel.raum.name !== raum) await einziehen(raum); spielen(true); menu.fertig();
+  } catch (f) { scheitern(f); }
+}
+function scheitern(f) { console.error(f); document.exitPointerLock?.(); menu.fehler('Das Laden ist fehlgeschlagen. Prüf deine Internetverbindung.'); }
+canvas.addEventListener('webglcontextlost', () => { pause(); hintergrund = null; menu.fehler('Die Grafik wurde vom Gerät unterbrochen. Dein Spielstand ist gespeichert.'); });
 
 async function beginnen() {
-  const wunsch = new URLSearchParams(location.search).get('raum'), alt = KAPITEL.find(k => k.id === spiel.merker.lies('handlung')?.kapitel)?.raum, weiter = !wunsch && da(alt), erster = da(wunsch) ? wunsch : weiter ? alt : START;
-  lade.fortschritt = k => { $('balken').firstElementChild.style.width = k * 96 + '%'; };
-  lade.vorladen(erster).catch(() => {}); await lade.gemeinsames(); groesse(); await einziehen(erster);
+  const suche = new URLSearchParams(location.search), wunsch = suche.get('raum'), still = location.hash === '#standbild';
+  if (da(wunsch) || suche.has('film')) { spiel.probe = da(wunsch) ? wunsch : 'Film'; staende.nurProbe(); }
+  const wo = staende.info(), erster = da(wunsch) ? wunsch : wo?.kapitel?.raum || START; if (spiel.probe === 'Film') spiel.probe = erster;
+  optionen.anwenden(); menu.start(); lade.fortschritt = k => { $('balken').firstElementChild.style.width = k * 96 + '%'; };
+  await lade.gemeinsames(); groesse();
+  // Hintergrund zuerst, der Raum lädt dahinter weiter. Klappt er nicht, bleibt das Menü dunkel und bedienbar.
+  if (!da(wunsch) && !still && $('laden').hidden) try { const { kulisse, lageVon } = await import('./kulisse.js'); const lage = wo?.durch && !wo.kapitel ? 'planet' : lageVon(wo?.kapitel, wo?.nummer); if ((lage !== 'bild' || !await menu.hintergrundbild(wo.kapitel.raum)) && $('laden').hidden) hintergrund = kulisse(spiel, lage === 'bild' ? 'planet' : lage); } catch (f) { console.error('Hintergrund', f); }
+  if (!still) requestAnimationFrame(t => { vorher = t; schleife(t); });
+  await new Promise(f => setTimeout(f, 60)); await einziehen(erster);
   for (const t of TEILE) try { await t.einrichten(spiel); } catch (f) { console.error('Teil', f); }
-  takt(.016); zeichne();
-  $('balken').hidden = true; $('los').disabled = false; $('los').textContent = weiter ? 'Weiterspielen' : 'Betreten'; $('neu').hidden = !weiter;
-  $('los').onclick = () => spielen(true);
-  $('neu').onclick = async () => { spiel.merker.leeren(); $('neu').disabled = $('los').disabled = true; await einziehen(START); spielen(true); };
-  if (location.hash !== '#standbild') requestAnimationFrame(t => { vorher = t; schleife(t); });
+  takt(.016); zeichne(); hintergrund?.bild(0);
 }
-beginnen().catch(f => { console.error(f); $('los').textContent = 'Laden fehlgeschlagen, bitte neu laden'; });
+const bereit = beginnen(); bereit.catch(scheitern);

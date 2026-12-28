@@ -38,6 +38,18 @@ function schlag() { const d = neu(.5), a = band(); for (let i = 0; i < d.length;
 function tapp() { const d = neu(.16), a = band(); for (let i = 0; i < d.length; i++) { const t = i / RATE, r = Math.random() * 2 - 1; d[i] = a(r, 420, 2.5) * Math.exp(-t * 60) + r * .5 * Math.exp(-Math.abs(t - .012) * 900) + Math.sin(6.283 * 120 * t) * Math.exp(-t * 50) * .6; } return fertig(d, .7); }
 function beben() { const d = neu(2.2), a = band(), b = band(); for (let i = 0; i < d.length; i++) { const t = i / RATE, r = Math.random() * 2 - 1, h = Math.sin(Math.min(1, t / 1.2) * Math.PI / 2) * Math.min(1, (2.2 - t) / .8); d[i] = (a(r, 70 + t * 40, 3) * 2 + b(r, 900, 9) * .3 * (Math.random() < .02 ? 6 : .2)) * h; } return fertig(d); }
 
+// ---------- Tiere von Nyx: keine Stimme, nur Luft, Panzer, Eis und Schnee ----------
+function rausch(l, f, q, huell, rest = .1) { const d = neu(l), a = band(), b = band(); for (let i = 0; i < d.length; i++) { const t = i / RATE, r = Math.random() * 2 - 1; d[i] = (a(r, kurve(f, t), q) + .35 * b(r, Math.min(9500, kurve(f, t) * 2.3), q) + r * rest) * kurve(huell, t); } return fertig(d); }
+const zischen = () => { const l = z(.6, 1.1); return rausch(l, [[0, 3200], [l * .3, 5200], [l, 2400]], 2.2, [[0, 0], [.04, 1], [l * .5, .6], [l, 0]], .25); };
+const dampf = () => rausch(1.5, [[0, 900], [.3, 2100], [1.5, 700]], 1.6, [[0, 0], [.12, 1], [.7, .5], [1.5, 0]], .2);
+const spucken = () => { const d = rausch(.55, [[0, 500], [.08, 1900], [.55, 300]], 2.5, [[0, 0], [.015, 1], [.16, .6], [.55, 0]], .15); for (let i = 0; i < d.length; i++) { const t = i / RATE; d[i] += Math.sin(6.283 * (150 * t - 110 * t * t)) * Math.exp(-t * 13) * .8; } return fertig(d); };
+/** viele kurze Brüche: Eis, Schnee oder klappernde Schuppen */
+function koerner(l, n, tief, hoch, kurz, huell) { const d = neu(l); for (let k = 0; k < n; k++) { const t0 = z(0, l * .9), o = t0 * RATE | 0, f = z(tief, hoch), g = z(.2, 1) * kurve(huell, t0), q = kurz * z(.6, 1.6); for (let i = 0; i < RATE * 5 / q && o + i < d.length; i++) { const s = i / RATE; d[o + i] += g * (Math.random() * 1.2 - .6 + Math.sin(6.283 * f * s)) * Math.exp(-s * q); } } return fertig(d, .8); }
+const eis = () => { const d = koerner(.9, 26, 700, 5200, 210, [[0, 1], [.12, .5], [.9, .12]]); for (let i = 0; i < d.length; i++) { const t = i / RATE; d[i] = d[i] * .8 + Math.sin(6.283 * (1500 * t - 420 * t * t)) * Math.exp(-t * 9) * .22; } return fertig(d); };
+const schnee = () => koerner(.2, 34, 900, 3400, 520, [[0, .3], [.05, 1], [.2, .1]]), rasseln = () => koerner(.95, 46, 1300, 3000, 330, [[0, .2], [.3, 1], [.95, .1]]), schnappen = () => koerner(.12, 5, 900, 2300, 170, [[0, 1], [.03, .5], [.12, 0]]);
+function wuehlen() { const d = neu(1.6), a = band(), b = band(); let g = 0; for (let i = 0; i < d.length; i++) { const t = i / RATE, r = Math.random() * 2 - 1; if (Math.random() < .002) g = z(.3, 1); g *= .9985; d[i] = (a(r, 95 + 30 * Math.sin(t * 11), 3) * 2.2 + b(r, 1500, 2) * g * .5) * Math.sin(Math.min(1, t / 1.6) * Math.PI) ** .5; } return fertig(d); }
+function stampf() { const d = neu(.9), a = band(); for (let i = 0; i < d.length; i++) { const t = i / RATE, r = Math.random() * 2 - 1; d[i] = Math.sin(6.283 * (52 * t - 22 * t * t)) * Math.exp(-t * 6) * 1.2 + a(r, 320 - t * 220, 2) * Math.exp(-t * 11) + r * .25 * Math.exp(-t * 26); } return fertig(d); }
+
 // Nachgeahmte Sprache: Vokale und Zischlaute aus denselben Bausteinen wie eine echte Stimme, falsch betont und leicht verstimmt
 const LAUT = { a: [760, 1220, 2550], e: [440, 1950, 2600], i: [300, 2200, 3000], o: [470, 830, 2500], u: [330, 760, 2300], n: [260, 1150, 2300, .45], m: [240, 950, 2200, .4], r: [420, 1200, 1700, .6], l: [350, 1050, 2600, .55], w: [320, 700, 2300, .5], j: [290, 2150, 2900, .6], h: 'h', s: 's', t: 't', k: 'k', d: 't', f: 's', '-': ' ' };
 const SAETZE = ['ist-da-jemant', 'komm-nicht-her', 'hilf-mir', 'bitte-ofnen', 'ich-bin-hier', 'jona', 'nicht-sprechen', 'wo-bist-du'];
@@ -51,7 +63,7 @@ export function sprechen(satz = SAETZE[Math.random() * SAETZE.length | 0], hoch 
 }
 function chor() { const d = neu(4.2); for (let k = 0; k < 11; k++) { const s = sprechen(undefined, z(80, 260), z(1.1, 2.1)), o = z(0, 1.4) * RATE | 0, g = z(.3, .8); for (let i = 0; i < s.length && o + i < d.length; i++) d[o + i] += s[i] * g; } return fertig(d); }
 
-const VIELE = { klicken: [klicken, 4], atmen: [atmen, 2], schrei: [schrei, 2], quieken: [quieken, 4], knurren: [knurren, 3], roecheln: [roecheln, 2], nass: [nass, 4], knacken: [knacken, 2], schlag: [schlag, 2], tapp: [tapp, 3], beben: [beben, 1], stimme: [sprechen, 6], chor: [chor, 2] };
+const VIELE = { klicken: [klicken, 4], atmen: [atmen, 2], schrei: [schrei, 2], quieken: [quieken, 4], knurren: [knurren, 3], roecheln: [roecheln, 2], nass: [nass, 4], knacken: [knacken, 2], schlag: [schlag, 2], tapp: [tapp, 3], beben: [beben, 1], stimme: [sprechen, 6], chor: [chor, 2], zischen: [zischen, 3], dampf: [dampf, 2], spucken: [spucken, 2], eis: [eis, 3], schnee: [schnee, 4], rasseln: [rasseln, 3], schnappen: [schnappen, 3], wuehlen: [wuehlen, 2], stampf: [stampf, 2] };
 export function alienTon(spiel) {
   const daten = {}, puffer = {}; let bereit = null, offen = 0;
   /** Rechnet die Laute in kleinen Häppchen vor, damit kein Bild stockt */

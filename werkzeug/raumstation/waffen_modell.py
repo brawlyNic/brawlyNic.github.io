@@ -76,6 +76,23 @@ def schraube(teil, x, y, z, r=2.6):
     ausschneiden(ob, [prisma(kreis(y, z, r * .5, 6), 'x', x + s * .35, x + s * 3)])
 
 
+# ---------- Griff mit Abzug, bei allen Waffen gleich: die rechte Hand passt überall ----------
+def griffstueck(teil, abzug, schacht=True):
+    g = objekt(teil, prisma([(24, 10), (20, -10), (17, -22), (12, -50), (5, -86), (-44, -86), (-38, -62), (-33, -38), (-30, -16), (-33, -2), (-40, 12), (-40, 16), (24, 16)], 'x', -12.6, 12.6), 'polymer', 3.4, 4)
+    if schacht:
+        ausschneiden(g, [prisma([(-9, -92), (9, -92), (9, 0), (-9, 0)], 'y', -33, 0)])
+    for x in (-1, 1):
+        q = objekt(teil, prisma([(17, -4), (13, -28), (4, -80), (-37, -80), (-31, -56), (-26, -34), (-24, -12), (-26, -3)], 'x', x * 11, x * 14.6), 'griff', 1.6, 3)
+        schraube(teil, x * 14.2, -10, -11, 2.8); schraube(teil, x * 14.2, -20, -73, 2.8)
+    objekt(teil, prisma([(6, -84), (3, -91), (-46, -91), (-45, -84)], 'x', -14, 14), 'stahl', 1.2, 3)
+    if schacht:
+        ausschneiden(teile[teil][-1], [kasten(-9.4, 9.4, -36, -2, -99, -70)])
+    # Abzugsbügel
+    b = objekt(teil, prisma([(15, 13), (74, 13), (72, -8), (64, -21), (56, -25), (24, -25), (14, -19)], 'x', -5.5, 5.5), 'polymer', 1.6, 3)
+    ausschneiden(b, [prisma([(21, 9), (67.5, 9), (66, -7), (60, -17), (54, -20.4), (27, -20.4), (21, -15)], 'x', -20, 20)])
+    objekt(abzug, prisma([(33, 14), (41, 14), (41.5, 4), (39, -4), (40.5, -12), (37, -13), (34, -4), (34.5, 4)], 'x', -3.2, 3.2), 'orange', .9, 3)
+
+
 # ---------- Pistole ----------
 def pistole():
     # Schlitten: dunkler Kern, helle Schalen an den Seiten
@@ -111,18 +128,7 @@ def pistole():
     # Rahmen
     ra = objekt('rahmen', prisma([(-46, 24), (134, 24), (134, 15), (128, 9), (72, 9), (66, 12), (24, 12), (20, 4), (-24, 4), (-38, 14), (-47, 18)], 'x', -12, 12), 'polymer', 1.2, 3)
     ausschneiden(ra, [kasten(-20, 20, y, y + 5, 5, 11.6) for y in (84, 95, 106, 117)] + [kasten(x, x + 3, 34, 70, 17, 20) for x in (-13.4, 10.4)])
-    # Griff, nach hinten geneigt
-    g = objekt('rahmen', prisma([(24, 10), (20, -10), (17, -22), (12, -50), (5, -86), (-44, -86), (-38, -62), (-33, -38), (-30, -16), (-33, -2), (-40, 12), (-40, 16), (24, 16)], 'x', -12.6, 12.6), 'polymer', 3.4, 4)
-    ausschneiden(g, [prisma([(-9, -92), (9, -92), (9, 0), (-9, 0)], 'y', -33, 0)])
-    for x in (-1, 1):
-        q = objekt('rahmen', prisma([(17, -4), (13, -28), (4, -80), (-37, -80), (-31, -56), (-26, -34), (-24, -12), (-26, -3)], 'x', x * 11, x * 14.6), 'griff', 1.6, 3)
-        schraube('rahmen', x * 14.2, -10, -11, 2.8); schraube('rahmen', x * 14.2, -20, -73, 2.8)
-    objekt('rahmen', prisma([(6, -84), (3, -91), (-46, -91), (-45, -84)], 'x', -14, 14), 'stahl', 1.2, 3)
-    ausschneiden(teile['rahmen'][-1], [kasten(-9.4, 9.4, -36, -2, -99, -70)])
-    # Abzugsbügel
-    b = objekt('rahmen', prisma([(15, 13), (74, 13), (72, -8), (64, -21), (56, -25), (24, -25), (14, -19)], 'x', -5.5, 5.5), 'polymer', 1.6, 3)
-    ausschneiden(b, [prisma([(21, 9), (67.5, 9), (66, -7), (60, -17), (54, -20.4), (27, -20.4), (21, -15)], 'x', -20, 20)])
-    objekt('abzug', prisma([(33, 14), (41, 14), (41.5, 4), (39, -4), (40.5, -12), (37, -13), (34, -4), (34.5, 4)], 'x', -3.2, 3.2), 'orange', .9, 3)
+    griffstueck('rahmen', 'abzug')
     # Bedienteile
     objekt('rahmen', prisma([(-2, 17), (26, 17), (28, 20), (24, 23), (0, 23)], 'x', -14.6, -11), 'stahl', .7)
     objekt('rahmen', drehkoerper([(4.2, 0), (4.2, 3.4), (3.5, 4)], 24), 'stahl')

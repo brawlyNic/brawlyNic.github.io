@@ -60,6 +60,8 @@ const spiel = window.erebos = {
       const schritt = () => { const k = Math.min(1, dauer ? (performance.now() - t0) / 1000 / dauer : 1); post.blende = von + (ziel - von) * k; if (k < 1) setTimeout(schritt, 16); else fertig(); }; schritt();
     });
   },
+  /** Spiegelungen neu aufnehmen, wenn sich Himmel oder Licht des Raums geändert haben */
+  spiegeln() { lade.spiegeln(spiel.raum, szene); beleuchtet.forEach(b => b.raum(spiel.raum)); },
   wechseln(name, tuer) {
     if (wechsel) return wechsel;
     if (!da(name)) return Promise.reject(new Error('Raum fehlt: ' + name));
@@ -74,7 +76,7 @@ const spiel = window.erebos = {
   },
 };
 geraet.beiWechsel(() => { spiel.benutzen = benutzen; if (geraet.touch) document.exitPointerLock?.(); });
-ich.schritt = k => klang.schritt(k, code.untergrund?.(ich.x, ich.z) || 'platte');
+ich.schritt = k => klang.schritt(k, code.untergrund?.(ich.x, ich.z) || spiel.raum.untergrund(ich.x, ich.z));
 ich.sperren = sperren;
 
 async function einziehen(name, tuer) {
@@ -82,11 +84,11 @@ async function einziehen(name, tuer) {
   if (spiel.raum) { spiel.melde('verlassen', spiel.raum); code.verlassen?.(spiel, spiel.raum); spiel.raum.entsorgen(); }
   spiel.benutzen = null; spiel.raum = neu; code = modul.default; warnlampe.intensity = 0;
   code.aufbauen?.(spiel, neu); tueren(spiel, neu, code, TUEREN, da);
-  const s = staub(neu.grenzen, neu.kopf.spiegel[1][1]); s.renderOrder = 3; s.userData.ohneSpiegel = true; neu.gruppe.add(s);
+  if (!neu.draussen) { const s = staub(neu.grenzen, neu.kopf.spiegel[1][1]); s.renderOrder = 3; s.userData.ohneSpiegel = true; neu.gruppe.add(s); }
   lade.einsetzen(neu, szene, post);
   const t = neu.kopf.tueren?.[tuer], p = neu.punkte;
   if (t) ich.betreten(neu, [t.ort[0] - t.raus[0] * .9, 0, t.ort[2] - t.raus[1] * .9], Math.atan2(t.raus[0], t.raus[1]) * 180 / Math.PI); else ich.betreten(neu, p.start, p.blick || 0);
-  beleuchtet.forEach(b => b.raum(neu)); await code.betreten?.(spiel, neu); spiel.merker.setze('raum', name); spiel.melde('raum', neu);
+  klang.umgebung(neu.draussen ? 'draussen' : 'station'); beleuchtet.forEach(b => b.raum(neu)); await code.betreten?.(spiel, neu); spiel.merker.setze('raum', name); spiel.melde('raum', neu);
   takt(.016); zeichne(); hintergrund?.bild(0);
   for (const n of Object.keys(neu.tueren)) if (da(neu.tueren[n].ziel)) lade.vorladen(neu.tueren[n].ziel).catch(() => {});
 }

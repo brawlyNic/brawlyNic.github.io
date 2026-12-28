@@ -52,8 +52,9 @@ export function lader(renderer, feinheit) {
     for (const [n, i] of Object.entries(kopf.kasten || {})) r.kasten[n] = kopf.kollision[i];
     for (const n of kopf.tafeln || []) r.tafeln[n] = await textur(await hole(`${name}/${n}.webp`));
     for (const [n, schub] of Object.entries(kopf.beweglich || {})) {
-      const g = r.beweglich[n] = new T.Group(), dreh = g.userData.dreh = new T.Group(), kern = g.userData.kern = new T.Group(); g.userData.schub = new T.Vector3(...schub);
-      dreh.position.set(...schub.slice(3)); kern.position.copy(dreh.position).negate(); g.add(dreh.add(kern)); r.gruppe.add(g);
+      // lage stellt die Achsen des Bauteils her, kern nimmt sie wieder zurück: dreh.rotation gilt so an jeder Wand gleich
+      const [sx, sy, sz, x, y, z, w = 0] = schub, g = r.beweglich[n] = new T.Group(), lage = new T.Group(), dreh = g.userData.dreh = new T.Group(), kern = g.userData.kern = new T.Group(); g.userData.schub = new T.Vector3(sx, sy, sz);
+      lage.position.set(x, y, z); lage.rotation.y = w; kern.rotation.y = -w; kern.position.set(-x, -y, -z).applyAxisAngle(new T.Vector3(0, 1, 0), -w); g.add(lage.add(dreh.add(kern))); r.gruppe.add(g);
     }
     for (const teil of kopf.teile) {
       const g = new T.BufferGeometry(), d = new Int32Array(p, ab + teil.index, teil.anzahl), ix = teil.ecken > 65535 ? new Uint32Array(d.length) : new Uint16Array(d.length);

@@ -54,9 +54,11 @@ class lage:
 
 
 class beweglich:
-    """with beweglich(Name, Verschiebung): alles darin wird ein eigenes, verschiebbares Netz, drehbar um punkt"""
+    """with beweglich(Name, Verschiebung): alles darin wird ein eigenes, verschiebbares Netz, drehbar um punkt.
+    Gedreht wird um die Achsen des Bauteils, nicht der Welt: Der letzte Wert ist sein Winkel um die Hochachse (wie bei block)."""
     def __init__(self, name, schub=(0, 0, 0), punkt=(0, 0, 0)):
-        self.name = name; bewegliche[name] = [round(float(v), 4) for v in (*(_stapel[-1][:3, :3] @ np.asarray(schub, float)), *welt([punkt])[0])]
+        m = _stapel[-1]
+        self.name = name; bewegliche[name] = [round(float(v), 4) for v in (*(m[:3, :3] @ np.asarray(schub, float)), *welt([punkt])[0], math.atan2(-m[2, 0], m[0, 0]))]
 
     def __enter__(self):
         _an.append(self.name)

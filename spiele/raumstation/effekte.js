@@ -154,16 +154,17 @@ export const staub = (g, hoehe) => { const n = Math.min(900, Math.round(420 * Ma
     vA = (.05 + 1.5 * strahl(p)) * smoothstep(.25, .9, -v.z) * (.55 + .45 * sin(zeit * .8 + sa.w * 50.)); }`,
   `varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(1., .95, .86) * vA * pow(max(1. - d, 0.), 1.5) * .6, 1.); }`, saeulen); };
 
+/** userData.kraft.value (0 bis 1) drosselt den Strahl */
 export function dampf(ort) {
-  const m = punkte(34, { sa: [4, i => [i / 34, Math.random(), Math.random(), Math.random()]] }, `
-  attribute vec4 sa; uniform float zeit, gr; varying float vA, vW; varying vec2 vS;
+  const kraft = { value: 1 }, m = punkte(34, { sa: [4, i => [i / 34, Math.random(), Math.random(), Math.random()]] }, `
+  attribute vec4 sa; uniform float zeit, gr, kraft; varying float vA, vW; varying vec2 vS;
   void main(){ float l = fract(sa.x + zeit * .42), d = l * (1.1 + .5 * sa.y); float stoss = .45 + .55 * smoothstep(-.4, .5, sin(zeit * .9) + .4 * sin(zeit * 2.3));
     vec3 p = position + vec3(d * .55 + (sa.z - .5) * d * .5, -d * .62 + d * d * .55, (sa.w - .5) * d * .6);
     vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = min(gr * (.07 + l * .62) / -v.z, gr * .7);
-    vA = (1. - l) * smoothstep(0., .06, l) * stoss * smoothstep(.3, 1.2, -v.z); vW = sa.y * 6. + l * 1.5; vS = sa.zw * 9.; }`,
+    vA = (1. - l) * smoothstep(0., .06, l) * stoss * kraft * smoothstep(.3, 1.2, -v.z); vW = sa.y * 6. + l * 1.5; vS = sa.zw * 9.; }`,
   `varying float vA, vW; varying vec2 vS; ${RAUSCHEN} void main(){ vec2 u = gl_PointCoord - .5; float r = length(u) * 2., c = cos(vW), s = sin(vW); u = mat2(c, -s, s, c) * u;
-    float n = wert(u * 5. + vS) * .65 + wert(u * 11. + vS) * .35; gl_FragColor = vec4(vec3(.62, .74, .8) * smoothstep(1., .1, r) * smoothstep(.25, .8, n) * vA * .10, 1.); }`);
-  m.position.set(...ort); return m;
+    float n = wert(u * 5. + vS) * .65 + wert(u * 11. + vS) * .35; gl_FragColor = vec4(vec3(.62, .74, .8) * smoothstep(1., .1, r) * smoothstep(.25, .8, n) * vA * .10, 1.); }`, { kraft });
+  m.position.set(...ort); m.userData.kraft = kraft; return m;
 }
 
 export function funken(ort) {

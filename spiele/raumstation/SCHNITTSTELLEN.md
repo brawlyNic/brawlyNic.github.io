@@ -224,7 +224,9 @@ Was die Handlung von anderen Teilen erwartet. Fehlt etwas, spielt sie ohne weite
 - `draussen.js` Station und Lumen in Metern, `optik.js` Tiefenschärfe, `filmton.js` Musik und Geräusche, `bau.js` Modellbaukasten.
 - `texte.js` gesprochene Zeilen der Szenen. `werkzeug/raumstation/stimmen.py` erzeugt daraus `film/stimmen/*.mp3` (künstliche Stimmen, Supertonic 3).
 - `ort.js` Requisiten in einem Raum aufstellen, `leute.js` Figuren (Edda, Kaja), `requisiten.js` Tafel, Rekorder, Foto, Karte, beschriebene Scheibe, `schreiben.js` Handschrift.
-- Elf Szenen: `szene1.js` bis `szene11.js`. Ohne `aliens.js` laufen sie auch, dann ohne die Kreaturen.
+- 21 Szenen: `szene1.js` bis `szene21.js`. Ohne `aliens.js` laufen sie auch, dann ohne die Kreaturen.
+- `ort.js` stellt Requisiten in einem Raum auf (`buehne`), `leute.js` baut die Menschen, `falk.js` Falk und seine Hütte, `kapsel.js` die Frachtkapsel und Lotses Kern, `nyx.js` den Planeten von oben.
+- `s17_passagier` stellt `absturz` auf die Fassung `nacht`, `s18_falks_ende` das `lager` auf `sturm`.
 - Türen von Container 112: `containertuer(raum, links, rechts)` aus `szene5.js`, 0 zu, 1 offen. Sie bleiben zu, bis `s05_container` gelaufen ist (Merker `film.container`).
 - Das Licht (`allgemein.strom`) steht nach einer Szene wieder so wie davor.
 

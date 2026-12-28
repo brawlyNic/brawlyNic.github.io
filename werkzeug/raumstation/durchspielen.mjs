@@ -12,9 +12,9 @@ const server = http.createServer((q, a) => { const f = path.join(WURZEL, decodeU
 await new Promise(f => server.listen(0, '127.0.0.1', f));
 const { KAPITEL } = await import('../../spiele/raumstation/geschichte.js');
 const liste = arg.length ? arg : KAPITEL.map(k => k.id), browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
-let schlecht = 0;
-for (const id of liste) {
-  const nr = KAPITEL.findIndex(k => k.id === id); if (nr < 0) { console.error('Kapitel fehlt:', id); schlecht++; continue; }
+let schlecht = 0; const offen = [...liste];
+async function kapitel(id) {
+  const nr = KAPITEL.findIndex(k => k.id === id); if (nr < 0) { console.error('Kapitel fehlt:', id); schlecht++; return; }
   const seite = await browser.newPage({ viewport: { width: 640, height: 360 } }), log = new Set();
   seite.on('pageerror', f => log.add('Fehler: ' + f.message)); seite.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|swiftshader/i.test(m.text())) log.add(m.type() + ': ' + m.text().slice(0, 300)); });
   seite.on('response', a => { if (a.status() >= 400) log.add('fehlt: ' + a.url()); });
@@ -28,6 +28,7 @@ for (const id of liste) {
   if (BILDER) { await seite.evaluate(() => erebos.zeichne()); await seite.screenshot({ path: `${BILDER}/${id}.jpg`, type: 'jpeg' }); }
   await seite.close();
 }
+await Promise.all([1, 2, 3].map(async () => { while (offen.length) { const id = offen.shift(); try { await kapitel(id); } catch (f) { schlecht++; console.log('FEHL', id, f.message.slice(0, 300)); } } }));
 await browser.close(); server.close(); process.exit(schlecht ? 1 : 0);
 
 /** Läuft im Browser */
@@ -35,7 +36,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
   const e = window.erebos, h = e.handlung, ich = e.ich, schlaf = ms => new Promise(f => setTimeout(f, ms)), DT = 1 / 30, $ = id => document.getElementById(id);
   const taste = (c, an) => dispatchEvent(new KeyboardEvent(an ? 'keydown' : 'keyup', { code: c })), gedrueckt = {}, halte = (c, an) => { if (!!gedrueckt[c] !== an) { gedrueckt[c] = an; taste(c, an); } };
   HTMLCanvasElement.prototype.requestPointerLock = () => {};
-  const orig = h.neu; h.neu = () => orig(nr); h.laden = h.laden; e.merker.setze('handlung', null); $('los').click(); h.neu = orig;
+  const orig = h.neu; h.neu = () => orig(nr); h.laden = h.laden; e.merker.setze('handlung', null); $('los').click(); await schlaf(50); h.neu = orig;
   const erg = { fertig: false, zeit: 0, tode: 0, schuesse: 0, treffer: 0, film: 0, schritte: [], wo: '' };
   // ---------- Wege: Raster aus den Kollisionskästen ----------
   const Z = .15; let netz = null, netzUhr = 0;
@@ -44,7 +45,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
     for (const [cx, cz, hx, hz, w, , an] of e.raum.kollision) {
       if (an === false) continue; const c = Math.cos(w), s = Math.sin(w), r = Math.hypot(hx, hz) + .4;
       for (let j = Math.max(0, Math.floor((cz - r - z0) / Z)); j <= Math.min(t - 1, (cz + r - z0) / Z); j++) for (let i = Math.max(0, Math.floor((cx - r - x0) / Z)); i <= Math.min(b - 1, (cx + r - x0) / Z); i++) {
-        const dx = x0 + i * Z - cx, dz = z0 + j * Z - cz, lx = Math.max(0, Math.abs(dx * c - dz * s) - hx), lz = Math.max(0, Math.abs(dx * s + dz * c) - hz); if (lx * lx + lz * lz < .1) zu[j * b + i] = 1;
+        const dx = x0 + i * Z - cx, dz = z0 + j * Z - cz, lx = Math.max(0, Math.abs(dx * c - dz * s) - hx), lz = Math.max(0, Math.abs(dx * s + dz * c) - hz); if (lx * lx + lz * lz < .094) zu[j * b + i] = 1;
       }
     }
     return { x0, z0, b, t, zu };
@@ -58,7 +59,8 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
     const l = []; for (let c = z; c !== s; c = her[c]) l.push([x0 + c % b * Z, z0 + Math.floor(c / b) * Z]); return { punkte: l.reverse(), rest: zd };
   }
   const { KAPITEL, SZENEN, ORTE } = await import('./geschichte.js');
-  const folge = s => { const q = KAPITEL.find(k => k.id === s?.kapitel)?.schritte[s.schritt]; return q?.art === 'folge' && q.orte; };          // Rätsel mit fester Reihenfolge
+  const schrittVon = s => KAPITEL.find(k => k.id === s?.kapitel)?.schritte[s.schritt];
+  const folge = s => { const q = schrittVon(s); return q?.art === 'folge' && q.orte; };          // Rätsel mit fester Reihenfolge
   const ort = n => { const p = e.raum.punkte[n] || e.raum.punkte.ziele?.[n] || ORTE[e.raum.name]?.[n]; return p && (p.length === 2 ? [p[0], 1.2, p[1]] : p); };
   // ---------- Kampf ----------
   let abdruecken = .6, gegner = null, ausweich = 0, pfad = null, pfadUhr = 0, schluessel = '', schluesselZeit = 0, letzterOrt = [0, 0], festUhr = 0, seite = 1;
@@ -66,18 +68,21 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
   function schauen(x, y, z) { const k = e.kamera.position, dx = x - k.x, dy = y - k.y, dz = z - k.z; ich.drehung = Math.atan2(-dx, -dz); ich.neigung = Math.max(-1.4, Math.min(1.4, Math.atan2(dy, Math.hypot(dx, dz)))); }
   function sicht(w) { v.copy(w.ort); v.y += (w.anDecke ? -.3 : (w.W?.hoch || .6) * .8); kopf.copy(e.kamera.position); return v.distanceTo(kopf) < 16 && e.welt.frei(kopf, v); }
   const wo = () => { const s = e.merker.lies('handlung') || {}; return `${s.kapitel}/${s.schritt + 1} „${document.querySelector('#h-ziel')?.firstChild?.textContent || ''}“`; };
-  let letzter = '', schrittZeit = 0, film = '', fern = 0;
+  let letzter = '', schrittZeit = 0, film = '', fern = 0, peilUhr = 0; const gepeilt = new Set();
   while (erg.zeit < SEK * 1) {
     for (let n = 0; n < 45; n++) {
-      const los = [...document.querySelectorAll('.schirm')].find(s => !s.hidden && !['start', 'pause'].includes(s.id) && s.querySelector('h2')?.textContent);
+      const los = [$('h-schluss')].find(s => s && !s.hidden);
       if (los) { const t = los.querySelector('h2').textContent; if (/Verloren/.test(t)) { erg.tode++; if (erg.tode > 25) { erg.wo = 'zu viele Tode, ' + wo(); return erg; } los.querySelector('button').click(); pfad = null; gegner = null; break; } erg.fertig = /verglüht|Fortsetzung/.test(t); erg.wo = t; return erg; }
       if (ich.gesperrt) { ['KeyW', 'KeyE', 'ShiftLeft', 'KeyS', 'KeyA', 'KeyD'].forEach(c => halte(c, false)); e.takt(DT); erg.zeit += DT; await schlaf(12); netz = null; continue; }
       if (UNSTERBLICH && e.leben) e.leben.unverwundbar = true;
       const s = e.merker.lies('handlung'), jetzt = s ? s.kapitel + '/' + s.schritt : '';
       if (jetzt !== letzter && s) { if (letzter) erg.schritte.push(`${letzter} ${(erg.zeit - schrittZeit).toFixed(0)} s`); if (letzter && s.kapitel !== letzter.split('/')[0]) { erg.fertig = true; return erg; } letzter = jetzt; schrittZeit = erg.zeit; }
       if (erg.zeit - schrittZeit > 420) { erg.wo = wo() + ` bei ${ich.x.toFixed(1)}/${ich.z.toFixed(1)}, Aliens ${e.aliens?.wesen.map(w => `${w.art} ${w.zustand} ${w.ort.x.toFixed(1)}/${w.ort.y.toFixed(1)}/${w.ort.z.toFixed(1)}`).join(', ')}, Ziel ${JSON.stringify(h.ziele)}, Weg ${pfad ? pfad.rest.toFixed(2) + ' m Rest' : '-'}`; return erg; }
+      const q0 = schrittVon(s), frage = document.getElementById('h-wahl');
+      if (!e.kameraFuehrung && q0?.art === 'szene' && !h.laeuft) { e.takt(DT); await schlaf(15); continue; }        // der Film lädt noch
+      if (frage && !frage.hidden && q0?.art === 'wahl') { const i = q0.optionen.findIndex(o => o.richtig); for (const an of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(an, { code: 'Digit' + (i + 1), bubbles: true, cancelable: true })); erg.zeit += 8; e.takt(DT); continue; }
       if (e.kameraFuehrung) {            // Filme werden übersprungen, gezählt wird ihre Länge aus geschichte.js
-        halte('KeyW', false); halte('KeyE', false); const f = KAPITEL.find(k => k.id === s?.kapitel)?.schritte[s.schritt]; if (f?.art === 'szene' && f.id !== film) { film = f.id; erg.zeit += SZENEN[f.id].sekunden; erg.film += SZENEN[f.id].sekunden; }
+        halte('KeyW', false); halte('KeyE', false); const f = schrittVon(s); if (f?.art === 'szene' && f.id !== film) { film = f.id; erg.zeit += SZENEN[f.id].sekunden; erg.film += SZENEN[f.id].sekunden; }
         if (n % 15 === 0) dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' })); e.takt(DT); await schlaf(4); continue;
       }
       if (--netzUhr < 0 || !netz) { netz = raster(); netzUhr = 30; }
@@ -94,11 +99,14 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
         halte('KeyS', false); halte('KeyA', false); halte('KeyD', false); abdruecken = .6; if (b && b.magazin < 5 && b.schuss) e.waffen.nachladen();
         let z = h.ziele, ziel = null; if (folge(s) && z.length > 1) { const o = ort(folge(s)[folge(s).length - z.length]); if (o) z = [o]; } if (z?.length) { let d = 1e9; for (const q of z) { const a = Math.hypot(q[0] - ich.x, q[2] - ich.z) + (JSON.stringify(q) === schluessel ? -1.5 : 0); if (a < d) { d = a; ziel = q; } } }
         const kampf = !z?.length; if (kampf && e.aliens?.wesen.length) { const w = e.aliens.wesen.reduce((a, c) => a.ort.distanceTo(e.kamera.position) < c.ort.distanceTo(e.kamera.position) ? a : c); ziel = [w.ort.x, 1, w.ort.z]; }
-        if (ziel) {
+        if (q0?.art === 'peile' && ziel && Math.hypot(ziel[0] - ich.x, ziel[2] - ich.z) < 1.8) {
+          halte('KeyW', false); const w = Math.atan2(-Math.sin(ich.drehung), -Math.cos(ich.drehung)), nah = q0.richtung.some((r, i) => !gepeilt.has(jetzt + i) && Math.abs(Math.atan2(Math.sin(w - r), Math.cos(w - r))) < .08);
+          if (nah) { if ((peilUhr += DT) > (q0.halten || 3) + .4) { q0.richtung.forEach((r, i) => { if (Math.abs(Math.atan2(Math.sin(w - r), Math.cos(w - r))) < .08) gepeilt.add(jetzt + i); }); peilUhr = 0; } } else { peilUhr = 0; ich.drehung += DT * .5; }
+        } else if (ziel) {
           schluessel = JSON.stringify(ziel); const d = Math.hypot(ziel[0] - ich.x, ziel[2] - ich.z), da = !$('benutzen').hidden;
-          const tuer = KAPITEL.find(k => k.id === s?.kapitel)?.schritte[s.schritt]?.art === 'ausgang' && Object.values(e.raum.tueren).find(t => !t.zu && t.ziel && Math.hypot(t.ort[0] - ich.x, t.ort[2] - ich.z) < 1.8);
+          const tuer = schrittVon(s)?.art === 'ausgang' && Object.values(e.raum.tueren).find(t => !t.zu && t.ziel && Math.hypot(t.ort[0] - ich.x, t.ort[2] - ich.z) < 1.8);
           if (tuer && !da) { const r = e.raum.kopf.tueren[tuer.name].raus; ich.drehung = Math.atan2(-(tuer.ort[0] + r[0] * 2 - ich.x), -(tuer.ort[2] + r[1] * 2 - ich.z)); halte('KeyE', false); halte('KeyW', true); }
-          else if (da && !kampf) { halte('KeyW', false); if (d > .3) schauen(ziel[0], ziel[1], ziel[2]); halte('KeyE', true); }
+          else if (da && d < 1.8 && !kampf) { halte('KeyW', false); if (d > .3) schauen(ziel[0], ziel[1], ziel[2]); halte('KeyE', true); }
           else {
             halte('KeyE', false); if (--pfadUhr < 0 || !pfad) { pfad = weg(ziel[0], ziel[2], .5); pfadUhr = 20; fern = pfad && !kampf && pfad.rest > 1.85 ? fern + 1 : 0; if (fern === 8) erg.schritte.push(`? Ziel ${schluessel} in ${e.raum.name} nur bis ${pfad.rest.toFixed(2)} m erreichbar`); }
             while (pfad?.punkte.length && Math.hypot(pfad.punkte[0][0] - ich.x, pfad.punkte[0][1] - ich.z) < .22) pfad.punkte.shift(); const q = pfad?.punkte[Math.min(1, pfad.punkte.length - 1)] || [ziel[0], ziel[2]];

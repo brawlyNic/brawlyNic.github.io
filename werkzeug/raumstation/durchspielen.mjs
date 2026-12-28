@@ -76,7 +76,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, KETTE, letztes }) {
   function schauen(x, y, z) { const k = e.kamera.position, dx = x - k.x, dy = y - k.y, dz = z - k.z; ich.drehung = Math.atan2(-dx, -dz); ich.neigung = Math.max(-1.4, Math.min(1.4, Math.atan2(dy, Math.hypot(dx, dz)))); }
   function sicht(w) { v.copy(w.ort); v.y += (w.anDecke ? -.3 : (w.W?.hoch || .6) * .8); kopf.copy(e.kamera.position); return v.distanceTo(kopf) < (e.raum.draussen ? 24 : 16) && e.welt.frei(kopf, v); }
   const wo = () => { const s = e.merker.lies('handlung') || {}; return `${s.kapitel}/${s.schritt + 1} „${document.querySelector('#h-ziel')?.firstChild?.textContent || ''}“`; };
-  let letzter = '', schrittZeit = 0, film = '', fern = 0, peilUhr = 0, flucht = null, fluchtUhr = 0;
+  let letzter = '', schrittZeit = 0, film = '', fern = 0, peilUhr = 0, flucht = null, fluchtUhr = 0, tasten = 0;
   // Wer mitten im Spiel anfängt, hat die Waffen der Kapitel davor dabei
   const vorher = KAPITEL.slice(0, nr).flatMap(k => k.schritte).map(q => q.danach?.gib?.waffe).filter(Boolean); if (vorher.length) e.waffen.sammeln(0, 2, { bolzen: 10, gas: 100, zellen: 3 }); for (const w of vorher) e.waffen.sammeln(0, 0, { waffe: w });
   /** Beste Waffe für den Abstand, für die noch etwas da ist */
@@ -151,6 +151,8 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, KETTE, letztes }) {
           else if (da && d < 1.8 && !kampf) { halte('KeyW', false); if (d > .3) schauen(ziel[0], ziel[1], ziel[2]); halte('KeyE', true); }
           else {
             halte('KeyE', false); if (--pfadUhr < 0 || !pfad) { pfad = weg(ziel[0], ziel[2], .5); pfadUhr = 20; fern = pfad && !kampf && pfad.rest > 1.85 ? fern + 1 : 0; if (fern === 8) erg.schritte.push(`? Ziel ${schluessel} in ${e.raum.name} nur bis ${pfad.rest.toFixed(2)} m erreichbar`); }
+            // In einer Ecke gefangen, die für das Raster zu eng ist: wie ein Mensch herumtasten, bis man draußen ist
+            if (fern >= 8 && (tasten > 0 || fern % 8 === 0)) { if (tasten <= 0) tasten = 4; tasten -= DT; if (Math.random() < .05) ich.drehung = Math.random() * 6.283; halte('KeyW', true); e.takt(DT); erg.zeit += DT; pfad = tasten > 0 ? pfad : null; continue; }
             while (pfad?.punkte.length && Math.hypot(pfad.punkte[0][0] - ich.x, pfad.punkte[0][1] - ich.z) < .22) pfad.punkte.shift(); const q = pfad?.punkte[Math.min(1, pfad.punkte.length - 1)] || [ziel[0], ziel[2]];
             if (pfad?.punkte.length || d > .4) { ich.drehung = Math.atan2(-(q[0] - ich.x), -(q[1] - ich.z)); ich.neigung = 0; halte('KeyW', true); } else { schauen(ziel[0], ziel[1], ziel[2]); halte('KeyW', d > .5); }
             festUhr += DT; if (festUhr > 3) { if (Math.hypot(ich.x - letzterOrt[0], ich.z - letzterOrt[1]) < .15) { ich.drehung += 2; pfad = null; } letzterOrt = [ich.x, ich.z]; festUhr = 0; }

@@ -29,7 +29,7 @@ export function lebenspunkte(spiel, ton) {
     max: MAX, unverwundbar: false, haerte: 1, get punkte() { return punkte; }, get tot() { return tot; },
     /** ort: woher der Schaden kommt (Vector3), satz: Text, falls der Spieler daran stirbt */
     schaden(menge, von, satz) {
-      if (tot || leben.unverwundbar || spiel.kameraFuehrung || !(menge > 0)) return; menge *= leben.haerte * (spiel.geraet.touch ? .75 : 1); punkte = Math.max(0, punkte - menge); seit = 0; rot = Math.min(1, rot + .25 + menge / 45); ort = von ? { x: von.x, z: von.z } : null; zeiger = von ? 1 : 0; kipp += (Math.random() < .5 ? -1 : 1) * Math.min(.16, menge / 260);
+      if (tot || leben.unverwundbar || spiel.kameraFuehrung || !(menge > 0)) return; menge *= leben.haerte * spiel.schwere * (spiel.geraet.touch ? .75 : 1); punkte = Math.max(0, punkte - menge); seit = 0; rot = Math.min(1, rot + .25 + menge / 45); ort = von ? { x: von.x, z: von.z } : null; zeiger = von ? 1 : 0; kipp += (Math.random() < .5 ? -1 : 1) * Math.min(.16, menge / 260) * ich.bewegung;
       spiel.waffen?.ruetteln?.(Math.min(.8, menge / 45)); if (spiel.amHandy) navigator.vibrate?.(Math.min(120, 20 + menge * 2)); ton.spiele('schlag', null, { laut: Math.min(1, .35 + menge / 60), hall: .2 }); zeigen(); spiel.melde('verletzt', menge, von); if (punkte <= 0) sterben(satz);
     },
     heilen(menge) { if (tot) return 0; const v = punkte; punkte = Math.min(MAX, punkte + menge); zeigen(); return punkte - v; },

@@ -206,7 +206,7 @@ export async function einrichten(spiel) {
 
   // ---------- Bewegung ----------
   const stoss = { z: 0, x: 0, r: 0 }, lage = { z: 0, x: 0, r: 0 }, blick = { v: 0, x: 0 }; let glut = 0, ads = 0, renn = 0, tr = 0, traeg = { x: 0, y: 0 }, letzteD = 0, letzteN = 0, traum = 0, dabei = 0, greif = 0;
-  const ruetteln = k => { traum = klemm(traum + k); };
+  const ruetteln = k => { traum = klemm(traum + k * ich.bewegung); };
   function zielen(an) { an = an && b.pistole && !laden && !halt && !wurf && ziehen < .3; if (an === zielt) return; zielt = an; hud.knopf.zielen.classList.toggle('an', an); klang.zielen(an); melde('zielen', { an }); }
   function bewegen(dt) {
     const tempo = Math.hypot(ich.vx, ich.vz), c = Math.cos(ich.drehung), si = Math.sin(ich.drehung), quer = ich.vx * c - ich.vz * si; let dd = ich.drehung - letzteD; if (Math.abs(dd) > 1) dd = 0; const dn = ich.neigung - letzteN; letzteD = ich.drehung; letzteN = ich.neigung;

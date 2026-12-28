@@ -25,10 +25,26 @@ werden in der Konsole gemeldet, das Spiel läuft weiter.
 | `beleuchte(objekt)` | bewegliche Dinge (Aliens, Waffen, Kisten) bekommen Licht und Spiegelung des Raums, siehe unten. Liefert eine Funktion zum Abmelden |
 | `hinweis(text, dauer?)` | kurze Zeile unten in der Mitte |
 | `benutzen` | `{ text, tun }` zeigt "E: text" oder am Handy einen Knopf, `null` nimmt ihn weg |
-| `merker` | gespeicherter Spielstand: `merker.lies(k)`, `merker.setze(k, wert)`, `merker.leeren()` |
+| `merker` | Spielstand des gewählten Platzes: `merker.lies(k)`, `merker.setze(k, wert)`, siehe Hauptmenü |
+| `schwere` | Anteil des Schadens nach Schwierigkeit (0,55, 1 oder 1,6) |
+| `titel()` | zurück ins Hauptmenü |
+| `probe` | Raumname, wenn mit `?raum=` oder `?film=` gestartet, sonst leer. Dann wird nichts gespeichert |
 
 Ereignisse: `raum(raum)` nach jedem Laden, `verlassen(raum)`, `takt(dt)` nach der Bewegung des Spielers, `start()`, `pause()`, `weiter()`,
 `tuer(tuer)` wenn eine Tür aufgeht. `an('raum', fn)` ruft `fn` sofort, wenn schon ein Raum geladen ist.
+
+## Hauptmenü (`menue.js`, `spielstand.js`, `optionen.js`, `kulisse.js`)
+
+- Kapitelwahl, Ladebild und „Fortsetzen“ lesen `KAPITEL` (`id`, `titel`, `ort`, `raum`, wahlweise `teil` als Zwischenüberschrift). Gezeigt wird nur, was erreicht ist.
+- Drei Plätze im `localStorage`: `erebos:stand`, `erebos:stand.2`, `erebos:stand.3`, der aktive steht in `erebos:platz`. `merker.setze('handlung', stand)` legt am
+  Kapitelanfang (`schritt` 0) von selbst alle Merker als Kapitelstand ab und merkt die weiteste Stelle. `setze('handlung', null)` heißt: durchgespielt.
+  Kommen später Kapitel dazu, geht es dahinter weiter. Kapitel-Ids nicht ändern, sonst passen alte Spielstände nicht mehr.
+- Neuer Raum: `node werkzeug/raumstation/kapitelbilder.mjs <raum>` macht das Vorschaubild `daten/menue/<raum>.webp`. Ohne Bild bleibt die Karte dunkel.
+- Hintergrund: Er folgt dem Kapitel (`lageVon` in `kulisse.js`). `kulisse: 'anflug' | 'station' | 'absturz' | 'planet' | 'bild'` im Kapitel legt ihn fest.
+- Neue Einstellung: eine Zeile in `optionen.js`, Wirkung in `spiel.js`. `ich.bewegung` (0 oder 1) dämpft Wippen und Rütteln und gehört in jede neue Kamerabewegung.
+- Logbücher zeigt die Anzeige in `#archiv`. Eigene Knöpfe in der Pause: an `#pause` anhängen.
+- Automatische Tests: Ohne Spielstand öffnet `#los` die Seite „Neues Spiel“, `#m-beginnen` startet. Mit Spielstand oder `?raum=` startet `#los` direkt.
+- Prüfen: `node --test werkzeug/raumstation/spielstand.test.mjs`.
 
 ## `spiel.raum`
 

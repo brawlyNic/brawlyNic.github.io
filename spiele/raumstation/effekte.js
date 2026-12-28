@@ -192,8 +192,8 @@ export class Nachbearbeitung {
     this.auf = m({ b: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } }, `uniform sampler2D b; uniform vec2 px; uniform float k; varying vec2 vU;
       vec3 h(float x, float y){ return texture2D(b, vU + vec2(x, y) * px).rgb; }
       void main(){ gl_FragColor = vec4((h(-2., 0.) + h(2., 0.) + h(0., 2.) + h(0., -2.) + 2. * (h(-1., 1.) + h(1., 1.) + h(1., -1.) + h(-1., -1.))) / 12. * k, 1.); }`, { blending: T.AdditiveBlending, transparent: true });
-    this.ende = m({ b: { value: null }, tiefe: { value: null }, glanz: { value: null }, zurueck: { value: new T.Matrix4() }, auge: { value: new T.Vector3() }, zeit: allgemein.zeit, ...saeulen, strom: allgemein.strom, dunst: { value: new T.Vector4(.035, .06, .075, .0055) }, belichtung: { value: 2 }, blende: { value: 1 }, seite: { value: 1 } }, `
-      uniform sampler2D b, glanz; uniform highp sampler2D tiefe; uniform mat4 zurueck; uniform vec3 auge; uniform vec4 dunst; uniform float zeit, blende, seite, belichtung, strom; varying vec2 vU; ${RAUSCHEN} ${SAEULEN}
+    this.ende = m({ b: { value: null }, tiefe: { value: null }, glanz: { value: null }, zurueck: { value: new T.Matrix4() }, auge: { value: new T.Vector3() }, zeit: allgemein.zeit, ...saeulen, strom: allgemein.strom, dunst: { value: new T.Vector4(.035, .06, .075, .0055) }, belichtung: { value: 2 }, blende: { value: 1 }, hell: { value: 1 }, seite: { value: 1 } }, `
+      uniform sampler2D b, glanz; uniform highp sampler2D tiefe; uniform mat4 zurueck; uniform vec3 auge; uniform vec4 dunst; uniform float zeit, blende, hell, seite, belichtung, strom; varying vec2 vU; ${RAUSCHEN} ${SAEULEN}
       // Weglänge des Blicks durch die schräge Lichtsäule einer Fensterscheibe
       float saeule(vec3 o, vec3 d, float l, vec4 w){ vec3 a = (vec3(w.xz, bereich.y) - o) / d, c = (vec3(w.yw, bereich.z) - o) / d, n = min(a, c), f = max(a, c);
         return max(min(min(f.x, f.y), min(f.z, l)) - max(max(n.x, n.y), max(n.z, 0.)), 0.); }
@@ -214,7 +214,7 @@ export class Nachbearbeitung {
         c = mix(c, dunst.rgb * strom, (1. - exp(-min(l, 40.) * dunst.w)) * drin);      // leichter Dunst
         c += texture2D(glanz, vU).rgb * .085;
         c = aces(c * belichtung);
-        c = pow(c, vec3(1. / 2.2)); float g = dot(c, vec3(.3, .55, .15));
+        c = pow(c, vec3(1. / 2.2 / hell)); float g = dot(c, vec3(.3, .55, .15));
         c = mix(vec3(g), c, 1.06); c += (vec3(-.006, .006, .014) * (1. - g) + vec3(.012, .004, -.012) * g);
         c *= 1. - rand * .42 * min(seite, 1.2) / 1.2;
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + floor(fract(zeit) * 24.) * 5.588, vec2(.06711056, .00583715)))) - .5) * .014;

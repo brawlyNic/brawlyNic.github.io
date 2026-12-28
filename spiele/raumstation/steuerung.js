@@ -3,7 +3,7 @@ const AUGE = 1.68, RADIUS = .3, GEHEN = 2.5, LAUFEN = 4.3;
 
 export function steuerung(canvas) {
   let raum = null, kollision = [];
-  const s = { x: 0, z: 0, drehung: 0, neigung: -.03, gesperrt: false, tempo: 1, aktiv: false, schritt: null, vx: 0, vz: 0, hoehe: 0, phase: 0, wippen: 0, ruhe: 1 };
+  const s = { x: 0, z: 0, drehung: 0, neigung: -.03, gesperrt: false, tempo: 1, aktiv: false, schritt: null, vx: 0, vz: 0, hoehe: 0, phase: 0, wippen: 0, ruhe: 1, bewegung: 1, umkehren: false };
   const tasten = new Set(), ring = document.getElementById('ring'), knubbel = ring.firstElementChild;
   const RICHTUNG = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   addEventListener('keydown', e => { if (!s.aktiv) return; if (e.code in RICHTUNG || e.code.startsWith('Shift')) { tasten.add(e.code); e.preventDefault(); } });
@@ -14,7 +14,7 @@ export function steuerung(canvas) {
   addEventListener('blur', s.loslassen);
   const schauen = (dx, dy, f) => {
     f *= s.tempo * s.ruhe;                          // ruhe < 1: beim Zielen langsamer umschauen und laufen
-    s.drehung -= dx * f; s.neigung = Math.max(-1.45, Math.min(1.45, s.neigung - dy * f));
+    s.drehung -= dx * f; s.neigung = Math.max(-1.45, Math.min(1.45, s.neigung - dy * f * (s.umkehren ? -1 : 1)));
   };
   s.schauen = (dx, dy) => schauen(dx, dy, 2.9 / Math.min(innerWidth, innerHeight * 1.8, 900));
   // Maus: mit Zeigersperre; wo der Browser sie verweigert, mit gedrückter Taste ziehen
@@ -81,7 +81,7 @@ export function steuerung(canvas) {
     s.hoehe += (raum.boden(s.x, s.z) - s.hoehe) * (1 - Math.exp(-dt * 14));
     const alt = Math.floor(s.phase); s.phase += weg / (eile === LAUFEN ? 1.05 : .78);
     if (Math.floor(s.phase) !== alt && tempo > .4) s.schritt?.(Math.min(1, tempo / LAUFEN), s.x, s.z);
-    s.wippen += (Math.min(1, tempo / GEHEN) - s.wippen) * (1 - Math.exp(-dt * 7));
+    s.wippen += (Math.min(1, tempo / GEHEN) * s.bewegung - s.wippen) * (1 - Math.exp(-dt * 7));
     const w = s.phase * Math.PI, t = performance.now() / 1000;
     kamera.position.set(s.x + Math.cos(w) * .016 * s.wippen * c, s.hoehe + AUGE - Math.abs(Math.sin(w)) * .038 * s.wippen + Math.sin(t * 1.3) * .004, s.z - Math.cos(w) * .016 * s.wippen * si);
     kamera.rotation.set(s.neigung + Math.sin(t * .9) * .0012, s.drehung, Math.cos(w) * .0022 * s.wippen);

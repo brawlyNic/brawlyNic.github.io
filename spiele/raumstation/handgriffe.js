@@ -13,7 +13,9 @@ const RAEUME = {
     stab: (r, o, k) => r.stab(nummer(o), k),
     steuerstab: (r, o, k, s) => { if (s.art === 'nutze') r.steuerstab(k); },
   },
-  hangar: { klammer: (r, o, k) => r.klammer(nummer(o), k) },
+  hangar: { klammer: (r, o, k) => r.klammer(nummer(o), k), tor: (r, o, k) => r.tor?.(k), kuehlkreis: (r, o, k) => r.kuehlkreis?.(k) },
+  schacht: { klappe: (r, o, k) => r.klappe(nummer(o), k), luefter: (r, o, k) => r.luefter(nummer(o), k) },
+  zentrale: { schluesselpult: (r, o, k, s) => { if (s.art === 'bringe') return; r.schluessel(k); }, barrikade: (r, o, k) => r.barrikade(k) },
 };
 
 export function handgriffe(spiel) {

@@ -207,7 +207,7 @@ export const SZENEN = {
     'Der Hangar liegt still. Am anderen Ende steht die Lumen, die Rampe noch geschlossen.', 'Einzelne Stimmen, leise, wie in einer vollen Kantine.', 'Die Wand bewegt sich. Was wie Kabel aussah, ist ein Rücken.', 'Die Brutmutter richtet sich auf. Die Stimmen finden denselben Takt und werden zu einer.'],
     text: [['chor', 'Ist da jemand? Bitte öffnen. Geh zum Hangar.'], ['chor', 'Spring, ich fang dich.'], ['chor', 'Lass die Tür offen.']] },
   s12_befehl: { sekunden: 45, ort: 'Befehlsstand', stimmung: 'gespannt', bilder: [
-    'Okoye sitzt aufrecht in ihrem Stuhl, mit dem Rücken zu uns, eine Hand auf dem zerschlagenen Kurspult.', 'Der einzige heile Schirm springt an. Eine Tonspur, sie schlägt anders aus als alle bisherigen: unregelmäßig, mit Pausen.', 'Jonas Handschuh greift zum Mikrofon. Eine zweite Hand legt sich darauf und hält ihn fest: Edda, aus dem Schacht neben dem Pult.', 'Sie schüttelt den Kopf, zeigt auf Nyx IV im Fenster und schreibt auf ihre Tafel.'],
+    'Okoye sitzt aufrecht in ihrem Stuhl, mit dem Rücken zu uns, eine Hand auf dem zerschlagenen Kurspult.', 'Der einzige heile Schirm springt an. Eine Tonspur, sie schlägt anders aus als alle bisherigen: unregelmäßig, mit Pausen.', 'Jonas Handschuh greift zum Mikrofon. Auf allen toten Schirmen zugleich erscheint Schrift. Der Handschuh hält inne.', 'Der Blick geht zum Fenster. Dort hängt Nyx IV, auf der Nachtseite ein einziges winziges Licht.'],
     text: [['falk', 'Erebos, hier Nyx-1. Lebt da oben noch wer?'], ['falk', 'Klopft wenigstens. Klopfen kann es nicht leiden.'], ['edda', 'EIN MENSCH. ANTWORTE NICHT, SONST FINDET ES IHN.']] },
   s11_flucht: { sekunden: 100, ort: 'Lumen, Weltall, dann die Atmosphäre von Nyx IV', stimmung: 'Erlösung, ein kalter Satz, dann Panik', bilder: [
     'Die Lumen schießt aus dem Hangar, hinter ihr reißen Flammen durch das Tor. Aus der geflickten Leitung zieht eine dünne weiße Spur.', 'Erebos taucht in die Atmosphäre ein und bricht der Länge nach auseinander.', 'Im gedimmten Trainingsraum sitzt Edda auf dem Boden, eine Tafel auf den Knien. Jona legt Kajas Rekorder daneben. Lange Ruhe.', 'Die Tür zum Laderaum meldet sich mit einem freundlichen Ton und öffnet sich. Dahinter ist es dunkel. Edda dreht die Tafel um.', 'Der Flicken platzt. Alarm, rotes Licht. Das Triebwerk glüht auf, stottert und erlischt.', 'Von außen: Die Lumen kippt, und Nyx IV kommt ihr entgegen.'],
@@ -410,7 +410,7 @@ export const KAPITEL = [
   ], ereignisse: [
     { ort: 'stuhl', weite: 3.5, bis: 3, funk: [['okoye', 'Vertraut nichts, was ihr nur hört.']] },
   ], schritte: [
-    { art: 'nutze', orte: ['kartentisch'], ziel: 'Schalte die Stationskarte ein', knopf: 'Einschalten', halten: 2, danach: { log: 'o_schluessel', funk: [['edda', 'WENN DIE STATION FÄLLT, VERBRENNT ES. DAFÜR BRAUCHEN WIR DIE TRIEBWERKE.']] } },
+    { art: 'nutze', orte: ['kartentisch'], ziel: 'Schalte die Stationskarte ein', knopf: 'Einschalten', halten: 2, danach: { log: 'o_schluessel', funk: [['edda', 'OHNE FREIGABE KEINE TRIEBWERKE. WOFÜR, SAGE ICH DIR IM REAKTOR.']] } },
     { art: 'nutze', orte: ['stuhl'], ziel: 'Sieh nach der Kommandantin', knopf: 'Augen schließen', halten: 3, danach: { funk: [['edda', 'SIE HAT BIS ZULETZT GESCHWIEGEN. DARUM IST IHR KÖRPER NOCH IHRER.']], neu: [['kriecher', 3, 'brut2', 'lauert']] } },
     { art: 'funk', zeilen: [['edda', 'DA IST NOCH EIN SENDER. DREH DICH AM FUNKPULT, BIS DU IHN KLAR HAST.']] },
     { art: 'peile', ort: 'funkpult', richtung: [.6, -2.2, 2.6], halten: 4, ziel: 'Such am Funkpult nach Signalen: Dreh dich langsam, bis der Balken voll ist', je: [
@@ -470,14 +470,14 @@ export const KAPITEL = [
   { id: 'chor', teil: 1, titel: 'Das letzte Wort', raum: 'hangar', ort: 'Hangar', funde: [
     { ort: 'tankschlauch', knopf: 'Vorräte nehmen', gib: { munition: 48, granaten: 3 } },
   ], schritte: [
-    { art: 'funk', zeilen: [['echo', ['Spring, ich fang dich.']], ['echo', ['Jona', 'Bitte', 'Lass die Tür offen.']], ['lotse', 'Jemand bittet mich, die Rampe zu öffnen. Die Stimme ist als Kaja Voss gespeichert.'], ['lotse', 'Ich brauche deine Entscheidung. Am Funkpult, nicht gesprochen.']] },
+    { art: 'funk', zeilen: [['echo', ['Spring, ich fang dich.']], ['echo', ['Jona', 'Bitte', 'Lass die Tür offen.']], ['lotse', 'Beim Kippen der Station ist das Außentor hinter mir heruntergefallen. Hinaus kommen wir so nicht.'], ['lotse', 'Jemand bittet mich, die Rampe zu öffnen. Die Stimme ist als Kaja Voss gespeichert.'], ['lotse', 'Ich brauche deine Entscheidung. Am Funkpult, nicht gesprochen.']] },
     { art: 'nutze', orte: ['kuehlkreis'], ziel: 'Flick die gerissene Kühlleitung der Lumen', knopf: 'Leitung abdichten', halten: 8, danach: { funk: [['lotse', 'Kühlkreis 2 hält wieder Druck. Für wie lange, möchte ich lieber nicht ausrechnen.']], neu: [['kriecher', 4, 'brut3', 'jagt']], gib: { munition: 24 } } },
     { art: 'nutze', orte: ['pumpe'], ziel: 'Starte die Treibstoffpumpe', knopf: 'Pumpe anlassen', halten: 4 },
     { art: 'halte', sekunden: 120, alle: 30, ziel: 'Verteidige die Lumen, bis sie betankt ist', wellen: [[['kriecher', 4, 'brut2', 'jagt']], [['jaeger', 1, 'brut3', 'jagt']], [['kriecher', 5, 'brut4', 'jagt']], [['jaeger', 1, 'brut2', 'jagt'], ['kriecher', 2, 'brut3', 'jagt']]], danach: { gib: { munition: 48, granaten: 2 } } },
     { art: 'nutze', orte: ['funk'], ziel: 'Schalte Kajas Stimme ab', knopf: 'Funk abschalten', halten: 6, danach: { funk: [['lotse', 'Sprachzugang für Kaja Voss gelöscht. Es tut mir leid.']] } },
     { art: 'szene', id: 's10_chor' },
     { art: 'kampf', ziel: 'Besiege die Brutmutter', wellen: [[['brutmutter', 1, 'brut1', 'jagt']]], danach: { gib: { munition: 24 } } },
-    { art: 'nutze', orte: ['tor'], ziel: 'Kurble das verklemmte Hangartor auf', knopf: 'Tor kurbeln', halten: 9, danach: { funk: [['lotse', 'Tor offen. Draußen brennt schon die Luft.']], neu: [['kriecher', 3, 'brut4', 'jagt']] } },
+    { art: 'nutze', orte: ['tor'], ziel: 'Kurble das verklemmte Außentor hoch', knopf: 'Tor kurbeln', halten: 9, danach: { funk: [['lotse', 'Tor offen. Draußen brennt schon die Luft.']], neu: [['kriecher', 3, 'brut4', 'jagt']] } },
     { art: 'nutze', orte: ['klammer1', 'klammer2'], frist: 150, ziel: 'Löse die Halteklammern der Lumen', knopf: 'Klammer lösen', halten: 3, je: [
       { neu: [['kriecher', 4, 'brut2', 'jagt']], funk: [['lotse', 'Eine Klammer noch. Die Außenhaut glüht schon.']] },
       { neu: [['kriecher', 3, 'brut3', 'jagt']], funk: [['lotse', 'Frei. Edda ist an Bord. Jetzt du.']] } ] },
@@ -497,7 +497,7 @@ export const KAPITEL = [
     { art: 'nutze', orte: ['heck', 'vorrat'], ziel: 'Such im Wrack nach Verbandszeug und Decken', knopf: 'Trümmer wegräumen', halten: 5, je: [
       { funk: [['lotse', 'Die Tür zum Laderaum steht offen. Von innen aufgedrückt.']] },
       { gib: { munition: 12 }, funk: [['lotse', 'Verbandszeug. Und eine Dose Erdbeeren, leer. Edda hat nachgesehen.']] } ] },
-    { art: 'nutze', orte: ['edda'], ziel: 'Schiene Eddas Bein', knopf: 'Bein schienen', halten: 6, danach: { funk: [['edda', 'DANKE. DU HAST KALTE HÄNDE.']] } },
+    { art: 'nutze', orte: ['edda'], ziel: 'Schiene Eddas Bein', knopf: 'Bein schienen', halten: 6, danach: { funk: [['edda', 'DANKE. NIMM DIE ZWEITE TAFEL MIT. WAS ICH HIER SCHREIBE, SIEHST DU DORT.']] } },
     { art: 'nutze', orte: ['bolzen'], ziel: 'Hol den Bolzenwerfer aus der Werkzeugkiste', knopf: 'Bolzenwerfer nehmen', halten: 2, danach: { gib: { waffe: 'bolzen', bolzen: 8 }, funk: [['lotse', 'Damit hast du sonst Anker in Schiffswände geschossen. Die Bolzen kannst du wieder einsammeln.']] } },
     { art: 'geh', ort: 'aussicht', weite: 5, ziel: 'Sieh dich auf dem Grat um' },
     { art: 'kampf', ziel: 'Etwas kreist um dich', wellen: [[['laeufer', 1, 'brut1', 'jagt']], [['laeufer', 2, 'brut3', 'jagt']]], danach: { gib: { bolzen: 4 }, funk: [['lotse', 'Sie geben keinen Laut von sich. Sie haben Wärmeaugen. Leise sein nützt hier nichts, geh aus ihrer Sicht.']] } },
@@ -587,7 +587,7 @@ export const KAPITEL = [
       { neu: [['speier', 1, 'brut2', 'jagt']], gib: { gas: 30 } } ] },
     { art: 'wahl', ziel: 'Aus dem Wrack ruft eine Frau deinen Namen. Im Schnee steht frisch geschrieben: DAS BIN ICH NICHT. Wem folgst du?', optionen: [
       { text: 'Der Stimme aus dem Wrack', funk: [['echo', ['Komm', 'Ich fang dich.']], ['lotse', 'Edda spricht nicht, Jona.']], neu: [['jaeger', 1, 'brut4', 'jagt']] },
-      { text: 'Der Schrift im Schnee', richtig: true, funk: [['edda', 'GUT. ICH BIN UNTER DEM BUG.']] } ] },
+      { text: 'Der Schrift im Schnee', richtig: true, funk: [['edda', 'GUT. ICH BIN UNTER DEM BUG, AN DER KLAPPE ZUM LADERAUM.']] } ] },
     { art: 'geh', ort: 'bug', ziel: 'Geh zu Edda unter den Bug' },
     { art: 'szene', id: 's17_passagier' },
     { art: 'kampf', ziel: 'Vertreib den blinden Passagier', wellen: [[['jaeger', 1, 'brut1', 'jagt']], [['jaeger', 1, 'brut4', 'jagt'], ['laeufer', 2, 'brut2', 'jagt']]], danach: { gib: { bolzen: 6, munition: 24 }, funk: [['edda', 'EINER FEHLT NOCH. ER IST DEM LICHT NACH, RICHTUNG LAGER.']] } },
@@ -646,6 +646,7 @@ export const KAPITEL = [
     { ort: 'tank', knopf: 'Notvorrat nehmen', gib: { bolzen: 10, gas: 80, zellen: 3, munition: 36, granaten: 3 } },
   ], schritte: [
     { art: 'funk', zeilen: [['lotse', 'Ich bin wieder da. Ich bin jetzt eine Kapsel. Es ist eng.'], ['lotse', 'Die Halden ist über uns. Wir haben ein Startfenster, danach eine sehr lange Nacht.']] },
+    { art: 'nutze', orte: ['kapsel'], ziel: 'Setz das Navigationsmodul in die Kapsel ein', knopf: 'Modul einsetzen', halten: 5, danach: { funk: [['lotse', 'Ah. Jetzt weiß ich wieder, wo oben ist.']], neu: [['laeufer', 2, 'brut4', 'jagt']] } },
     { art: 'nutze', orte: ['tank'], ziel: 'Tau die Tankleitung auf', knopf: 'Leitung auftauen', halten: 7, danach: { neu: [['laeufer', 3, 'brut1', 'jagt'], ['graeber', 1, 'brut2', 'jagt']] } },
     { art: 'nutze', orte: ['energie1', 'energie2', 'energie3'], ziel: 'Setz die drei Energiezellen ein', knopf: 'Zelle einsetzen', halten: 5, je: [
       { neu: [['laeufer', 4, 'brut3', 'jagt']], gib: { bolzen: 6 } },

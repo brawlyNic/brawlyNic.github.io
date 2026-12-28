@@ -3,7 +3,7 @@ const AUGE = 1.68, RADIUS = .3, GEHEN = 2.5, LAUFEN = 4.3;
 
 export function steuerung(canvas) {
   let raum = null, kollision = [];
-  const s = { x: 0, z: 0, drehung: 0, neigung: -.03, gesperrt: false, tempo: 1, aktiv: false, schritt: null, vx: 0, vz: 0, hoehe: 0, phase: 0, wippen: 0, ruhe: 1 };
+  const s = { x: 0, z: 0, drehung: 0, neigung: -.03, gesperrt: false, tempo: 1, aktiv: false, schritt: null, vx: 0, vz: 0, hoehe: 0, phase: 0, wippen: 0, ruhe: 1, bremse: 1 };
   const tasten = new Set(), ring = document.getElementById('ring'), knubbel = ring.firstElementChild;
   const RICHTUNG = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   addEventListener('keydown', e => { if (!s.aktiv) return; if (e.code in RICHTUNG || e.code.startsWith('Shift')) { tasten.add(e.code); e.preventDefault(); } });
@@ -72,9 +72,9 @@ export function steuerung(canvas) {
     let r = jx, v = jy;
     if (s.gesperrt) r = v = 0; else if (s.aktiv) for (const t of tasten) if (RICHTUNG[t]) { r += RICHTUNG[t][0]; v += RICHTUNG[t][1]; }
     const l = Math.hypot(r, v); if (l > 1) { r /= l; v /= l; }
-    const rennt = s.sprint || tasten.has('ShiftLeft') || tasten.has('ShiftRight'), eile = s.ruhe < 1 ? GEHEN * .62 : rennt ? LAUFEN : GEHEN, c = Math.cos(s.drehung), si = Math.sin(s.drehung);
+    const rennt = s.sprint || tasten.has('ShiftLeft') || tasten.has('ShiftRight'), eile = s.ruhe < 1 ? GEHEN * .62 : rennt ? LAUFEN : GEHEN, zaeh = s.bremse ?? 1, c = Math.cos(s.drehung), si = Math.sin(s.drehung);
     const k = 1 - Math.exp(-dt * (l > .01 ? 9 : 12));
-    s.vx += ((r * c - v * si) * eile - s.vx) * k; s.vz += ((-r * si - v * c) * eile - s.vz) * k;
+    s.vx += ((r * c - v * si) * eile * zaeh - s.vx) * k; s.vz += ((-r * si - v * c) * eile * zaeh - s.vz) * k;
     const ax = s.x, az = s.z, teile = Math.ceil(Math.hypot(s.vx, s.vz) * dt / .1) || 1;
     for (let i = 0; i < teile; i++) { s.x += s.vx * dt / teile; s.z += s.vz * dt / teile; schieben(); }
     const weg = Math.hypot(s.x - ax, s.z - az), tempo = dt > 0 ? weg / dt : 0;

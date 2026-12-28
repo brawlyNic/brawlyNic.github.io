@@ -1,12 +1,12 @@
 // Spielt die Handlung ohne Bild im Zeitraffer durch und meldet Hänger, Fehler und Spielzeit.
-//   node werkzeug/raumstation/durchspielen.mjs [Kapitel-id ...] [--sek 1200] [--unsterblich] [--treffer 0.6]
+//   node werkzeug/raumstation/durchspielen.mjs [Kapitel-id ...] [--sek 1200] [--unsterblich] [--treffer 0.6] [--ab Schrittnummer]
 // Ohne Kapitel: alle, jedes für sich. Der Spieler läuft mit der Tastatur zu den Zielmarken, hält E und schießt auf das nächste sichtbare Wesen.
 // Er sucht nicht, liest nicht und verläuft sich nie: die gemessene Zeit ist die untere Grenze, ein Mensch braucht länger.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), arg = process.argv.slice(2);
 const wert = (n, s) => { const i = arg.indexOf('--' + n); return i < 0 ? s : +arg.splice(i, 2)[1]; }, schalter = n => { const i = arg.indexOf('--' + n); return i >= 0 && !!arg.splice(i, 1); };
-const SEK = wert('sek', 1500), TREFFER = wert('treffer', .6), UNSTERBLICH = schalter('unsterblich'), BILDER = process.env.BILDER || '';
+const SEK = wert('sek', 1500), TREFFER = wert('treffer', .6), AB = wert('ab', 0), UNSTERBLICH = schalter('unsterblich'), BILDER = process.env.BILDER || '';
 const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 const server = http.createServer((q, a) => { const f = path.join(WURZEL, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(WURZEL)) return a.writeHead(403).end(); fs.readFile(f, (e, d) => e ? a.writeHead(404).end() : a.writeHead(200, { 'content-type': TYP[path.extname(f)] || 'application/octet-stream', 'content-length': d.length }).end(d)); });
 await new Promise(f => server.listen(0, '127.0.0.1', f));
@@ -20,7 +20,8 @@ async function kapitel(id) {
   seite.on('response', a => { if (a.status() >= 400) log.add('fehlt: ' + a.url()); });
   await seite.goto(`http://127.0.0.1:${server.address().port}/spiele/raumstation/index.html?version=laptop&raum=${KAPITEL[nr].raum}#standbild`);
   await seite.waitForFunction(() => window.erebos?.handlung && !document.getElementById('los').disabled, null, { timeout: 180000 });
-  const r = await seite.evaluate(spielen, { nr, SEK, TREFFER, UNSTERBLICH, letztes: KAPITEL.length - 1 });
+  if (process.env.LOG) await seite.evaluate(() => { window.LOG = 1; });
+  const r = await seite.evaluate(spielen, { nr, SEK, TREFFER, UNSTERBLICH, AB, letztes: KAPITEL.length - 1 });
   if (!r.fertig) schlecht++;
   console.log(`${r.fertig ? 'ok  ' : 'FEHL'} ${id.padEnd(12)} ${(r.zeit / 60).toFixed(1).padStart(5)} min  Tode ${r.tode}  Schüsse ${r.schuesse}  Treffer ${r.treffer}  Szenen ${r.film} s  ${r.fertig ? '' : 'hängt bei ' + r.wo}`);
   for (const s of r.schritte) console.log('       ' + s);
@@ -32,11 +33,12 @@ await Promise.all([1, 2, 3].map(async () => { while (offen.length) { const id = 
 await browser.close(); server.close(); process.exit(schlecht ? 1 : 0);
 
 /** Läuft im Browser */
-async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
+async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, letztes }) {
   const e = window.erebos, h = e.handlung, ich = e.ich, schlaf = ms => new Promise(f => setTimeout(f, ms)), DT = 1 / 30, $ = id => document.getElementById(id);
   const taste = (c, an) => dispatchEvent(new KeyboardEvent(an ? 'keydown' : 'keyup', { code: c })), gedrueckt = {}, halte = (c, an) => { if (!!gedrueckt[c] !== an) { gedrueckt[c] = an; taste(c, an); } };
   HTMLCanvasElement.prototype.requestPointerLock = () => {};
   const orig = h.neu; h.neu = () => orig(nr); h.laden = h.laden; e.merker.setze('handlung', null); $('los').click(); await schlaf(50); h.neu = orig;
+  if (AB) { e.merker.setze('handlung', { ...e.merker.lies('handlung'), schritt: AB }); h.laden(); }
   const erg = { fertig: false, zeit: 0, tode: 0, schuesse: 0, treffer: 0, film: 0, schritte: [], wo: '' };
   // ---------- Wege: Raster aus den Kollisionskästen ----------
   const Z = .15; let netz = null, netzUhr = 0;
@@ -78,10 +80,11 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
   while (erg.zeit < SEK * 1) {
     for (let n = 0; n < 45; n++) {
       const los = [$('h-schluss')].find(s => s && !s.hidden);
-      if (los) { const t = los.querySelector('h2').textContent; if (/Verloren/.test(t)) { erg.tode++; if (erg.tode > 25) { erg.wo = 'zu viele Tode, ' + wo(); return erg; } los.querySelector('button').click(); pfad = null; gegner = null; break; } erg.fertig = /verglüht|Fortsetzung/.test(t); erg.wo = t; return erg; }
+      if (los) { const t = los.querySelector('h2').textContent; if (/Verloren/.test(t)) { erg.tode++; if (erg.tode > 25) { erg.wo = 'zu viele Tode, ' + wo(); return erg; } los.querySelector('button').click(); pfad = null; gegner = null; break; } erg.fertig = /verglüht|Fortsetzung|still auf Nyx/.test(t); erg.wo = t; return erg; }
       if (ich.gesperrt) { ['KeyW', 'KeyE', 'ShiftLeft', 'KeyS', 'KeyA', 'KeyD'].forEach(c => halte(c, false)); e.takt(DT); erg.zeit += DT; await schlaf(12); netz = null; continue; }
       if (UNSTERBLICH && e.leben) e.leben.unverwundbar = true;
       const s = e.merker.lies('handlung'), jetzt = s ? s.kapitel + '/' + s.schritt : '';
+      if (window.LOG && gegner?.kernLeben && n === 0) erg.schritte.push(`${erg.zeit.toFixed(0)} d${gegner.ort.distanceTo(e.kamera.position).toFixed(1)} ${gegner.plan} kl${gegner.klappeIst?.toFixed(1)} kern${gegner.kernLeben.map(x=>x|0)} l${gegner.leben|0} ${b0().aktiv} ${b0().magazin}/${b0().schuss} ${erg.schuesse}`);
       if (jetzt !== letzter && s) { if (letzter) erg.schritte.push(`${letzter} ${(erg.zeit - schrittZeit).toFixed(0)} s`); if (letzter && s.kapitel !== letzter.split('/')[0]) { erg.fertig = true; return erg; } letzter = jetzt; schrittZeit = erg.zeit; }
       if (erg.zeit - schrittZeit > 600) { erg.wo = wo() + ` bei ${ich.x.toFixed(1)}/${ich.z.toFixed(1)}, Aliens ${e.aliens?.wesen.map(w => `${w.art} ${w.zustand} ${w.ort.x.toFixed(1)}/${w.ort.y.toFixed(1)}/${w.ort.z.toFixed(1)}`).join(', ')}, Ziel ${JSON.stringify(h.ziele)}, Weg ${pfad ? pfad.rest.toFixed(2) + ' m Rest' : '-'}, Vorrat ${JSON.stringify(b0())}`; return erg; }
       const q0 = schrittVon(s), frage = document.getElementById('h-wahl');
@@ -97,8 +100,9 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
       if (n % 6 === 0) { gegner = null; let d = 99; for (const w of e.aliens?.wesen || []) { const a = w.ort.distanceTo(e.kamera.position); if (a < d && sicht(w)) { d = a; gegner = w; } } }
       const b = e.waffen?.bestand();
       // Der Koloss ist nur verwundbar, wenn nach seinem Sturm die Klappen offen stehen. Bis dahin hält man Abstand
-      const zuKlappe = gegner?.klappeIst < .5 && gegner;
-      if (!zuKlappe) flucht = null; else if (!flucht || (fluchtUhr -= DT) < 0 || Math.hypot(flucht[0] - ich.x, flucht[2] - ich.z) < 1.2) {
+      const offen = gegner?.klappeIst >= .5, kern = !offen ? gegner?.kernLeben?.findIndex(k => k > 0) : [0, 1, 2].find(i => { if (gegner.kernLeben[i] <= 0) return false; gegner.knochenOrt('kern' + i, v); rad.copy(v).sub(e.kamera.position).normalize(); return gegner.strahl(e.kamera.position, rad, 40)?.zone === 'kern'; });
+      const zuKlappe = gegner?.klappeIst != null && kern === undefined && gegner;           // die Kerne sieht man nur von der Seite und von hinten
+      if (!zuKlappe) flucht = null; else if (offen) { const a = gegner.drehung, x = gegner.ort.x - Math.sin(a) * 6, y = gegner.ort.z - Math.cos(a) * 6; if (!flucht || Math.hypot(flucht[0] - x, flucht[2] - y) > 1) { flucht = [x, 1, y]; pfad = null; } } else if (!flucht || (fluchtUhr -= DT) < 0 || Math.hypot(flucht[0] - ich.x, flucht[2] - ich.z) < 1.2) {
         fluchtUhr = 5; pfad = null; let best = -1e9; for (let i = 0; i < 60; i++) { const k = Math.floor(Math.random() * netz.zu.length); if (netz.zu[k]) continue; const x = netz.x0 + k % netz.b * Z, y = netz.z0 + Math.floor(k / netz.b) * Z, d = Math.hypot(x - gegner.ort.x, y - gegner.ort.z), w = -Math.abs(d - 13) - Math.hypot(x - ich.x, y - ich.z) * .5; if (w > best && weg(x, y, .5)?.rest < .5) { best = w; flucht = [x, 1, y]; } }
       }
       const womit = !zuKlappe && gegner && !gegner.tot && b?.pistole && waehlen(b, gegner.ort.distanceTo(e.kamera.position));
@@ -107,7 +111,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, letztes }) {
       if (womit) {
         halte('KeyE', false); halte('KeyW', false); const d = gegner.ort.distanceTo(e.kamera.position);
         halte('KeyS', d < 4); halte('KeyA', d < 9 && seite > 0); halte('KeyD', d < 9 && seite < 0); if (Math.random() < .01) seite = -seite;
-        v.copy(gegner.ort); v.y += gegner.anDecke ? -.3 : (gegner.W?.hoch || .6) * .6; if (gegner.kernLeben && gegner.knochenOrt) { const i = gegner.kernLeben.findIndex(k => k > 0); if (i >= 0) gegner.knochenOrt('kern' + i, v); }
+        v.copy(gegner.ort); v.y += gegner.anDecke ? -.3 : (gegner.W?.hoch || .6) * .6; if (gegner.kernLeben && gegner.knochenOrt) { if (kern >= 0) gegner.knochenOrt('kern' + kern, v); const best = v.distanceTo(e.kamera.position); if (womit === 'bolzen') v.y += 2.5 * (best / 62) ** 2; }
         schauen(v.x, v.y, v.z);
         if (b.aktiv !== womit) { /* wechselt noch */ }
         else if (womit !== 'pistole') { if (!zug && (abdruecken -= DT) < 0) { abdruecken = .3 + Math.random() * .3; if (womit === 'bolzen' && Math.random() > TREFFER) ich.drehung += .12; e.kamera.rotation.y = ich.drehung; e.kamera.rotation.x = ich.neigung; e.kamera.updateMatrixWorld(); if (b[womit + 'Magazin'] <= 0) e.waffen.nachladen(); else { zug = womit === 'bolzen' ? DT : womit === 'schall' ? 1.2 : .8; erg.schuesse++; e.waffen.abzug(true); } } }

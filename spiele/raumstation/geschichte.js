@@ -658,7 +658,7 @@ export const KAPITEL = [
       { text: 'Die Kapsel öffnen, vielleicht lebt er', funk: [['falkecho', ['Setz dich trotzdem.']], ['lotse', 'Das hat er schon einmal gesagt. Die Tür bleibt zu.']], neu: [['laeufer', 2, 'brut1', 'jagt']] },
       { text: 'Die Kapsel verriegeln', richtig: true, funk: [['lotse', 'Verriegelt. Es tut mir leid um ihn. Ich mochte seine Bohnen.']] } ] },
     { art: 'szene', id: 's20_koloss' },
-    { art: 'kampf', ziel: 'Besiege den Koloss', wellen: [[['koloss_befallen', 1, 'brut1', 'jagt']]], danach: { gib: { bolzen: 6, gas: 40 }, funk: [['edda', 'JETZT IST ES STILL.']] } },
+    { art: 'kampf', ziel: 'Besiege den Koloss', start: { funk: [['edda', 'DREI KERNE, OBEN AUF DEM RÜCKEN. LASS IHN GEGEN DEN FELS RENNEN, DANN KLAPPT DER PANZER AUF.']] }, wellen: [[['koloss_befallen', 1, 'brut1', 'jagt']]], danach: { gib: { bolzen: 6, gas: 40 }, funk: [['edda', 'JETZT IST ES STILL.']] } },
     { art: 'nutze', orte: ['energie2', 'funk'], frist: 180, zuspaet: 'Die Halden ist vorbeigezogen.', ziel: 'Gib den Start frei', knopf: 'Startfreigabe', halten: 5, je: [
       { funk: [['lotse', 'Zündung vorbereitet. Drei Minuten im Fenster, dann ist die Halden vorbei.']] }, { funk: [['lotse', 'Alles bereit. Es fehlt nur noch einer.']] } ] },
     { art: 'geh', ort: 'kapsel', frist: 90, zuspaet: 'Die Halden ist vorbeigezogen.', ziel: 'Steig in die Kapsel' },

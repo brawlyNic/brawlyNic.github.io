@@ -272,7 +272,7 @@ PUNKTE = {}
 def orte(k):
     p = lambda x, z, h=1.1: [round(float(x), 2), round(float(GELAENDE(x, z)) + h, 2), round(float(z), 2)]; vor = lambda q, i: p(q[0] + math.sin(math.radians(NESTER[i][2])) * .55, q[2] + math.cos(math.radians(NESTER[i][2])) * .55, .75)
     PUNKTE.update(start=p(.4, 28.4, 0), blick=0, probe=p(-3.4, 8.6, .9), nest1=vor(k[0], 0), nest2=vor(k[1], 1), nest3=vor(k[2], 2), kern=p(0, -20.6), rekorder=p(0, -22.0, 1.0), ausgang=[SCHACHT[0], 2.0, SCHACHT[1] - .9],
-                  brut1=p(-19.6, -3.2, .1), brut2=p(8.6, -24.2, .1), brut3=p(20.4, -1.0, .1), brut4=p(-17.6, 8.6, .1), glut=[[x, float(GELAENDE(x, z)) + .2, z, 2.6] for x, z, _ in NESTER], herz=[KERN[0], float(GELAENDE(*KERN)) + 3.0, KERN[1]], dampf=p(6.0, 13.4, .1),
+                  brut1=p(-19.6, -3.2, .1), brut2=p(8.6, -24.2, .1), brut3=p(19.4, -5.4, .1), brut4=p(-17.6, 8.6, .1), glut=[[x, float(GELAENDE(x, z)) + .2, z, 2.6] for x, z, _ in NESTER], herz=[KERN[0], float(GELAENDE(*KERN)) + 3.0, KERN[1]], dampf=p(6.0, 13.4, .1),
                   wege=[[1.8, 24], [2, 18], [1, 13], [-2.5, 5.5], [-12.4, 3.6], [-12, -2], [3, 0], [11.6, 3], [12, -3], [0, -9.5], [0, -15], [-5, -24], [5, -25]])
 
 

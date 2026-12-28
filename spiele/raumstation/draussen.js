@@ -24,9 +24,9 @@ export function gebiet(g) {
   return {
     titel: g.titel, untertitel: g.untertitel,
     aufbauen(spiel, raum) {
-      const p = raum.punkte, n = raum.gruppe; H = himmel(spiel.bilder, g.fassungen[''].himmel, g.berge); schnee = schneetreiben({ zahl: spiel.geraet?.leicht ? 1000 : 2000 });
-      if (p.dach) schnee.uniforms.dach.value.fromArray(p.dach);
-      wehen = schwaden({ bereich: raum.grenzen, boden: raum.boden }); n.add(H.gruppe, schnee.mesh, wehen.mesh);
+      const p = raum.punkte, n = raum.gruppe; H = himmel(spiel.bilder, g.fassungen[''].himmel, g.berge); schnee = schneetreiben({ zahl: spiel.geraet?.leicht ? 2200 : 6000 });
+      (p.dach || []).forEach((d, i) => schnee.uniforms.dach.value[i]?.fromArray(d));
+      wehen = schwaden({ bereich: raum.grenzen, boden: raum.boden, dach: p.dach }); n.add(H.gruppe, schnee.mesh, wehen.mesh);
       if (p.feuer) { brand = feuer(p.feuer); n.add(brand.mesh); } if (p.rauch) n.add(rauch(p.rauch, { hoch: 24, wind: [-9, -6] }));
       if (p.dampf) { const d = dampf(p.dampf); d.renderOrder = 6; d.userData.ohneSpiegel = true; n.add(d); }
       raum.wetter = { himmel: H, schnee, wehen, brand }; g.aufbauen?.(spiel, raum);

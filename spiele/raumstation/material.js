@@ -86,7 +86,7 @@ vec3 lack = vFarbe.rgb * mix(1.12, muster.r * 1.5 + .25, .3 + .7 * abnutzung) * 
 lack = mix(lack, lack * vec3(.40, .36, .31), schmutz * .7);
 abrieb *= smoothstep(0., .8, abnutzung);
 diffuseColor.rgb = mix(lack, vec3(.42, .43, .43) * (.6 + .7 * muster.r), abrieb);
-float weiss = schnee > 0. ? smoothstep(.42, .58, normalize(vNw).y * schnee + (grob.g - .5) * .5 + (muster.b - .5) * .3) : 0.;
+float weiss = schnee > 0. && fract(vEig.a * 2.55 + .05) < .3 ? smoothstep(.38, .62, normalize(vNw).y * schnee + (texture2D(detailM, vOrt.xz * .13 + .2).g - .5) * .8 + (grob.g - .5) * .16) : 0.;
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .68, .74), weiss);`);
     f('roughnessmap_fragment', kleber ? 'float roughnessFactor = .55;' :
       'float roughnessFactor = clamp(vEig.r + (detail.b - .5) * .9 + schmutz * .22 - .06, .06, 1.); roughnessFactor = mix(mix(roughnessFactor, .34, abrieb), .8, weiss);');

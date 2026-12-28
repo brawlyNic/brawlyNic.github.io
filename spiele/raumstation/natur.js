@@ -2,8 +2,8 @@
 import * as T from './three.min.js';
 import { allgemein, LICHT_STATION } from './material.js';
 
-/** glitzer: Schneekristalle im Licht, leuchten: Farbe des lebenden Geflechts (Anteil 4), puls: 0 bis 1 */
-export const natur = { glitzer: { value: 1 }, leuchten: { value: new T.Vector3(0, 0, 0) }, puls: { value: 1 }, helmlicht: { value: 0 } };
+/** glitzer: Schneekristalle im Licht, leuchten: Farbe des lebenden Geflechts (Anteil 4), puls: 0 bis 1, schmelz: [x, y, z, Radius] eines Lochs, das gerade ins Eis brennt */
+export const natur = { glitzer: { value: 1 }, leuchten: { value: new T.Vector3(0, 0, 0) }, puls: { value: 1 }, schmelz: { value: new T.Vector4(0, 0, 0, 0) }, glueht: { value: 0 } };
 
 export function naturMaterial(b, leicht) {
   const m = new T.MeshStandardMaterial(); if (leicht) m.defines.LEICHT = 1;
@@ -14,11 +14,12 @@ export function naturMaterial(b, leicht) {
 #include <uv_vertex>`);
     const f = (a, t) => { s.fragmentShader = s.fragmentShader.replace(`#include <${a}>`, t); };
     f('common', `uniform sampler2D licht0, licht1, fels, schnee, eis; uniform vec2 lichtMax; uniform float flackern, spiegel, strom, glitzer, puls, zeit, draussen, grau; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht, leuchten, ton;
-varying vec2 vLm; varying vec4 vAnteil; varying vec3 vOrt, vNw; vec3 nWelt; vec4 w;
+uniform vec4 schmelz; uniform float glueht; varying vec2 vLm; varying vec4 vAnteil; varying vec3 vOrt, vNw; vec3 nWelt; vec4 w; float schmelzRand;
 float hz(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 vec3 raumSpiegel(vec3 r){ return r; }
 #include <common>`);
     f('map_fragment', `
+schmelzRand = 9.; if (schmelz.w > 0. && vAnteil.y > .5) { schmelzRand = distance(vOrt, schmelz.xyz) - schmelz.w - (texture2D(eis, vOrt.xy * .35 + vOrt.z * .2).b - .4) * .5; if (schmelzRand < 0.) discard; }
 { vec3 N = normalize(vNw), an = abs(N), q = an * an; q *= q; q /= q.x + q.y + q.z; vec3 P = vOrt * .27, n = N; float fh;
 #ifdef LEICHT
   // Handy: nur die stärkste Richtung
@@ -43,13 +44,13 @@ vec3 raumSpiegel(vec3 r){ return r; }
   col = mix(col, vec3(.62, .68, .74) * (.86 + .28 * sn.b) * (.92 + .16 * gr.b), s); n = mix(n, ns, s); rau = mix(rau, .78, s);
   col = mix(col, vec3(.018, .017, .016), w.z * .94); rau = mix(rau, .72, w.z);
   col = mix(col, vec3(.030, .018, .026) * (.6 + fh), w.w); rau = mix(rau, .22, w.w);
-  nWelt = normalize(n); diffuseColor.rgb = col; diffuseColor.a = rau; }`);
+  if (schmelzRand < 1.) rau = mix(.05, rau, schmelzRand); nWelt = normalize(n); diffuseColor.rgb = col; diffuseColor.a = rau; }`);
     f('roughnessmap_fragment', 'float roughnessFactor = diffuseColor.a; diffuseColor.a = 1.;'); f('metalnessmap_fragment', 'float metalnessFactor = 0.;');
     f('normal_fragment_maps', 'normal = normalize((viewMatrix * vec4(nWelt, 0.)).xyz);');
-    f('emissivemap_fragment', `{ float ader = w.w * smoothstep(.55, .95, texture2D(eis, vOrt.xz * .23 + vOrt.y * .19).b + .25 * vAnteil.w); totalEmissiveRadiance = leuchten * ader * (.45 + .55 * sin(zeit * 1.1 - length(vOrt.xz) * .35)) * puls; }`);
+    f('emissivemap_fragment', `{ float ader = w.w * smoothstep(.55, .95, texture2D(eis, vOrt.xz * .23 + vOrt.y * .19).b + .25 * vAnteil.w); totalEmissiveRadiance = leuchten * ader * (.45 + .55 * sin(zeit * 1.1 - length(vOrt.xz) * .35)) * puls; totalEmissiveRadiance += vec3(3.2, 1.1, .25) * exp(-schmelzRand * 5.) * glueht; }`);
     f('lights_fragment_maps', LICHT_STATION + `
 { float ab = distance(vOrt, cameraPosition), nah = (1. - smoothstep(1.5, 9., ab)) * w.x * (1. - w.z);      // Kristalle blitzen auf, je nach Blickwinkel
-  if (nah > .01) { vec3 z = floor(vOrt * 130.); float k = hz(z), g = hz(z + floor((geometryViewDir.x + geometryViewDir.y * 1.7) * 14. + k * 9.)); totalEmissiveRadiance += (irradiance * .3183 + reflectedLight.directDiffuse) * step(.9972, g) * nah * 5. * glitzer; } }`);
+  if (nah > .01) { vec3 z = floor(vOrt * 130.); float k = hz(z), g = hz(z + floor((geometryViewDir.x + geometryViewDir.y * 1.7) * 14. + k * 9.)); totalEmissiveRadiance += (irradiance * .3183 + reflectedLight.directDiffuse) * step(.9986, g) * nah * 3. * glitzer; } }`);
   };
   m.customProgramCacheKey = () => 'natur' + (leicht ? 1 : 0); return m;
 }

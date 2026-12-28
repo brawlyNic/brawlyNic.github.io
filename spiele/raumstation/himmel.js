@@ -62,25 +62,25 @@ function gebirge(u, FARBE, hoehe, nah, saat) {
 /** Schneetreiben um die Kamera. staerke 0 bis 1 (Sturm), wind [x, z] in m/s */
 export function schneetreiben({ zahl = 1600, wind = [1.6, .5], staerke = .3, farbe = [.55, .62, .7] } = {}) {
   const g = new T.BufferGeometry(), sa = new Float32Array(zahl * 4); for (let i = 0; i < sa.length; i++) sa[i] = Math.random(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(zahl * 3), 3)); g.setAttribute('sa', new T.BufferAttribute(sa, 4));
-  const u = { zeit: allgemein.zeit, gr: allgemein.punkt, strom: tag, versatz: { value: new T.Vector3() }, staerke: { value: staerke }, farbe: { value: v3(farbe) }, dach: { value: new T.Vector4(0, 0, 0, 0) } }, w = new T.Vector2(...wind);
+  const u = { zeit: allgemein.zeit, gr: allgemein.punkt, strom: tag, versatz: { value: new T.Vector3() }, staerke: { value: staerke }, farbe: { value: v3(farbe) }, dach: { value: Array.from({ length: 6 }, () => new T.Vector4()) } }, w = new T.Vector2(...wind);
   const m = new T.Points(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false,
-    vertexShader: `attribute vec4 sa; uniform float zeit, gr, staerke; uniform vec3 versatz; uniform vec4 dach; varying float vA; void main(){ vec3 k = vec3(17., 9., 17.), p = sa.xyz * k + versatz * (.75 + .5 * sa.w); p += vec3(sin(zeit * 1.3 + sa.w * 40.), sin(zeit * 1.9 + sa.w * 70.) * .4, cos(zeit * 1.1 + sa.w * 90.)) * .22;
-      p = mod(p - cameraPosition + k * .5, k) - k * .5; vec3 o = p + cameraPosition; vec4 v = viewMatrix * vec4(o, 1.); gl_Position = projectionMatrix * v; gl_PointSize = clamp(gr * (.009 + .016 * sa.w * sa.w) / -v.z, 1., gr * .03);
-      vA = step(sa.x * .999 + sa.y * .0005, .25 + staerke) * smoothstep(.25, .9, -v.z) * smoothstep(8.5, 5., length(p)) * (.35 + .5 * staerke); if (o.x > dach.x && o.x < dach.y && o.z > dach.z && o.z < dach.w) vA = 0.; }`,
+    vertexShader: `attribute vec4 sa; uniform float zeit, gr, staerke; uniform vec3 versatz; uniform vec4 dach[6]; varying float vA; void main(){ vec3 k = vec3(17., 9., 17.), p = sa.xyz * k + versatz * (.75 + .5 * sa.w); p += vec3(sin(zeit * 1.3 + sa.w * 40.), sin(zeit * 1.9 + sa.w * 70.) * .4, cos(zeit * 1.1 + sa.w * 90.)) * .22;
+      p = mod(p - cameraPosition + k * .5, k) - k * .5; vec3 o = p + cameraPosition; vec4 v = viewMatrix * vec4(o, 1.); gl_Position = projectionMatrix * v; gl_PointSize = clamp(gr * (.009 + .016 * sa.w * sa.w) * (1. + 1.6 * staerke * staerke) / -v.z, 1., gr * .03);
+      vA = step(sa.x * .999 + sa.y * .0005, .2 + .8 * staerke) * smoothstep(.25, .9, -v.z) * smoothstep(8.5, 5., length(p)) * (.35 + .5 * staerke); for (int i = 0; i < 6; i++) if (o.x > dach[i].x && o.x < dach[i].y && o.z > dach[i].z && o.z < dach[i].w) vA = 0.; }`,
     fragmentShader: 'uniform vec3 farbe; uniform float strom; varying float vA; void main(){ if (vA < .01) discard; float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(farbe * strom, vA * pow(max(1. - d, 0.), 1.3)); }' }));
   m.frustumCulled = false; m.renderOrder = 4; m.userData.ohneSpiegel = true;
   return { mesh: m, uniforms: u, wind: w, takt(dt) { const k = 1 + u.staerke.value * 5, b = .75 + .35 * Math.sin(allgemein.zeit.value * .37) * Math.sin(allgemein.zeit.value * .23); u.versatz.value.x += w.x * k * b * dt; u.versatz.value.z += w.y * k * b * dt; u.versatz.value.y -= (.55 + u.staerke.value * .9) * dt; } };
 }
 
 /** Flache Schwaden, die über den Boden ziehen (Triebschnee, Nebel). boden(x, z) gibt die Höhe */
-export function schwaden({ zahl = 26, bereich = [-24, 24, -32, 32], boden = () => 0, wind = [1.6, .5], farbe = [.42, .48, .55], dichte = .16, gross = 5, hoch = .5 } = {}) {
+export function schwaden({ zahl = 26, bereich = [-24, 24, -32, 32], boden = () => 0, wind = [1.6, .5], farbe = [.42, .48, .55], dichte = .16, gross = 5, hoch = .5, dach = [] } = {}) {
   const [x0, x1, z0, z1] = bereich, B = x1 - x0, L = z1 - z0, liste = Array.from({ length: zahl }, () => ({ x: x0 + Math.random() * B, z: z0 + Math.random() * L, g: gross * (.6 + Math.random() * .9), s: Math.random() })), g = new T.BufferGeometry(), P = new Float32Array(zahl * 3), S = new Float32Array(zahl * 2);
   liste.forEach((q, i) => S.set([q.g, q.s], i * 2)); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('sa', new T.BufferAttribute(S, 2)); const u = { zeit: allgemein.zeit, gr: allgemein.punkt, strom: tag, farbe: { value: v3(farbe) }, dichte: { value: dichte } };
   const m = new T.Points(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false,
     vertexShader: 'attribute vec2 sa; uniform float gr; varying float vA, vS; void main(){ vec4 v = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * v; gl_PointSize = min(gr * sa.x / -v.z, gr * 1.6); vA = smoothstep(1.2, 5., -v.z) * smoothstep(60., 30., -v.z); vS = sa.y; }',
     fragmentShader: `uniform vec3 farbe; uniform float zeit, strom, dichte; varying float vA, vS; ${RAUSCHEN} void main(){ vec2 u = gl_PointCoord - .5; float r = length(u * vec2(1., 2.1)) * 2.; if (r > 1.) discard; float n = wert(u * vec2(3., 6.) + vS * 40. + vec2(-zeit * .25, 0.)) * .6 + wert(u * vec2(8., 15.) + vS * 70. + vec2(-zeit * .5, zeit * .05)) * .4; gl_FragColor = vec4(farbe * strom, smoothstep(1., .1, r) * smoothstep(.25, .8, n) * vA * dichte); }` }));
   m.frustumCulled = false; m.renderOrder = 3; m.userData.ohneSpiegel = true;
-  return { mesh: m, uniforms: u, wind, takt(dt) { liste.forEach((q, i) => { q.x += wind[0] * (.6 + q.s) * dt; q.z += wind[1] * (.6 + q.s) * dt; if (q.x > x1) q.x -= B; if (q.x < x0) q.x += B; if (q.z > z1) q.z -= L; if (q.z < z0) q.z += L; P.set([q.x, boden(q.x, q.z) + hoch * q.g * .4, q.z], i * 3); }); g.attributes.position.needsUpdate = true; } };
+  return { mesh: m, uniforms: u, wind, takt(dt) { liste.forEach((q, i) => { q.x += wind[0] * (.6 + q.s) * dt; q.z += wind[1] * (.6 + q.s) * dt; if (q.x > x1) q.x -= B; if (q.x < x0) q.x += B; if (q.z > z1) q.z -= L; if (q.z < z0) q.z += L; const drin = dach.some(d => q.x > d[0] - q.g * .4 && q.x < d[1] + q.g * .4 && q.z > d[2] - q.g * .4 && q.z < d[3] + q.g * .4); P.set([q.x, drin ? -99 : boden(q.x, q.z) + hoch * q.g * .4, q.z], i * 3); }); g.attributes.position.needsUpdate = true; } };
 }
 
 /** Feuer an mehreren Stellen: orte [[x, y, z, Größe], ...], ein Netz für alle */
@@ -102,6 +102,17 @@ export function rauch(orte, { hoch = 26, wind = [5, 1.5], je = 30, farbe = [.030
     vertexShader: `attribute vec4 sa; uniform float zeit, gr, hoch; uniform vec2 wind; varying float vL, vS, vA; void main(){ float l = fract(sa.x + zeit * .045), g = sa.w; vec3 p = position + vec3(wind.x * l * l + (sa.y - .5) * (1. + 4. * l), hoch * l * (.85 + .3 * sa.z) + .5, wind.y * l * l + (sa.z - .5) * (1. + 4. * l)) * vec3(g, g, g); vec4 v = viewMatrix * modelMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = min(gr * g * (1.1 + 8. * l) / -v.z, gr * 1.5); vL = l; vS = sa.y * 50.; vA = smoothstep(.5, 3., -v.z); }`,
     fragmentShader: `uniform float zeit, strom; uniform vec3 farbe, schein; varying float vL, vS, vA; ${RAUSCHEN} void main(){ vec2 u = gl_PointCoord - .5; float w = vS + zeit * .06, c = cos(w), s = sin(w); vec2 q = mat2(c, -s, s, c) * u; float n = wert(q * 4. + vS) * .55 + wert(q * 9. + vS) * .3 + wert(q * 19. + vS) * .15, r = length(u) * 2. + (n - .5) * .7; float a = smoothstep(1., .25, r) * smoothstep(0., .04, vL) * pow(1. - vL, .8) * .5 * vA; gl_FragColor = vec4(farbe * strom * (.5 + 1.6 * n - u.y) + schein * exp(-vL * 26.) * n, a); }` }));
   m.frustumCulled = false; m.renderOrder = 5; m.userData.ohneSpiegel = true; return m;
+}
+
+/** Bohrturm von Nyx-1, von weitem: Gitterturm mit warmem Flutlicht und rotem Blinklicht */
+export function fernturm(ort, hoch = 46) {
+  const g = new T.Group(), dunkel = new T.MeshBasicMaterial({ color: new T.Color(.055, .07, .09) }), kasten = new T.BoxGeometry(1, 1, 1), stab = (a, b, d) => { const m = new T.Mesh(kasten, dunkel); m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(d, d, a.distanceTo(b)); m.lookAt(b.clone().multiplyScalar(2).sub(m.position.clone().multiplyScalar(1))); m.lookAt(b); g.add(m); };
+  const e = (k, y) => { const r = 5.5 - 4.2 * y / hoch; return new T.Vector3((k & 1 ? 1 : -1) * r, y, (k & 2 ? 1 : -1) * r); }, n = 7, KANTEN = [[0, 1], [1, 3], [3, 2], [2, 0]];
+  for (let i = 0; i < n; i++) { const a = hoch * i / n, b = hoch * (i + 1) / n; for (let k = 0; k < 4; k++) stab(e(k, a), e(k, b), .55); for (const [p, q] of KANTEN) { stab(e(p, b), e(q, b), .32); stab(e(p, a), e(q, b), .24); } }
+  const schein = (farbe, y, r) => { const m = new T.Sprite(new T.ShaderMaterial({ uniforms: { farbe: { value: v3(farbe) }, k: { value: 1 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: `varying vec2 vU; void main(){ vU = uv - .5; vec4 p = modelViewMatrix * vec4(0., 0., 0., 1.); p.xy += (uv - .5) * ${r.toFixed(1)}; gl_Position = projectionMatrix * p; }`,
+    fragmentShader: 'uniform vec3 farbe; uniform float k; varying vec2 vU; void main(){ float r = length(vU) * 2.; gl_FragColor = vec4(farbe * k * (exp(-r * 26.) * 9. + exp(-r * 6.) * .35) * max(1. - r, 0.), 1.); }' })); m.position.y = y; m.renderOrder = -1; m.frustumCulled = false; g.add(m); return m.material.uniforms.k; };
+  schein([3.2, 1.9, .9], hoch * .62, 60); schein([3.2, 1.9, .9], hoch * .3, 40); const rot = schein([4, .4, .15], hoch + 1.5, 34); g.position.fromArray(ort);
+  return { gruppe: g, takt(t) { rot.value = .12 + .88 * Math.max(0, Math.sin(t * 2.2)) ** 3; } };
 }
 
 /** Trümmer von Erebos, die weit weg als Feuerstreifen niedergehen */

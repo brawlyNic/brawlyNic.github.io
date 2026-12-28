@@ -9,7 +9,7 @@ name = sys.argv[1]
 raum = importlib.import_module(name)
 x0, x1, z0, z1 = raum.GRENZEN
 for k, v in dict(PUNKTE={}, BODEN=[], TUEREN={}, STRAHLEN=None, LICHTER=[], SPIEGEL=[[x0, 0, z0], [x1, 4, z1]], SONDE=[(x0 + x1) / 2, 1.9, (z0 + z1) / 2],
-                 LEITLICHT=[0, 1, .15], DUNST=[.035, .06, .075, .0055], BELICHTUNG=2, WEITE=40, SCHNEE=0, HIMMEL=None, GELAENDE=None).items():
+                 LEITLICHT=[0, 1, .15], DUNST=[.035, .06, .075, .0055], BELICHTUNG=2, WEITE=40, SCHNEE=0, HIMMEL=None, GELAENDE=None, INNEN=None).items():
     if not hasattr(raum, k):
         setattr(raum, k, v)
 

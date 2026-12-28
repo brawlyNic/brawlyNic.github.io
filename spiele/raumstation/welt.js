@@ -73,7 +73,7 @@ export function weltstrahlen(spiel) {
     strahl(ursprung, richtung, weite = 100) {
       let best = weite, netz = null, i = -1;
       for (const n of netze) {
-        if (!n.bezug.visible) continue;
+        if (!n.bezug.visible || n.bezug.userData.offen) continue;      // offen: Loch im Eis, siehe raeume/schlucht.js
         m.copy(n.bezug.matrixWorld).invert(); o.copy(ursprung).applyMatrix4(m); d.copy(richtung).transformDirection(m);
         const t = n.strahl(o.x, o.y, o.z, d.x, d.y, d.z, best); if (t < best) { best = t; netz = n; i = n.letzte; }
       }

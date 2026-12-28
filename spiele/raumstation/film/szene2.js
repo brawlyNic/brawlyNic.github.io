@@ -2,7 +2,7 @@
 import * as T from '../three.min.js';
 import { rampe } from './abspieler.js';
 import { allgemein } from '../material.js';
-import { DUESEN, KRAGEN, RING } from './draussen.js';
+import { DUESEN, KRAGEN, RING, RISS } from './draussen.js';
 
 const v = new T.Vector3(), HAFEN = RING.aussen - .4 + 4.6;       // Vorderkante des Andockkragens an Hauptschleuse 2
 export function triebwerke(f, kraft, t) {
@@ -12,12 +12,12 @@ export function triebwerke(f, kraft, t) {
   if (Math.sin(t * 3.1) > .86) { v.set(.7, 3.24, 5).applyMatrix4(s.matrixWorld); l.an(v, 5, .35, .18, .7); }
 }
 function scheinwerfer(f, i, kraft, reich = 60) { const s = f.aussen.lumen; for (const x of [-1.05, 1.05]) { v.set(x, -.98, -7.9).applyMatrix4(s.matrixWorld); f.aussen.lichter.an(v, 2.4 * kraft, 2.2 * kraft, 1.8 * kraft, 1.1); } v.set(0, -.6, -11).applyMatrix4(s.matrixWorld); f.aussen.lampe(i, v, reich, 150 * kraft, 138 * kraft, 112 * kraft); }
-function draussen(f, x, y, z, rot = [0, 0, 0]) { const w = f.aussen; w.cockpit.gruppe.visible = false; w.lumen.visible = w.station.visible = w.truemmer.visible = true; w.tor.gruppe.visible = false; w.lumen.position.set(x, y, z); w.lumen.rotation.set(...rot); w.lumen.updateMatrixWorld(); }
+function draussen(f, x, y, z, rot = [0, 0, 0]) { const w = f.aussen; w.leck = false; w.cockpit.gruppe.visible = false; w.lumen.visible = w.station.visible = w.truemmer.visible = true; w.tor.gruppe.visible = false; w.lumen.position.set(x, y, z); w.lumen.rotation.set(...rot); w.lumen.updateMatrixWorld(); }
 const NAH = HAFEN - KRAGEN, L = { ort: 'draussen', nah: .5 };       // Lumen-Ursprung, wenn die Kragen sich berühren
 const RAUM = { ort: 'raum' };
 export const s02 = {
   id: 's02_anflug', anschluss: true,
-  zeilen: [[3.0, 's02_1'], [12.2, 's02_2'], [22.6, 's02_3'], [31.6, 's02_4'], [44.6, 's02_5'], [48.4, 's02_6'], [56.0, 's02_7']],
+  zeilen: [[3.0, 's02_1'], [12.2, 's02_2'], [22.6, 's02_3'], [31.6, 's02_4'], [44.0, 's02_5'], [48.0, 's02_8'], [50.4, 's02_6'], [56.0, 's02_7']],
   async vorbereiten(f) { f.aliens = f.spiel.aliens; },
   warten: [[57.6, async f => { if (f.spiel.raum.name !== 'deck' && f.spiel.raeume.includes('deck')) await f.spiel.wechseln('deck'); f.da = true; const m = f.spiel.raum.name === 'deck' && f.spiel.aliens?.darsteller; if (m) try { f.jaeger = await f.spiel.aliens.darsteller('jaeger'); } catch (e) { console.warn('Darsteller fehlt', e); } }]],
   async ende(f) { f.jaeger?.weg(); if (!f.da && f.spiel.raum.name !== 'deck' && f.spiel.raeume.includes('deck')) await f.spiel.wechseln('deck').catch(() => {}); },
@@ -37,11 +37,18 @@ export const s02 = {
         if (t > 7.4) { f.stoss = .5 * Math.exp(-(t - 7.4) * 4); w.gas.position.set(0, 0, HAFEN); w.gas.userData.richtung.value.set(-1, .15, 0); w.gas.userData.tempo.value = 2.4; w.gas.userData.dauer.value = .4; w.gas.userData.breite.value = 1.2; w.gas.userData.gross.value = .7; w.gas.userData.hell.value = .6; w.gas.userData.alter.value = t - 7.4; }
         for (const [x, y, z2, a, b] of [[-1.8, .85, -6.6, 1.2, 1.5], [-1.8, .85, 5.1, 2.6, 2.8], [-1.8, .85, -6.6, 4.3, 4.6], [-1.8, .85, -6.6, 6, 6.2]]) if (t > a && t < b) { v.set(x - .5, y, z2).applyMatrix4(w.lumen.matrixWorld); w.lichter.an(v, .8, .9, 1, 1.1); } } },
     // Der Kragen reißt
-    { ...L, dauer: 7.6, mm: 30, wackeln: .9, kam: [[0, [-8.4, 3.4, 83.6], [0, .2, HAFEN + .2], {}], [1, [-7.6, 2.5, 84], [0, .3, HAFEN + .7], {}]],
+    { ...L, dauer: 4.4, mm: 30, wackeln: .9, kam: [[0, [-8.4, 3.4, 83.6], [0, .2, HAFEN + .2], {}], [1, [-7.6, 2.5, 84], [0, .3, HAFEN + .7], {}]],
       bild(f, t) { const r = t - 1.5, zieh = r > 0 ? .25 * rampe(r, 0, .3) + .55 * rampe(r, 2.2, 5.6) : 0; draussen(f, .12 * zieh, .5 * zieh, NAH + zieh * 1.1, [.05 * zieh, -.035 * zieh, .07 * zieh]); const w = f.aussen; w.schatten(v.set(0, 0, 86), 14); triebwerke(f, .12 * rampe(r, 3, 5), t); const blitz = r > 0 ? Math.max(0, Math.sin(t * 37) * Math.sin(t * 53)) * Math.exp(-r * .5) : 0;
         w.lampe(0, [0, 5.4, HAFEN - 1], 20, 26, 19, 11); w.lampe(1, [-1.6, 1.4, HAFEN + .2], 14, 60 * blitz, 34 * blitz, 14 * blitz); w.lampe(2, [-4.5, -2.5, HAFEN - 2], 14, 22 * (.5 + .5 * Math.sin(t * 9)), 2, 1);
         if (r > 0) { f.stoss = Math.max(1.5 * Math.exp(-r * 2.6), .55 * Math.exp(-Math.max(0, r - 2.2) * 1.3) * +(r > 2.2), .1); const s = w.funken, g = w.gas; s.position.set(-.8, .9, HAFEN); s.userData.richtung.value.set(-.8, .55, -.25).normalize(); s.userData.tempo.value = 7; s.userData.dauer.value = 5; s.userData.breite.value = .9; s.userData.alter.value = r;
           g.position.set(-.5, .4, HAFEN); g.userData.richtung.value.set(-.8, .55, .1).normalize(); g.userData.tempo.value = 9; g.userData.dauer.value = 6; g.userData.breite.value = .32; g.userData.gross.value = 1; g.userData.hell.value = 3.2; g.userData.alter.value = r; } } },
+    // Ein Stück des Kragens schlägt in den Bug: Kühlkreis 2 reißt auf. Daran stirbt später das Triebwerk.
+    { ...L, dauer: 3.2, mm: 34, nah: .1, wackeln: .7, kam: [[0, [-4.5, 1.35, NAH - 7.4], [-1.85, .50, NAH - 5.7], {}], [1, [-3.9, .95, NAH - 6.9], [-1.9, .48, NAH - 5.55], {}]],
+      bild(f, t) { const zieh = .25 + .3 * rampe(t, 0, 3.2); draussen(f, .12 * zieh, .5 * zieh, NAH + zieh * 1.1, [.05 * zieh, -.035 * zieh, .07 * zieh]); const w = f.aussen, a = t - .55, s = w.kuehl.splitter; w.kuehl.stelle(a > 0); w.schatten(v.set(0, 0, 86), 14); w.lampe(0, [-6, 3.4, NAH - 7.4], 16, 15, 14, 12.5); w.lampe(2, [-4.5, -2.5, HAFEN - 2], 14, 14 * (.5 + .5 * Math.sin(t * 9)), 1.4, .7);
+        s.visible = true; if (a < 0) s.position.set(RISS[0] + a * 2.2, RISS[1] - a * 1.1, RISS[2] + a * 6.5); else s.position.set(RISS[0] - .2 - a * 1.7, RISS[1] + .1 + a * 1.0, RISS[2] + a * 1.9); s.rotation.set(t * 7, t * 4, t * 9);
+        w.lumen.updateMatrixWorld(); v.set(RISS[0] - .1, RISS[1], RISS[2]).applyMatrix4(w.lumen.matrixWorld); w.lampe(1, v, 9, 0, 0, 0);
+        if (a > 0) { f.stoss = 1.1 * Math.exp(-a * 3.5); const k = w.funken, g = w.gas; w.lampe(1, v, 9, 46 * Math.exp(-a * 9), 26 * Math.exp(-a * 9), 11 * Math.exp(-a * 9)); k.position.copy(v); k.userData.richtung.value.set(-.8, .5, .5).normalize(); k.userData.tempo.value = 4.5; k.userData.dauer.value = .5; k.userData.breite.value = 1.1; k.userData.gross.value = .45; k.userData.alter.value = a;
+          g.position.copy(v); g.userData.richtung.value.set(-.75, .55, .15).normalize(); g.userData.tempo.value = 3.4; g.userData.dauer.value = 4; g.userData.breite.value = .3; g.userData.gross.value = .8; g.userData.hell.value = 7; g.userData.alter.value = a + .25; w.leck = true; } } },
     // Blick aus der Schleuse: Die Lumen treibt weg, das Tor schließt sich
     { ...L, dauer: 8.2, mm: 24, nah: .1, wackeln: .8, kam: [[0, [-.25, .1, 76.1], [.3, .2, 100], {}], [1, [.05, 0, 74.9], [.2, 0, 100], {}]],
       bild(f, t) { draussen(f, .5 + t * .28, .35 + t * .16, NAH + 2.4 + t * 1.0 + t * t * .22, [.03 + t * .012, -.05 - t * .02, .06 + t * .03]); const w = f.aussen; w.station.visible = false; w.tor.gruppe.visible = true; w.tor.gruppe.position.set(0, 0, 78.6); w.tor.gruppe.rotation.y = 0; w.tor.stelle(.0 + .16 * rampe(t, 2.4, 3) + .84 * rampe(t, 3.8, 6.1)); w.schatten(w.lumen.position, 14); triebwerke(f, 0, t); scheinwerfer(f, 0, .22, 34); w.lampe(3, [0, 2.6, 77.4], 9, 5, 4.4, 3.4); w.lampe(1, [-1.4, 1.7, 76.6], 7, 5.5 * (.55 + .45 * Math.sin(t * 9)), .5, .25); w.lampe(2, [1, -1.4, 76], 6, .5, .7, .9);
@@ -67,7 +74,7 @@ export const s02 = {
     [20.6, k => { k.flaeche([51.9, 77.8, 110, 116.5], 21, { laut: .2, ein: 4, weg: 6, hell: [200, 700, 900, 200] }); k.cluster(466, 10, { laut: .028, spann: 4 }); }], [27.6, k => { k.schlag(.8, 36); k.metall(.12, 62, 4, .4); }],
     [31, k => k.strom(120, 'lowpass', 8, { laut: .35, ein: .5, weg: 2 })], [32.2, k => k.stoss(3200, 'highpass', .06, .4, .1)], [33.6, k => k.stoss(3200, 'highpass', .05, .3, .1)], [35.3, k => k.stoss(3200, 'highpass', .06, .4, .1)], [37, k => k.stoss(3200, 'highpass', .04, .3, .1)],
     [38.4, k => { k.schlag(.9, 42); k.metall(.4, 78, 3); }], [38.9, k => k.metall(.2, 131, 1.6, -.4)], [39.2, k => k.metall(.2, 118, 1.6, .4)], [39.5, k => k.stoss(1800, 'highpass', .07, 1.6, .2)],
-    [41.5, k => { k.schlag(1.1, 34); k.reissen(.42, 3, 66); k.metall(.45, 54, 3); k.strom(2600, 'highpass', 6.4, { laut: .075, ein: .05, weg: 2, bis: 1400 }); k.cluster(311, 9, { laut: .05, spann: 6 }); }], [43.7, k => { k.schlag(.9, 38); k.reissen(.36, 3.4, 84); }], [46.2, k => k.metall(.35, 71, 2.4, .3)],
+    [44.95, k => { k.schlag(1.1, 48); k.metall(.4, 160, 1.6, -.2); k.strom(3400, 'highpass', 12, { laut: .11, ein: .03, weg: 6, bis: 1900 }); }], [41.5, k => { k.schlag(1.1, 34); k.reissen(.42, 3, 66); k.metall(.45, 54, 3); k.strom(2600, 'highpass', 6.4, { laut: .075, ein: .05, weg: 2, bis: 1400 }); k.cluster(311, 9, { laut: .05, spann: 6 }); }], [43.7, k => { k.schlag(.9, 38); k.reissen(.36, 3.4, 84); }], [46.2, k => k.metall(.35, 71, 2.4, .3)],
     ...[42.5, 43.4, 44.2, 45, 45.7, 46.4, 47, 47.6, 48.2, 48.8, 49.4, 50].map(t => [t, k => k.herz(.42)]),
     [47.6, k => { k.strom(1500, 'highpass', 6, { laut: .10, ein: .1, weg: 3, bis: 500 }); k.atem(true, .12); }], [49.2, k => k.atem(false, .12)], [50, k => k.metall(.3, 96, 1.4)], [51.4, k => k.strom(300, 'bandpass', 2.4, { laut: .4, ein: .2, weg: .2, q: 2, bis: 520 })], [53.6, k => { k.schlag(1.2, 33); k.metall(.5, 49, 4); }], [54.4, k => k.stoss(900, 'lowpass', .2, 1.4, .5)],
     [55.4, k => k.strom(1500, 'bandpass', 2.6, { laut: .035, ein: .1, weg: .1, q: .6 })], [58, k => { k.flaeche([36.7, 38.9], 22, { laut: .34, ein: 5, weg: 5, hell: [120, 260, 200] }); k.atem(true, .09); }], [60, k => k.atem(false, .08)], [61, k => k.metall(.07, 330, 4, .5)], [63.6, k => k.klick(.08, -.5)], [64.6, k => k.metall(.06, 247, 5, -.5)],

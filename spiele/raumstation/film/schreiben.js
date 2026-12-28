@@ -25,7 +25,12 @@ export class Schreiber {
   /** k = 0..1; liefert die Stiftspitze [x, y] und ob sie gerade aufliegt */
   bis(k) {
     const ziel = Math.round(k * this.punkte.length); if (ziel < this.n) this.leeren(); const { g, c, fett } = this, z = wuerfeln(this.n * 31 + 5);
-    for (; this.n < ziel; this.n++) { const [x, y] = this.punkte[this.n], X = x * c.width, Y = (1 - y) * c.height; g.fillStyle = '#fff'; const r = this.dick; for (let i = 0; i < (fett ? 12 : 9); i++) { g.globalAlpha = fett ? .7 : z(.12, .6); const w = z(0, 6.28), q = r * Math.sqrt(z()); g.beginPath(); g.arc(X + Math.cos(w) * q, Y + Math.sin(w) * q, fett ? r * z(.3, .75) : z(.6, 2.2), 0, 7); g.fill(); } this.tex.needsUpdate = true; }
+    for (; this.n < ziel; this.n++) { const [x, y, neu] = this.punkte[this.n], X = x * c.width, Y = (1 - y) * c.height; g.fillStyle = g.strokeStyle = '#fff'; const r = this.dick;
+      if (fett) {          // Fingerkuppe: feste Rillen ziehen durch das Fett, der Rand bleibt weich
+        const v = this.n && !neu ? this.punkte[this.n - 1] : [x, y], U = v[0] * c.width, V = (1 - v[1]) * c.height, q = wuerfeln(99); g.lineCap = 'round';
+        for (let i = 0; i < 22; i++) { const w = i * 2.39996, d = r * .86 * Math.sqrt((i + .5) / 22), a = Math.cos(w) * d, b = Math.sin(w) * d; g.globalAlpha = q(.10, .5); g.lineWidth = r * q(.16, .5); g.beginPath(); g.moveTo(U + a, V + b); g.lineTo(X + a + .01, Y + b); g.stroke(); }
+      } else for (let i = 0; i < 9; i++) { g.globalAlpha = z(.12, .6); const w = z(0, 6.28), q = r * Math.sqrt(z()); g.beginPath(); g.arc(X + Math.cos(w) * q, Y + Math.sin(w) * q, z(.6, 2.2), 0, 7); g.fill(); }
+      this.tex.needsUpdate = true; }
     const p = this.punkte[Math.min(ziel, this.punkte.length - 1)]; return [p[0], p[1], this.punkte[Math.min(ziel, this.punkte.length - 1)][2]];
   }
 }

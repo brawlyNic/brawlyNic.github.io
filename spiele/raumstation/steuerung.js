@@ -1,5 +1,5 @@
 // Ich-Perspektive: WASD + Maus, am Handy links laufen und rechts umschauen. Dazu Kollision und Schrittbewegung.
-const AUGE = 1.68, RADIUS = .3, GEHEN = 2.5, LAUFEN = 4.3;
+const AUGE = 1.68, RADIUS = .3, ENG = RADIUS * .92, GEHEN = 2.5, LAUFEN = 4.3;
 
 export function steuerung(canvas) {
   let raum = null, kollision = [];
@@ -67,8 +67,9 @@ export function steuerung(canvas) {
     const g = raum.grenzen; s.x = Math.max(g[0], Math.min(g[1], s.x)); s.z = Math.max(g[2], Math.min(g[3], s.z));
   }
 
-  // Wo sich zwei Kästen schräg überschneiden, schiebt der eine in den anderen und man landet hinter der Wand: dann bleibt man lieber stehen
-  const frei = (x, z) => kollision.every(([cx, cz, hx, hz, w, , an]) => { if (an === false) return true; const c = Math.cos(w), si = Math.sin(w), dx = x - cx, dz = z - cz; return Math.hypot(Math.max(0, Math.abs(dx * c - dz * si) - hx), Math.max(0, Math.abs(dx * si + dz * c) - hz)) > RADIUS * .8; });
+  // Wo sich zwei Kästen schräg überschneiden, schiebt der eine in den anderen und man landet hinter der Wand. Durch zu enge Spalten käme man
+  // in Winkel, aus denen man nicht mehr herausfindet. In beiden Fällen bleibt man lieber stehen
+  const frei = (x, z, r) => kollision.every(([cx, cz, hx, hz, w, , an]) => { if (an === false) return true; const c = Math.cos(w), si = Math.sin(w), dx = x - cx, dz = z - cz; return Math.hypot(Math.max(0, Math.abs(dx * c - dz * si) - hx), Math.max(0, Math.abs(dx * si + dz * c) - hz)) > r; });
 
   s.takt = (dt, kamera) => {
     if (!raum) return;
@@ -79,7 +80,7 @@ export function steuerung(canvas) {
     const k = 1 - Math.exp(-dt * (l > .01 ? 9 : 12));
     s.vx += ((r * c - v * si) * eile * zaeh - s.vx) * k; s.vz += ((-r * si - v * c) * eile * zaeh - s.vz) * k;
     const ax = s.x, az = s.z, teile = Math.ceil(Math.hypot(s.vx, s.vz) * dt / .1) || 1;
-    for (let i = 0; i < teile; i++) { const x = s.x, z = s.z; s.x += s.vx * dt / teile; s.z += s.vz * dt / teile; schieben(); if (Math.hypot(s.x - x, s.z - z) > .25 && frei(x, z)) { s.x = x; s.z = z; } }
+    for (let i = 0; i < teile; i++) { const x = s.x, z = s.z; s.x += s.vx * dt / teile; s.z += s.vz * dt / teile; schieben(); if (!frei(s.x, s.z, ENG) && frei(x, z, ENG) || Math.hypot(s.x - x, s.z - z) > .25 && frei(x, z, RADIUS * .8)) { s.x = x; s.z = z; } }
     const weg = Math.hypot(s.x - ax, s.z - az), tempo = dt > 0 ? weg / dt : 0;
     s.hoehe += (raum.boden(s.x, s.z) - s.hoehe) * (1 - Math.exp(-dt * 14));
     const alt = Math.floor(s.phase); s.phase += weg / (eile === LAUFEN ? 1.05 : .78);

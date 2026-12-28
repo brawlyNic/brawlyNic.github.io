@@ -1,12 +1,13 @@
 // Spielt die Handlung ohne Bild im Zeitraffer durch und meldet Hänger, Fehler und Spielzeit.
-//   node werkzeug/raumstation/durchspielen.mjs [Kapitel-id ...] [--sek 1200] [--unsterblich] [--treffer 0.6] [--ab Schrittnummer]
+//   node werkzeug/raumstation/durchspielen.mjs [Kapitel-id ...] [--sek 1500] [--unsterblich] [--treffer 0.6] [--ab Schrittnummer] [--kette 5]
+//   --kette 5 spielt von jedem Kapitel aus fünf am Stück, also auch die Übergänge zwischen den Räumen
 // Ohne Kapitel: alle, jedes für sich. Der Spieler läuft mit der Tastatur zu den Zielmarken, hält E und schießt auf das nächste sichtbare Wesen.
 // Er sucht nicht, liest nicht und verläuft sich nie: die gemessene Zeit ist die untere Grenze, ein Mensch braucht länger.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), arg = process.argv.slice(2);
 const wert = (n, s) => { const i = arg.indexOf('--' + n); return i < 0 ? s : +arg.splice(i, 2)[1]; }, schalter = n => { const i = arg.indexOf('--' + n); return i >= 0 && !!arg.splice(i, 1); };
-const SEK = wert('sek', 1500), TREFFER = wert('treffer', .6), AB = wert('ab', 0), UNSTERBLICH = schalter('unsterblich'), BILDER = process.env.BILDER || '';
+const SEK = wert('sek', 1500), TREFFER = wert('treffer', .6), AB = wert('ab', 0), KETTE = wert('kette', 1), UNSTERBLICH = schalter('unsterblich'), BILDER = process.env.BILDER || '';
 const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 const server = http.createServer((q, a) => { const f = path.join(WURZEL, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(WURZEL)) return a.writeHead(403).end(); fs.readFile(f, (e, d) => e ? a.writeHead(404).end() : a.writeHead(200, { 'content-type': TYP[path.extname(f)] || 'application/octet-stream', 'content-length': d.length }).end(d)); });
 await new Promise(f => server.listen(0, '127.0.0.1', f));
@@ -21,7 +22,7 @@ async function kapitel(id) {
   await seite.goto(`http://127.0.0.1:${server.address().port}/spiele/raumstation/index.html?version=laptop&raum=${KAPITEL[nr].raum}#standbild`);
   await seite.waitForFunction(() => window.erebos?.handlung && !document.getElementById('los').disabled, null, { timeout: 180000 });
   if (process.env.LOG) await seite.evaluate(() => { window.LOG = 1; });
-  const r = await seite.evaluate(spielen, { nr, SEK, TREFFER, UNSTERBLICH, AB, letztes: KAPITEL.length - 1 });
+  const r = await seite.evaluate(spielen, { nr, SEK, TREFFER, UNSTERBLICH, AB, KETTE, letztes: KAPITEL.length - 1 });
   if (!r.fertig) schlecht++;
   console.log(`${r.fertig ? 'ok  ' : 'FEHL'} ${id.padEnd(12)} ${(r.zeit / 60).toFixed(1).padStart(5)} min  Tode ${r.tode}  Schüsse ${r.schuesse}  Treffer ${r.treffer}  Szenen ${r.film} s  ${r.fertig ? '' : 'hängt bei ' + r.wo}`);
   for (const s of r.schritte) console.log('       ' + s);
@@ -33,7 +34,7 @@ await Promise.all([1, 2, 3].map(async () => { while (offen.length) { const id = 
 await browser.close(); server.close(); process.exit(schlecht ? 1 : 0);
 
 /** Läuft im Browser */
-async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, letztes }) {
+async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, KETTE, letztes }) {
   const e = window.erebos, h = e.handlung, ich = e.ich, schlaf = ms => new Promise(f => setTimeout(f, ms)), DT = 1 / 30, $ = id => document.getElementById(id);
   const taste = (c, an) => dispatchEvent(new KeyboardEvent(an ? 'keydown' : 'keyup', { code: c })), gedrueckt = {}, halte = (c, an) => { if (!!gedrueckt[c] !== an) { gedrueckt[c] = an; taste(c, an); } };
   HTMLCanvasElement.prototype.requestPointerLock = () => {};
@@ -42,19 +43,23 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, letztes }) {
   const erg = { fertig: false, zeit: 0, tode: 0, schuesse: 0, treffer: 0, film: 0, schritte: [], wo: '' };
   // ---------- Wege: Raster aus den Kollisionskästen ----------
   const Z = .15; let netz = null, netzUhr = 0;
-  function raster() {
+  function raster(eng = .094) {
     const [x0, x1, z0, z1] = e.raum.grenzen, b = Math.ceil((x1 - x0) / Z) + 1, t = Math.ceil((z1 - z0) / Z) + 1, zu = new Uint8Array(b * t);
     const auto = Object.entries(e.raum.kasten).filter(([n]) => /tuer/.test(n)).map(([, k]) => k);       // Türen, die beim Näherkommen aufgehen
     for (const kasten of e.raum.kollision) {
       const [cx, cz, hx, hz, w, , an] = kasten; if (an === false || auto.includes(kasten)) continue; const c = Math.cos(w), s = Math.sin(w), r = Math.hypot(hx, hz) + .4;
       for (let j = Math.max(0, Math.floor((cz - r - z0) / Z)); j <= Math.min(t - 1, (cz + r - z0) / Z); j++) for (let i = Math.max(0, Math.floor((cx - r - x0) / Z)); i <= Math.min(b - 1, (cx + r - x0) / Z); i++) {
-        const dx = x0 + i * Z - cx, dz = z0 + j * Z - cz, lx = Math.max(0, Math.abs(dx * c - dz * s) - hx), lz = Math.max(0, Math.abs(dx * s + dz * c) - hz); if (lx * lx + lz * lz < .094) zu[j * b + i] = 1;
+        const dx = x0 + i * Z - cx, dz = z0 + j * Z - cz, lx = Math.max(0, Math.abs(dx * c - dz * s) - hx), lz = Math.max(0, Math.abs(dx * s + dz * c) - hz); if (lx * lx + lz * lz < eng) zu[j * b + i] = 1;
       }
     }
     return { x0, z0, b, t, zu };
   }
   function weg(zx, zz, nah) {
-    const { x0, z0, b, t, zu } = netz; let s = -1, best = 9; const si = Math.round((ich.x - x0) / Z), sj = Math.round((ich.z - z0) / Z);
+    // Steht der Spieler in einer engen Ecke, gilt der Abstand, den die Steuerung gerade noch zulässt
+    const w = suche(netz, zx, zz, nah); return w && w.rest < 1.85 ? w : suche(raster(.077), zx, zz, nah) || w;
+  }
+  function suche({ x0, z0, b, t, zu }, zx, zz, nah) {
+    let s = -1, best = 9; const si = Math.round((ich.x - x0) / Z), sj = Math.round((ich.z - z0) / Z);
     for (let j = sj - 4; j <= sj + 4; j++) for (let i = si - 4; i <= si + 4; i++) if (i >= 0 && j >= 0 && i < b && j < t && !zu[j * b + i]) { const d = Math.hypot(i - si, j - sj); if (d < best) { best = d; s = j * b + i; } }
     if (s < 0) return null;
     const her = new Int32Array(b * t).fill(-1), q = [s]; her[s] = s; let z = -1, zd = 1e9;
@@ -71,7 +76,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, letztes }) {
   function schauen(x, y, z) { const k = e.kamera.position, dx = x - k.x, dy = y - k.y, dz = z - k.z; ich.drehung = Math.atan2(-dx, -dz); ich.neigung = Math.max(-1.4, Math.min(1.4, Math.atan2(dy, Math.hypot(dx, dz)))); }
   function sicht(w) { v.copy(w.ort); v.y += (w.anDecke ? -.3 : (w.W?.hoch || .6) * .8); kopf.copy(e.kamera.position); return v.distanceTo(kopf) < (e.raum.draussen ? 24 : 16) && e.welt.frei(kopf, v); }
   const wo = () => { const s = e.merker.lies('handlung') || {}; return `${s.kapitel}/${s.schritt + 1} „${document.querySelector('#h-ziel')?.firstChild?.textContent || ''}“`; };
-  let letzter = '', schrittZeit = 0, film = '', fern = 0, peilUhr = 0; const gepeilt = new Set(); let flucht = null, fluchtUhr = 0;
+  let letzter = '', schrittZeit = 0, film = '', fern = 0, peilUhr = 0, flucht = null, fluchtUhr = 0;
   // Wer mitten im Spiel anfängt, hat die Waffen der Kapitel davor dabei
   const vorher = KAPITEL.slice(0, nr).flatMap(k => k.schritte).map(q => q.danach?.gib?.waffe).filter(Boolean); if (vorher.length) e.waffen.sammeln(0, 2, { bolzen: 10, gas: 100, zellen: 3 }); for (const w of vorher) e.waffen.sammeln(0, 0, { waffe: w });
   /** Beste Waffe für den Abstand, für die noch etwas da ist */
@@ -90,7 +95,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, letztes }) {
     const ziel = [...e.waffen.ziele].find(o => o.steht); if (ziel) { e.waffen.zielen(n === 'zielen'); schauen(ziel.mitte.x, ziel.mitte.y, ziel.mitte.z); e.kamera.rotation.y = ich.drehung; e.kamera.rotation.x = ich.neigung; e.kamera.updateMatrixWorld(); if ((uUhr % 1) < DT) { if (window.LOG) { rad.copy(ziel.mitte).sub(e.kamera.position); const l = rad.length(), w = e.welt.strahl(e.kamera.position, rad.normalize(), 30); erg.schritte.push(`Schuss auf ${ziel.x}/${ziel.z} Weite ${l.toFixed(1)} Wand ${w?.abstand.toFixed(1)}`); } if (e.waffen.bestand().magazin) e.waffen.schiessen(); else e.waffen.nachladen(); } } return true;
   }
   let zug = 0; const b0 = () => e.waffen?.bestand();
-  while (erg.zeit < SEK * 1) {
+  let kapitelZahl = 0; while (erg.zeit < SEK * KETTE) {
     for (let n = 0; n < 45; n++) {
       const los = [$('h-schluss')].find(s => s && !s.hidden);
       if (los) { const t = los.querySelector('h2').textContent; if (/Verloren/.test(t)) { erg.tode++; if (erg.tode > 25) { erg.wo = 'zu viele Tode, ' + wo(); return erg; } los.querySelector('button').click(); pfad = null; gegner = null; break; } erg.fertig = /verglüht|Fortsetzung|still auf Nyx/.test(t); erg.wo = t; return erg; }
@@ -98,7 +103,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, letztes }) {
       if (UNSTERBLICH && e.leben) e.leben.unverwundbar = true;
       const s = e.merker.lies('handlung'), jetzt = s ? s.kapitel + '/' + s.schritt : '';
       if (window.LOG && gegner?.kernLeben && n === 0) erg.schritte.push(`${erg.zeit.toFixed(0)} d${gegner.ort.distanceTo(e.kamera.position).toFixed(1)} ${gegner.plan} kl${gegner.klappeIst?.toFixed(1)} kern${gegner.kernLeben.map(x=>x|0)} l${gegner.leben|0} ${b0().aktiv} ${b0().magazin}/${b0().schuss} ${erg.schuesse}`);
-      if (jetzt !== letzter && s) { if (letzter) erg.schritte.push(`${letzter} ${(erg.zeit - schrittZeit).toFixed(0)} s`); if (letzter && s.kapitel !== letzter.split('/')[0]) { erg.fertig = true; return erg; } letzter = jetzt; schrittZeit = erg.zeit; }
+      if (jetzt !== letzter && s) { if (letzter) erg.schritte.push(`${letzter} ${(erg.zeit - schrittZeit).toFixed(0)} s`); if (letzter && s.kapitel !== letzter.split('/')[0]) { if (++kapitelZahl >= KETTE) { erg.fertig = true; return erg; } netz = pfad = gegner = null; } letzter = jetzt; schrittZeit = erg.zeit; halte('KeyE', false); }
       if (erg.zeit - schrittZeit > 600) { erg.wo = wo() + ` bei ${ich.x.toFixed(1)}/${ich.z.toFixed(1)}, Aliens ${e.aliens?.wesen.map(w => `${w.art} ${w.zustand} ${w.ort.x.toFixed(1)}/${w.ort.y.toFixed(1)}/${w.ort.z.toFixed(1)}`).join(', ')}, Ziel ${JSON.stringify(h.ziele)}, Weg ${pfad ? pfad.rest.toFixed(2) + ' m Rest' : '-'}, Vorrat ${JSON.stringify(b0())}`; return erg; }
       const q0 = schrittVon(s), frage = document.getElementById('h-wahl');
       if (!e.kameraFuehrung && q0?.art === 'szene' && !h.laeuft) { e.takt(DT); await schlaf(15); continue; }        // der Film lädt noch
@@ -135,8 +140,8 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, letztes }) {
         const kampf = !z?.length; if (lehre === true) { halte('KeyW', false); halte('KeyE', false); e.takt(DT); erg.zeit += DT; continue; } if (kampf && e.aliens?.wesen.length) { const w = e.aliens.wesen.reduce((a, c) => a.ort.distanceTo(e.kamera.position) < c.ort.distanceTo(e.kamera.position) ? a : c); ziel = [w.ort.x, 1, w.ort.z]; } if (flucht) ziel = flucht;
         halte('ShiftLeft', !!flucht || uebung === 'rennen');
         if (q0?.art === 'peile' && ziel && Math.hypot(ziel[0] - ich.x, ziel[2] - ich.z) < 1.8) {
-          halte('KeyW', false); const w = Math.atan2(-Math.sin(ich.drehung), -Math.cos(ich.drehung)), nah = q0.richtung.some((r, i) => !gepeilt.has(jetzt + i) && Math.abs(Math.atan2(Math.sin(w - r), Math.cos(w - r))) < .08);
-          if (nah) { if ((peilUhr += DT) > (q0.halten || 3) + .4) { q0.richtung.forEach((r, i) => { if (Math.abs(Math.atan2(Math.sin(w - r), Math.cos(w - r))) < .08) gepeilt.add(jetzt + i); }); peilUhr = 0; } } else { peilUhr = 0; ich.drehung += DT * .5; }
+          // Richtungen reihum halten: gezählt wird immer nur die, die gerade dran ist
+          halte('KeyW', false); peilUhr += DT; const r = q0.richtung[Math.floor(peilUhr / ((q0.halten || 3) + 1.5)) % q0.richtung.length]; ich.drehung = Math.atan2(-Math.sin(r), -Math.cos(r)); ich.neigung = 0;
         } else if (q0?.art === 'schmelze' && ziel && b?.brenner && Math.hypot(ziel[0] - ich.x, ziel[2] - ich.z) < 4) {
           halte('KeyW', false); const l = e.raum.punkte.loch || ziel; schauen(l[0], l[1], l[2]); if (b.aktiv !== 'brenner') e.waffen.wechseln('brenner'); else if (b.brennerMagazin <= 0) { zug = 0; e.waffen.abzug(false); e.waffen.nachladen(); } else if (!zug) { zug = 1; e.waffen.abzug(true); }
         } else if (ziel) {

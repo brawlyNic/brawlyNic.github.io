@@ -64,8 +64,23 @@ export class Lichter {
   an(p, r, g, b, gross) { const i = this.i++; if (i >= this.n) return; this.p.set([p.x ?? p[0], p.y ?? p[1], p.z ?? p[2]], i * 3); this.c.set([r, g, b, gross], i * 4); }
   fertig() { this.mesh.geometry.attributes.position.needsUpdate = this.mesh.geometry.attributes.licht.needsUpdate = true; }
 }
+/** Funken als kurze Leuchtstriche in Flugrichtung, so wie eine Filmkamera sie sieht */
+function funkenflug(n) {
+  const z = wuerfeln(n * 7 + 6), sa = new Float32Array(n * 16), ecke = new Float32Array(n * 8), ix = []; for (let i = 0; i < n; i++) { const s = [z(), z(), z(), z()]; for (let e = 0; e < 4; e++) { sa.set(s, (i * 4 + e) * 4); ecke.set([e >> 1, e & 1 ? 1 : -1], (i * 4 + e) * 2); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 12), 3)); g.setAttribute('sa', new T.BufferAttribute(sa, 4)); g.setAttribute('ecke', new T.BufferAttribute(ecke, 2)); g.setIndex(ix);
+  const u = { alter: { value: -1 }, gr: allgemein.punkt, richtung: { value: new T.Vector3(0, 0, 1) }, tempo: { value: 6 }, dauer: { value: 3 }, breite: { value: .6 }, gross: { value: 1 }, hell: { value: 1 } };
+  const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+    vertexShader: `attribute vec4 sa; attribute vec2 ecke; uniform float alter, gr, tempo, dauer, breite, gross; uniform vec3 richtung; varying float vA; varying vec2 vE;
+      void main(){ float t = alter - sa.w * dauer * .35, leben = .4 + sa.z * sa.z * 1.7, l = t / leben, w = sa.x * 6.283, k = sqrt(sa.y) * breite; vec3 a = normalize(cross(richtung, vec3(.3, .8, .1))), b = cross(richtung, a);
+        vec3 v = (richtung + (a * cos(w) + b * sin(w)) * k) * tempo * (.35 + 1.3 * fract(sa.z * 7.)); vec4 p = modelViewMatrix * vec4(position + v * max(t - .05, 0.), 1.), q = modelViewMatrix * vec4(position + v * t, 1.);
+        vec3 d = q.xyz - p.xyz; d /= max(length(d), 1e-5); vec3 m = mix(p.xyz, q.xyz, ecke.x), s = cross(d, normalize(m)); float sl = length(s); s = sl > 1e-3 ? s / sl : vec3(1., 0., 0.); float px = max(-m.z, .1) / gr, r = max(.011 * gross * (.6 + .8 * sa.y), px * .9);
+        vA = t < 0. || l > 1. || m.z > -.05 ? 0. : (1. - l * l) * min(1., .011 * gross / (px * .5) + .25); vE = ecke; gl_Position = projectionMatrix * vec4(m + s * ecke.y * r + d * (ecke.x * 2. - 1.) * r, 1.); if (vA <= 0.) gl_Position = vec4(9.); }`,
+    fragmentShader: 'uniform float hell; varying float vA; varying vec2 vE; void main(){ float q = 1. - vE.y * vE.y; gl_FragColor = vec4(mix(vec3(9., 2.1, .35), vec3(22., 13., 6.), vE.x * vA) * hell * vA * q * q * (.08 + .92 * vE.x * vE.x), 1.); }' }));
+  m.frustumCulled = false; m.renderOrder = 6; m.userData = u; return m;
+}
 // Funken und Gas im Vakuum: geradlinig, nur abhängig vom Alter, damit jede Szene beliebig vor- und zurückspulbar ist
 export function wolke(n, art) {
+  if (art === 'funken') return funkenflug(n);
   const g = new T.BufferGeometry(), z = wuerfeln(n * 7 + art.length), a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = z();
   g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('sa', new T.BufferAttribute(a, 4));
   const u = { alter: { value: -1 }, gr: allgemein.punkt, richtung: { value: new T.Vector3(0, 0, 1) }, tempo: { value: 6 }, dauer: { value: 3 }, breite: { value: .6 }, gross: { value: 1 }, hell: { value: 1 } }, funke = art === 'funken', feuer = art === 'feuer';
@@ -202,6 +217,21 @@ export function lumen(stoff) {
   return b.netz(stoff);
 }
 const ZEICHEN = { L: ['100', '100', '100', '100', '111'], U: ['101', '101', '101', '101', '111'], M: ['10001', '11011', '10101', '10001', '10001'], E: ['111', '100', '110', '100', '111'], N: ['1001', '1101', '1011', '1001', '1001'] };
+/** Kühlkreis 2 an der Backbordseite des Bugs: heil oder gerissen (stelle), dazu ein Splitter des Andockkragens. Hängt an der Lumen */
+export const RISS = [-1.86, .36, -5.75];
+function kuehlkreis(stoff) {
+  const g = new T.Group(), teil = tun => { const b = new Bau(); tun(b); const n = b.netz(stoff); g.add(n); return n; }, [x, y, m] = RISS, K = '#6fa7b8';
+  const rohr = (b, p) => { b.stil({ f: K, tafel: .5, met: .55, rau: .34 }); b.leitung(p, .085, 14); for (const q of p.slice(1, -1)) b.bei(...q, 0, 0, 0, () => b.dreh([[.001, -.085], [.06, -.06], [.085, 0], [.06, .06], [.001, .085]], 14)); };
+  teil(b => { rohr(b, [[-1.35, y, -7.9], [x, y, -7.3], [x, y, m - .34]]); rohr(b, [[x, y, m + .34], [x, y, -3.6], [-1.6, y, -3.3]]); rohr(b, [[-1.35, y - .24, -7.9], [x, y - .24, -7.3], [x, y - .24, -3.6], [-1.6, y - .24, -3.3]]);
+    for (const z of [-7.0, -4.9, -4.0]) { b.stil({ f: DUNKEL, met: .7, tafel: 0, rau: .5 }); b.kasten(x + .04, y - .12, z, .26, .52, .09, .02); } for (const z of [-6.75, -4.7]) { b.stil({ f: '#d2591b', tafel: 0, rau: .5 }); b.zwischen([x, y, z], [x, y, z + .13], l => b.dreh([[.09, 0], [.09, l]], 16)); } });
+  const ganz = teil(b => rohr(b, [[x, y, m - .36], [x, y, m + .36]])), riss = teil(b => { rohr(b, [[x, y, m - .36], [x - .02, y + .01, m - .20], [x - .15, y + .07, m - .06]]); rohr(b, [[x, y, m + .36], [x - .01, y - .01, m + .24], [x - .10, y - .09, m + .12]]);
+    b.stil({ f: '#15181a', tafel: 0, rau: .9 }); b.bei(x - .15, y + .07, m - .06, 1.2, -.75, 0, () => b.dreh([[.088, 0], [.10, .03], [.001, -.05]], 14)); for (let i = 0; i < 7; i++) { const w = i * .9; b.stil({ f: '#a9c6cf', met: .8, rau: .25, tafel: 0 }); b.balken([x - .15 + Math.cos(w) * .08, y + .07 + Math.sin(w) * .08, m - .07], [x - .2 + Math.cos(w) * .17, y + .1 + Math.sin(w) * .17, m + .03 + (i % 3) * .03], .035, .008); } });
+  const splitter = teil(b => { b.stil({ f: GRAU, met: .8, tafel: .3, rau: .35, weg: .3 }); b.kasten(0, 0, 0, .55, .07, .3, .02); b.stil({ f: '#d2591b', tafel: 0, rau: .5 }); b.kasten(.1, .04, 0, .12, .03, .3, .005); });
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const p = c.getContext('2d'); p.fillStyle = '#d8d3c4'; p.fillRect(0, 0, 512, 96); p.fillStyle = '#d2591b'; p.fillRect(0, 0, 26, 96); p.fillStyle = '#1b2022'; p.font = '700 66px Saira, sans-serif'; p.textBaseline = 'middle'; p.fillText('KÜHLKREIS 2', 46, 52); for (let i = 0, z = wuerfeln(3); i < 50; i++) { p.fillStyle = `rgba(70,60,48,${z(.05, .35)})`; p.fillRect(z(0, 512), z(0, 96), z(2, 40), z(1, 3)); }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const s = new T.Mesh(new T.PlaneGeometry(1.0, .1875), new T.ShaderMaterial({ uniforms: { t: { value: t } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 vU; void main(){ gl_FragColor = vec4(texture2D(t, vU).rgb * .22, 1.); }' }));
+  s.position.set(-1.79, .86, -5.3); s.rotation.y = -Math.PI / 2; g.add(s);
+  return { gruppe: g, splitter, stelle(kaputt) { ganz.visible = !kaputt; riss.visible = !!kaputt; }, schild: s };
+}
 function schrift(b, wort, x, y, z, h, s) { const d = h / 5; let q = 0; for (const c of wort) { ZEICHEN[c].forEach((zeile, r) => [...zeile].forEach((k, i) => { if (k === '1') b.kasten(x, y + (4 - r) * d, z - s * (q + i) * d, .02, d * 1.01, d * 1.01); })); q += ZEICHEN[c][0].length + 1; } }
 
 // ---------- Cockpit der Lumen (steht weit weg von der Station), Blick nach -z ----------
@@ -265,6 +295,7 @@ function tor(stoff) {
 export function draussen(renderer, planetBild) {
   const szene = new T.Scene(), stoff = huellenstoff(), all = weltall(planetBild); all.gruppe.scale.setScalar(12); all.gruppe.traverse(o => { if (o.material?.uniforms?.bild) o.material.fragmentShader = o.material.fragmentShader.replace('* 1.7;', '* .62;'); }); szene.add(all.gruppe);
   const w = { szene, all, station: station(stoff), lumen: lumen(stoff), cockpit: cockpit(stoff), tor: tor(stoff), feuer: wolke(170, 'feuer'), streifen: new Streifen(), lichter: new Lichter(), funken: wolke(420, 'funken'), gas: wolke(130, 'gas'), licht };
+  w.kuehl = kuehlkreis(stoff); w.kuehl.stelle(false); w.kuehl.splitter.visible = false; w.lumen.add(w.kuehl.gruppe);
   w.station.rotation.set(0, 0, 0); szene.add(w.station, w.lumen, w.cockpit.gruppe, w.tor.gruppe, w.lichter.mesh, w.streifen.mesh, w.funken, w.gas, w.feuer); w.tor.gruppe.visible = false;
   // Trümmerfeld vor Sektor C
   const b = new Bau(), z = wuerfeln(77); for (let i = 0; i < 130; i++) { const a = z(KAPUTT[0], KAPUTT[1]), r = 74 + Math.pow(z(), 2) * 80, p = [Math.cos(a) * r, z(-1, 1) * (4 + (r - 74) * .35), Math.sin(a) * r], g = z(.2, 1) * (r < 90 ? 1.6 : 1.1); b.s.u = i * 3; b.stil({ f: z() < .5 ? WEISS : GRAU, weg: z(.1, 1), tafel: .9, met: .3 }); b.bei(...p, z(0, 6), z(0, 6), z(0, 6), () => b.kasten(0, 0, 0, g * z(.5, 2.4), g * z(.05, .4), g * z(.5, 1.8), .04)); }
@@ -280,7 +311,7 @@ export function draussen(renderer, planetBild) {
   w.lampe = (i, p, reich, r, g, bl) => { licht.lampe.value.set([p.x ?? p[0], p.y ?? p[1], p.z ?? p[2], reich], i * 4); licht.lampeFarbe.value[i].setRGB(r, g, bl); };
   w.ring = null; all.gruppe.traverse(o => { if (o.geometry?.type === 'RingGeometry') w.ring = o; });
   w.himmel = (x, y, z, gross) => { all.gruppe.scale.setScalar(gross); all.gruppe.position.set(x, y, z); };
-  w.dunkel = () => { w.himmel(0, 0, 0, 12); licht.lampe.value.fill(0); w.lichter.leer(); w.streifen.leer(); licht.hitze.value.set(0, 0, 0); w.feuer.userData.alter.value = -1; w.ring.visible = true; w.station.position.set(0, 0, 0); w.station.rotation.set(0, 0, 0); w.funken.userData.alter.value = w.gas.userData.alter.value = -1; licht.glut.value = 1; licht.schattenAn.value = 0; };
+  w.dunkel = () => { w.kuehl.stelle(w.leck); w.kuehl.splitter.visible = false; w.himmel(0, 0, 0, 12); licht.lampe.value.fill(0); w.lichter.leer(); w.streifen.leer(); licht.hitze.value.set(0, 0, 0); w.feuer.userData.alter.value = -1; w.ring.visible = true; w.station.position.set(0, 0, 0); w.station.rotation.set(0, 0, 0); w.funken.userData.alter.value = w.gas.userData.alter.value = -1; licht.glut.value = 1; licht.schattenAn.value = 0; };
   w.weg = () => { szene.traverse(o => { o.geometry?.dispose(); }); ziel.dispose(); ziel.depthTexture.dispose(); };
   return w;
 }

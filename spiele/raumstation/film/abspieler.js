@@ -67,7 +67,7 @@ export function abspieler(spiel, szenen) {
 
   function stelle(l, t, dt) {         // Bild zur Filmzeit t
     let i = 0, ab = 0; const E = l.def.einstellungen; while (i < E.length - 1 && t >= ab + E[i].dauer) ab += E[i++].dauer;
-    const e = E[i], u = t - ab, k = klemme(u / e.dauer), aussen = e.ort !== 'raum';
+    const e = E[i], u = t - ab, schnitt = l.zuletzt !== e; l.zuletzt = e; optik.film = !l.standbild && !!dt && !spiel.geraet.leicht; if (schnitt || !dt) optik.zug = false; ende.film.value = 1; const k = klemme(u / e.dauer), aussen = e.ort !== 'raum';
     l.szene = aussen ? l.aussen.szene : null; kamera.near = aussen ? e.nah || .15 : .05; kamera.far = aussen ? 9000 : 900;
     ende.dunst.value.w = aussen ? 0 : l.vorher.dunst; ende.sfarbe.value.copy(l.vorher.sfarbe).multiplyScalar(aussen ? 0 : 1); ende.belichtung.value = aussen ? 2 : l.vorher.belichtung; allgemein.strom.value = 1;
     spiel.helm.intensity = 0; l.stoss = 0; l.schwarz = 1; l.titel = 0; if (aussen) { l.aussen.dunkel(); l.aussen.all.takt(t); }
@@ -99,7 +99,7 @@ export function abspieler(spiel, szenen) {
     l.dauern = await laden(def); await def.vorbereiten?.(l); l.bereit = true; return l;
   }
   async function aufraeumen(l) {
-    l.abmelden(); l.lampeZurueck?.(); await l.def.ende?.(l); spiel.kameraFuehrung = null; lauf = null; l.aussen?.weg(); optik.weg(); optik.an = false; kamera.near = l.vorher.nah; kamera.far = l.vorher.fern; spiel.helm.intensity = l.vorher.helm;
+    l.abmelden(); l.lampeZurueck?.(); await l.def.ende?.(l); spiel.kameraFuehrung = null; lauf = null; l.aussen?.weg(); optik.ende(); optik.an = false; ende.film.value = 0; kamera.near = l.vorher.nah; kamera.far = l.vorher.fern; spiel.helm.intensity = l.vorher.helm;
     ende.dunst.value.w = l.vorher.dunst; ende.sfarbe.value.copy(l.vorher.sfarbe); ende.belichtung.value = l.vorher.belichtung; allgemein.strom.value = spiel.raum === l.vorher.raum ? l.vorher.strom : 1; titel.style.opacity = 0;
     text.classList.remove('an'); knopf.classList.remove('an'); oben.style.height = unten.style.height = 0; setTimeout(() => { if (!lauf) wurzel.hidden = true; }, 700); document.body.classList.remove('film'); spiel.groesse();
   }

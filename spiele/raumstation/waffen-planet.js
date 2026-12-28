@@ -66,9 +66,15 @@ export function planetwaffen(g) {
 
   // ---------- Schneidbrenner ----------
   const br = bau('br_koerper', 'br_flasche', 'br_abzug'), zuend = flamme(mod.projektion, mod.sicht), eis = new Set(); zuend.mesh.position.set(0, .06, -.4); br.gruppe.add(zuend.mesh);
-  let brennt = false, brennUhr = 0, brennLang = 0, rest = 0, hitze = 0, brandAb = 0;
+  let brennt = false, brennUhr = 0, brennLang = 0, feuerRest = 0, rest = 0, hitze = 0, brandAb = 0; const brennende = new Set();
   function flammeAus() { if (!brennt) return; brennt = false; klang.flamme(false); g.melde('flamme', { an: false }); }
+  /** Flammen auf Wesen, die noch brennen (w.brand in Sekunden, zählt aliens.js herunter) */
+  function nachbrennen(dt) {
+    if (!brennende.size) { feuerRest = 0; return; } feuerRest += dt * 34; const n = Math.floor(feuerRest); feuerRest -= n;
+    for (const w of brennende) { if (!(w.brand > 0) || w.fort) { brennende.delete(w); continue; } const r = w.W.radius, h = w.W.hoch; for (let i = 0; i < n; i++) funken.setze(p2.set(w.ort.x + zf(-r, r), w.ort.y + zf(.1, 1.3) * h, w.ort.z + zf(-r, r)), p1.set(zf(-.5, .5), zf(.8, 2.4), zf(-.5, .5)), w.ort.y, 2, .12, zf(.3, .5) + r * .5, zf(.35, .7), [1, .5, .2], zf(.3, .55)); }
+  }
   function brennerTakt(dt, aktiv) {
+    nachbrennen(dt);
     hitze += ((brennt ? 1 : 0) - hitze) * (1 - Math.exp(-dt * (brennt ? 1.6 : .55))); mod.glut.value = .05 + hitze * 1.5; zuend.takt(dt, aktiv && b.brennerMagazin > 0 ? 1 + hitze : 0);
     if (!brennt) return; if (!aktiv || !g.frei() || b.brennerMagazin <= 0) { flammeAus(); if (b.brennerMagazin <= 0) { b.brennerMagazin = 0; g.zahlen(); if (b.brennerVorrat) g.nachladen(); else spiel.hinweis('Kein Gas mehr'); } return; }
     brennLang += dt; const alt = Math.ceil(b.brennerMagazin); b.brennerMagazin = Math.max(0, b.brennerMagazin - FLAMME.verbrauch * dt); if (Math.ceil(b.brennerMagazin) !== alt) g.zahlen(); g.geschossen(true);
@@ -80,7 +86,7 @@ export function planetwaffen(g) {
     g.leuchte(p2.copy(m).addScaledVector(ziel, .55), '#ff8a3c', 34 * zf(.8, 1.15), .16); stoss.x += dt * 9 * zf(-.3, 1); stoss.r += zf(-1, 1) * dt * 14; stoss.z += dt * 2.4;
     if (wand && (brandAb -= dt) < 0) { brandAb = .22; if (wand.stoff !== 'glas') narben.setze(2, wand.punkt, wand.normale, zf(.5, .9), .1); for (let i = 0; i < 4; i++) funken.setze(p2.copy(wand.punkt).addScaledVector(wand.normale, .1), p1.copy(wand.normale).multiplyScalar(zf(.2, .8)).add(p3.set(zf(-1, 1), zf(.5, 1.8), zf(-1, 1))), unten, 2, .12, zf(.35, .7), zf(.35, .8), [1, .5, .2], .5); }
     if ((brennUhr -= dt) > 0) return; brennUhr = FLAMME.takt;
-    const wirkung = { art: 'feuer', brand: 3, durchschlag: .5 }; let traf = 0; jedesZiel(z => { traf += z.kegel?.(o, d, weit + .3, FLAMME.winkel, FLAMME.menge, wirkung) || 0; }); if (traf) g.zeigeTreffer(.35); g.laerm(o, 14); g.melde('flamme', { an: true, ort: o, richtung: d, weite: weit, treffer: traf });
+    const wirkung = { art: 'feuer', brand: 3, durchschlag: .5, getroffen: [] }; let traf = 0; jedesZiel(z => { traf += z.kegel?.(o, d, weit + .3, FLAMME.winkel, FLAMME.menge, wirkung) || 0; }); for (const w of wirkung.getroffen) brennende.add(w); if (traf) g.zeigeTreffer(.35); g.laerm(o, 14); g.melde('flamme', { an: true, ort: o, richtung: d, weite: weit, treffer: traf });
     for (const e of [...eis]) { const v = p1.copy(e.mitte).sub(o), a = v.dot(d); if (a < 0 || a > FLAMME.weite + e.radius || v.addScaledVector(d, -a).length() > e.radius) continue; schmelzen(e, FLAMME.takt / e.sekunden, wand); if (e.k >= 1) break; }
   }
   function schmelzen(e, k, wand) {
@@ -89,7 +95,7 @@ export function planetwaffen(g) {
     if (Math.random() < .3) klang.zischen(w, kamera); if (e.k >= 1) { eis.delete(e); spiel.melde('geschmolzen', e.name); g.melde('geschmolzen', { name: e.name }); }
   }
   const brenner = {
-    ...br, druecken() { if (brennt) return; brennt = true; brennLang = 0; brennUhr = .08; klang.flamme(true); }, loslassen: flammeAus, takt: brennerTakt, leeren() { flammeAus(); eis.clear(); }, get laeuft() { return brennt; },
+    ...br, druecken() { if (brennt) return; brennt = true; brennLang = 0; brennUhr = .08; klang.flamme(true); }, loslassen: flammeAus, takt: brennerTakt, leeren() { flammeAus(); eis.clear(); brennende.clear(); }, get laeuft() { return brennt; },
     bewegen(z) { br.t.br_abzug.position.z = brennt ? .0045 : 0; const raus = z.laden ? sanft(z.laden.t, .3, .65) * (1 - sanft(z.laden.t, .95, 1.4)) : 0; br.t.br_flasche.position.set(-.14 * raus, -.3 * raus, .1 * raus); br.t.br_flasche.rotation.z = .5 * raus; return br.t.br_flasche.position; },
     ladeweg: t => [-.045, 0, .02, sanft(t, .02, .26) * (1 - sanft(t, 1.55, 1.85))],
     ladestufen: [[.28, () => klang.ventil()], [.42, () => klang.magazinRaus()], [1.38, () => { klang.magazinRein(); g.nachfuellen(); }], [1.6, () => klang.zuenden()]],

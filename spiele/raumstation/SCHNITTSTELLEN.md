@@ -86,7 +86,7 @@ Modelle und Texturen: `python werkzeug/raumstation/waffen.py spiele/raumstation/
 
 Ein Trefferziel kann dafür zusätzlich `kegel(ort, richtung, weite, halberWinkel, menge, wirkung)` haben, Ergebnis ist die Zahl der Getroffenen. `schaden` bekommt als viertes Argument
 `wirkung`: `{ art: 'bolzen' | 'feuer' | 'schall', durchschlag, brand, stoss, taub }`, bei der Pistole fehlt es. Werte stehen oben in `waffen-planet.js`.
-Bei Aliens ruft `kegel` für jedes getroffene Wesen `gestoert?.(art)` auf und setzt `taub` in Sekunden. `WERTE.<art>.feuer` und `.schall` sind Faktoren auf den Schaden.
+Bei Aliens ruft `kegel` für jedes getroffene Wesen `gestoert?.(art)` auf und setzt `taub` in Sekunden. Wer mit `w.brand` > 0 brennt, bekommt Flammen gezeichnet.
 Modelle und Texturen: `SATZ=planet python werkzeug/raumstation/waffen.py spiele/raumstation/daten/waffen`.
 
 ## Kreaturen (`aliens.js`, `leben.js`)

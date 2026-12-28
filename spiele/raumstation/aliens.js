@@ -204,7 +204,7 @@ export async function einrichten(spiel) {
     let n = 0; const mitte = V(), r = V(); for (const w of [...da]) {
       if (w.tot || w.fort) continue; mitte.copy(w.ort); mitte.y += w.W.hoch * (w.anDecke ? -.3 : .8); r.subVectors(mitte, ort); const d = r.length(), dick = w.W.radius + .15; if (d - dick > weite || d > dick && r.angleTo(richtung) - Math.atan(dick / d) > winkel || !sicht(ort, mitte)) continue;
       r.divideScalar(d || 1); const nah = 1 - .45 * klemme(d / weite); n++; w.gestoert?.(wirkung.art); if (wirkung.taub && w.art !== 'brutmutter') w.taub = Math.max(w.taub || 0, wirkung.taub);
-      const punkt = mitte.clone().addScaledVector(r, -Math.min(d, dick)), knochen = Math.max(0, w.rig.k.findIndex(k => w.zone(k.n) === 'rumpf')); aliens.schaden({ wesen: w, abstand: d, punkt, normale: r.clone().negate(), knochen, zone: 'rumpf' }, menge * nah * (w.W[wirkung.art] ?? 1), r.clone(), wirkung); if (w.tot || !wirkung.stoss) continue;
+      const punkt = mitte.clone().addScaledVector(r, -Math.min(d, dick)), knochen = Math.max(0, w.rig.k.findIndex(k => w.zone(k.n) === 'rumpf')); aliens.schaden({ wesen: w, abstand: d, punkt, normale: r.clone().negate(), knochen, zone: 'rumpf' }, menge * nah, r.clone(), wirkung); wirkung.getroffen?.push(w); if (w.tot || !wirkung.stoss) continue;
       const k = wirkung.stoss * nah; w.lauf.addScaledVector(p1.set(r.x, 0, r.z), k * (w.art === 'brutmutter' ? 0 : w.W.radius < .36 ? 9 : 4.5)); if (w.art !== 'brutmutter' && !['springt', 'landet', 'faellt', 'taumelt', 'schlaeft', 'decke'].includes(w.zustand)) { w.zustand = 'taumelt'; w.spiele('taumeln'); }
     } return n;
   }

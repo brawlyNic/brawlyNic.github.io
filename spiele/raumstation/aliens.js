@@ -5,14 +5,16 @@ import { vorlage, KLASSEN, klemme } from './wesen.js';
 import { alienTon } from './alien-ton.js';
 import { alienEffekte } from './alien-effekte.js';
 import { lebenspunkte } from './leben.js';
+import { tiere, TIERE, KERN_LEBEN as KERNE, tiereIn } from './planet-aliens.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), zf = (a, b) => a + Math.random() * (b - a), abst = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), HOCH = V(0, 1, 0);
 export const WERTE = {
   kriecher: { leben: 45, radius: .30, gehen: 1.1, laufen: 4.7, wenden: 9, ohr: 1, hoch: .35, tod: 'Sie waren schneller als du.' },
   jaeger: { leben: 220, radius: .42, gehen: 1.05, laufen: 5.4, wenden: 5, ohr: 1.15, hoch: 1.25, tod: 'Es hat dich gehört.' },
+  ...TIERE,      // Nyx IV: planet-aliens.js
   brutmutter: { leben: 2000, radius: 1.5, gehen: 0, laufen: 0, wenden: 0, ohr: 3, hoch: 2.4, tod: 'Der Chor kennt jetzt auch deine Stimme.' },
 };
-const ZONE = { kopf: 2, rumpf: 1, glied: .6, kern: 3 }, KERN_LEBEN = 420;
+const ZONE = { kopf: 2, rumpf: 1, glied: .6, kern: 3, panzer: .25 }, KERN_LEBEN = 420, BRAND = 14;      // BRAND: Schaden je Sekunde, solange es brennt
 
 // ---------- Wege: Raster über den Raum, von einem Ziel aus gefüllt ----------
 class Wege {
@@ -58,16 +60,17 @@ export async function einrichten(spiel) {
   const hoeheUeber = (x, z) => { const b = raum.boden(x, z), t = spiel.welt?.strahl?.(p3.set(x, b + 1.9, z), HOCH, 12); return t ? t.punkt.y : null; };
   const imBild = o => { p3.copy(o).sub(kopf); const l = p3.length(); return l < 3 || (p3.dot(blickRichtung) / l > .55 && sicht(kopf, p2.copy(o).setY(o.y + .8))); }, blickRichtung = V(0, 0, -1);
 
-  function koerper(art) { const w = new KLASSEN[art](vorlagen[art], spiel.szene, spiel); w.boden = (x, z) => raum.boden(x, z); w.beiTritt = () => { if (w.anDecke ? Math.random() < .5 : w.tempo > .4) ton.spiele('tapp', w.ort, { laut: (art === 'jaeger' ? .5 : .26) * Math.min(1.3, .45 + w.tempo * .2), hoehe: art === 'jaeger' ? .7 : 1.25, hall: .5 }); }; return w; }
+  function koerper(art) { const w = new KLASSEN[art](vorlagen[art], spiel.szene, spiel); w.boden = (x, z) => raum.boden(x, z); w.beiTritt = () => { if (WERTE[art].tier) { if (!WERTE[art].gross) ton.spiele('schnee', w.ort, { laut: Math.min(.8, .22 + w.tempo * .09), hoehe: art === 'speier' ? .7 : 1.2, hall: .2 }); return; } if (w.anDecke ? Math.random() < .5 : w.tempo > .4) ton.spiele('tapp', w.ort, { laut: (art === 'jaeger' ? .5 : .26) * Math.min(1.3, .45 + w.tempo * .2), hoehe: art === 'jaeger' ? .7 : 1.25, hall: .5 }); }; return w; }
 
   // Verzögertes läuft in Spielzeit, damit es in der Pause steht
   const plan = []; const spaeter = (f, ms) => plan.push({ t: spiel.zeit + ms / 1000, f });
 
   // ---------- Erscheinen ----------
   function erschaffen(art, o) {
-    const w = koerper(art), W = WERTE[art]; w.W = W; w.leben = w.max = o.leben || W.leben; w.zustand = 'lauert'; w.uhr = zf(0, 2); w.angriffAb = zf(.4, 1.6); w.lautAb = zf(.5, 4); w.wach = 0; w.ziel = null; w.gehoert = V(); w.fest = 0; w.los = 0; w.heimat = V(o.x, 0, o.z); w.eile = zf(.92, 1.08); w.jagtImmer = o.zustand === 'jagt'; w.kernLeben = art === 'brutmutter' ? [KERN_LEBEN, KERN_LEBEN, KERN_LEBEN] : null;
+    const w = koerper(art), W = WERTE[art]; w.W = W; w.leben = w.max = o.leben || W.leben; w.zustand = 'lauert'; w.uhr = zf(0, 2); w.angriffAb = zf(.4, 1.6); w.lautAb = zf(.5, 4); w.wach = 0; w.ziel = null; w.gehoert = V(); w.fest = 0; w.los = 0; w.heimat = V(o.x, 0, o.z); w.eile = zf(.92, 1.08); w.jagtImmer = o.zustand === 'jagt'; w.kernLeben = art === 'brutmutter' || KERNE[art] ? Array(3).fill(KERNE[art] || KERN_LEBEN) : null; w.gestoert = W.tier ? a => tier.gestoert(w, a) : null;
     let x = o.x, z = o.z; if (art !== 'brutmutter') { const G = weg(W.radius), c = G.offen(x, z, 30); if (c >= 0 && G.zu[G.zelle(x, z)]) { G.ort(c, p1); x = p1.x; z = p1.z; } }
     w.setze(x, null, z, o.drehung ?? Math.atan2(ich.x - x, ich.z - z)); da.push(w); const zu = o.zustand || 'lauert';
+    if (W.tier) { w.zustand = zu; w.sieht = false; w.still = zu === 'jagt' ? 0 : 99; w.zaehltNicht = zu === 'zieht'; if (zu === 'jagt') { w.wach = 1; w.gehoert.copy(spieler); } return w; }
     if (art === 'brutmutter') { w.zustand = zu === 'schlaeft' ? 'schlaeft' : 'kampf'; w.angriffAb = 4; if (w.zustand === 'kampf') { w.spiele('bruellen'); ton.spiele('chor', w.ort, { laut: 2.4, weit: 14, hall: 1 }); } return w; }
     if (zu === 'schlaeft') { w.zustand = 'schlaeft'; w.hocke = 1; w.vier = 1; }
     else if (zu === 'streift') { w.zustand = 'streift'; }
@@ -80,17 +83,18 @@ export async function einrichten(spiel) {
 
   // ---------- Hören ----------
   function wecken(w, ort, sicher) {
+    if (w.W.tier) { tier.wecken(w, ort, sicher); return; }
     if (w.tot || w.zustand === 'taumelt' || w.taub > 0) return; w.gehoert.copy(ort); w.still = 0; w.blickAb = 0;
     if (w.art === 'brutmutter') { if (w.zustand === 'schlaeft') { w.zustand = 'kampf'; w.spiele('bruellen'); ton.spiele('chor', w.ort, { laut: 2.4, weit: 14, hall: 1 }); } return; }
     if (w.zustand === 'decke') { w.zustand = 'faellt'; w.uhr = zf(.1, .8); return; } if (w.zustand === 'faellt' || w.zustand === 'landet' || w.zustand === 'springt') return;
     if (sicher) { if (w.zustand !== 'jagt') { const neu = w.zustand !== 'sucht'; w.zustand = 'jagt'; w.wach = 1; w.hocke = 0; if (neu || Math.random() < .3) drohen(w); } } else if (w.zustand !== 'jagt') { w.zustand = 'sucht'; w.ziel = V().copy(ort); w.uhr = 0; w.F = null; w.hocke = 0; if (w.art === 'jaeger' && !w.akt) { w.spiele('wittern', { dauer: 1.1 }); ton.spiele('klicken', w.ort, { laut: .9 }); } }
   }
   function drohen(w) { if (w.akt || w.drohtBis > spiel.zeit) return; w.drohtBis = spiel.zeit + 14; w.spiele('bruellen'); w.lauf.set(0, 0, 0); ton.spiele(w.art === 'jaeger' ? 'schrei' : 'quieken', w.ort, { laut: w.art === 'jaeger' ? 1.7 : .8, weit: w.art === 'jaeger' ? 11 : 6, hall: .9, hoehe: w.art === 'jaeger' ? .92 : 1.2 }); if (w.art === 'jaeger' && abst(w.ort, spieler) < 9) spiel.waffen?.ruetteln?.(.25); }
-  function laerm(ort, weite) { for (const w of da) { const d = abst(w.ort, ort), r = weite * w.W.ohr; if (d < r) wecken(w, ort, abst(ort, spieler) < 2.5 && (d < r * .75 || w.wach > .5)); } }
+  function laerm(ort, weite) { for (const w of da) { if (w.W.tier) { if (!w.tot) tier.laerm(w, ort, weite); continue; } const d = abst(w.ort, ort), r = weite * w.W.ohr; if (d < r) wecken(w, ort, abst(ort, spieler) < 2.5 && (d < r * .75 || w.wach > .5)); } }
   function lauschen(dt) {          // Schritte des Spielers
     const v = Math.hypot(ich.vx, ich.vz), weite = v > 3.2 ? 12 : v > 1.9 ? 3.4 : v > .4 ? 2.3 : .95; schrittLaerm = weite;
     for (const w of da) {
-      if (w.tot || w.zustand === 'taumelt' || w.taub > 0) continue; const d = abst(w.ort, spieler), r = weite * w.W.ohr * (w.zustand === 'schlaeft' ? .5 : w.zustand === 'jagt' ? 2.1 : w.zustand === 'sucht' ? 1.3 : 1);
+      if (w.tot || w.zustand === 'taumelt' || w.taub > 0 || w.W.tier && (!w.W.ohr || w.zustand === 'zieht')) continue; const d = abst(w.ort, spieler), r = weite * w.W.ohr * (w.zustand === 'schlaeft' ? .5 : w.zustand === 'jagt' ? 2.1 : w.zustand === 'sucht' ? 1.3 : 1);
       if (d < r) { w.wach = Math.min(1.2, w.wach + dt * (v > 3.2 ? 5 : .5 + 1.6 * (1 - d / r))); if (w.zustand === 'jagt') { w.gehoert.copy(spieler); w.still = 0; } else if (w.wach >= 1) wecken(w, spieler, true); else if (w.wach > .45 && w.zustand !== 'schlaeft' && w.zustand !== 'decke') { w.blickAb = 1.5; w.schau(kopf); if (w.art === 'jaeger' && !w.akt && Math.random() < dt * 1.5) { w.spiele('wittern', { dauer: 1.6 }); ton.spiele('klicken', w.ort, { laut: .8 }); } } }
       else if (w.zustand !== 'jagt') w.wach = Math.max(0, w.wach - dt * .16);
     }
@@ -109,14 +113,22 @@ export async function einrichten(spiel) {
   const spielerFeld = w => () => { const r = w.W.radius, f = felder[r]; if (f && f.t > spiel.zeit - .35) return f.F; felder[r] = { t: spiel.zeit, F: weg(r).feld(spieler.x, spieler.z) }; return felder[r].F; };
   const eigenesFeld = (w, z) => () => { if (!w.F || w.Fz?.distanceTo(z) > .6) { w.F = weg(w.W.radius).feld(z.x, z.z); w.Fz = z.clone(); } return w.F; };
   function halten(w) {            // nicht durch den Spieler laufen, nicht in Wände
-    const d = abst(w.ort, spieler), r = w.W.radius + .32; if (!w.tot && !w.anDecke && d < r && d > .001 && w.ort.y < kopf.y) { const k = (r - d) / d; w.ort.x += (w.ort.x - spieler.x) * k; w.ort.z += (w.ort.z - spieler.z) * k; }
+    const d = abst(w.ort, spieler), r = w.W.radius + .32; if (!w.tot && !w.anDecke && !w.stuermt && d < r && d > .001 && w.ort.y < kopf.y) { const k = (r - d) / d; w.ort.x += (w.ort.x - spieler.x) * k; w.ort.z += (w.ort.z - spieler.z) * k; }
     if (!w.anDecke && !w.flug) for (const o of da) if (o !== w && !o.tot && !o.anDecke && o.art !== 'brutmutter') { const r2 = (o.W.radius + w.W.radius) * 1.15, e = abst(o.ort, w.ort); if (e < r2) { const a = e > .01 ? Math.atan2(w.ort.x - o.ort.x, w.ort.z - o.ort.z) : w.saat, k = (r2 - e) * .12; w.ort.x += Math.sin(a) * k; w.ort.z += Math.cos(a) * k; } }
     const G = weg(w.W.radius); if (G.zu[G.zelle(w.ort.x, w.ort.z)]) { const c = G.offen(w.ort.x, w.ort.z); if (c >= 0) { G.ort(c, p3); w.ort.x += (p3.x - w.ort.x) * .25; w.ort.z += (p3.z - w.ort.z) * .25; } }
   }
   function treffen(w, menge, weite, winkel = .9) { const d = abst(w.ort, spieler); if (d > weite) return false; let a = Math.atan2(spieler.x - w.ort.x, spieler.z - w.ort.z) - w.drehung; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > winkel || !sicht(p1.copy(w.ort).setY(w.ort.y + w.W.hoch), kopf)) return false; leben.schaden(menge, w.ort, w.W.tod); return true; }
 
+  /** Brennend oder erschreckt: weg vom Spieler, bis es wieder klar ist */
+  function fliehen(w, dt) {
+    if (w.akt || w.anDecke || ['springt', 'landet', 'faellt', 'decke', 'schlaeft'].includes(w.zustand)) return false; const G = weg(w.W.radius);
+    if (!w.fluchtort || abst(w.ort, w.fluchtort) < .9) { w.fluchtort = null; let bw = -1e9; for (let i = 0; i < 10; i++) { const a = zf(0, 6.283), r = zf(4, 9), c = G.offen(w.ort.x + Math.sin(a) * r, w.ort.z + Math.cos(a) * r, 3); if (c < 0) continue; G.ort(c, p3); const g = abst(p3, spieler) - abst(p3, w.ort) * .3; if (g > bw) { bw = g; w.fluchtort = p3.clone(); } } }
+    if (!w.fluchtort) return false; w.vier = 1; gehen(w, w.fluchtort, eigenesFeld(w, w.fluchtort), w.W.laufen * .85, dt); return true;
+  }
+
   // ---------- Verhalten ----------
   function denken(w, dt) {
+    if (w.brand > 0) { if (fliehen(w, dt)) { w.uhr += dt; w.ort.y += (raum.boden(w.ort.x, w.ort.z) - w.ort.y) * (1 - Math.exp(-dt * 12)); return; } } else w.fluchtort = null;
     const W = w.W, d = abst(w.ort, spieler), jg = w.art === 'jaeger'; w.uhr += dt; if (w.taub > 0) w.taub -= dt; w.angriffAb -= dt; w.lautAb -= dt; w.blickAb = (w.blickAb || 0) - dt; w.still = (w.still || 0) + dt; w.erregt += ((w.zustand === 'jagt' ? 1 : w.zustand === 'sucht' ? .45 : .1) - w.erregt) * dt * 2; if (w.zustand !== 'landet') w.ort.y = w.anDecke ? w.ort.y : w.ort.y + (raum.boden(w.ort.x, w.ort.z) - w.ort.y) * (1 - Math.exp(-dt * 12)) * (w.flug ? 0 : 1);
     if (w.lautAb < 0) { const j = w.zustand === 'jagt'; w.lautAb = j ? zf(1.2, 3) : zf(2.5, 6.5); if (w.zustand !== 'schlaeft') ton.spiele(j ? 'knurren' : jg ? (Math.random() < .55 ? 'klicken' : 'atmen') : Math.random() < .6 ? 'nass' : 'klicken', w.ort, { laut: (jg ? .95 : .4) * (j ? 1.1 : .8), hoehe: jg ? 1 : 1.55 }); else ton.spiele('atmen', w.ort, { laut: .5, hoehe: .8 }); }
     // Zuerst laufende Handlungen
@@ -161,9 +173,14 @@ export async function einrichten(spiel) {
     if (w.zustand === 'jagt' && w.jagtImmer) { if (w.fest > 6 || (w.uhrFern = d > 4 && w.tempo < .15 && !w.akt ? (w.uhrFern || 0) + dt : 0) > 12) if (!imBild(w.ort)) versetzen(w); } if (w.tempo > .3) w.fest = 0;
   }
   function sprung(w) { w.zustand = 'springt'; w.traf = false; w.sv = V(); w.spiele('sprung'); ton.spiele(w.art === 'jaeger' ? 'schrei' : 'quieken', w.ort, { laut: w.art === 'jaeger' ? 1.2 : .75, hoehe: 1.25 }); }
+  /** Auch ein Tier ohne Weg zum Spieler taucht anderswo auf */
+  function haengt(w, dt) {
+    if (w.tempo > .3) w.fest = 0; w.uhrFern = w.zustand === 'jagt' && w.jagtImmer && !w.sieht && !w.akt && w.tempo < .15 && abst(w.ort, spieler) > 4 ? (w.uhrFern || 0) + dt : 0;
+    if (w.uhrFern > (w.W.gross ? 16 : 9) && !imBild(w.ort)) { versetzen(w); w.plan = null; w.ziel = null; }
+  }
   function versetzen(w) {
     w.fest = w.uhrFern = 0; const G = weg(w.W.radius), F = spielerFeld(w)(), P = Object.entries(raum.punkte).filter(([n]) => /^brut\d/.test(n)).map(([, p]) => p.length > 2 ? [p[0], p[2]] : p).concat(raum.punkte.wege || [], (raum.punkte.schaechte || []).map(p => [p[0], p[2]])), gut = []; for (let i = 0; i < 24; i++) P.push([spieler.x + zf(-9, 9), spieler.z + zf(-9, 9)]);
-    for (const [x, z] of P) { const c = G.offen(x, z, 3); if (c < 0 || F[c] === 65535) continue; const o = G.ort(c); o.y = raum.boden(o.x, o.z); if (abst(o, spieler) > 3.5 && !imBild(o)) gut.push(o); } if (!gut.length) return; const o = gut[Math.min(gut.length - 1, Math.random() * 3 | 0)]; w.setze(o.x, null, o.z); w.F = null; w.gehoert.copy(spieler); ton.spiele('tapp', o, { laut: 1 });
+    for (const [x, z] of P) { const c = G.offen(x, z, 3); if (c < 0 || F[c] === 65535) continue; const o = G.ort(c); o.y = raum.boden(o.x, o.z); if (w.art === 'graeber' && (raum.untergrund?.(o.x, o.z) || 'schnee') !== 'schnee') continue; if (abst(o, spieler) > 3.5 && !imBild(o)) gut.push(o); } if (!gut.length) return; const o = gut[Math.min(gut.length - 1, Math.random() * 3 | 0)]; w.setze(o.x, null, o.z); w.F = null; w.gehoert.copy(spieler); ton.spiele('tapp', o, { laut: 1 });
   }
 
   // ---------- Brutmutter ----------
@@ -183,19 +200,21 @@ export async function einrichten(spiel) {
   // ---------- Schaden ----------
   function verletzen(w, menge, zone, ort, richtung, art) {
     if (w.tot) return; let m = menge; if (w.art === 'brutmutter' && zone !== 'kern') m *= .35;
-    w.leben -= m; w.u.wunde.value = Math.min(1, 1 - w.leben / w.max) * .9; const gross = w.art === 'brutmutter' ? .25 : w.art === 'jaeger' ? .8 : 1.5; w.stoss(-(richtung.x * Math.sin(w.drehung) + richtung.z * Math.cos(w.drehung)) * -m * .05 * gross, zf(-1, 1) * m * .05 * gross, zf(-1, 1) * m * .04 * gross); w.gier = m;
-    if (w.leben <= 0) { sterben(w, richtung, art, menge); return; } if (w.art !== 'brutmutter') { wecken(w, spieler, true); w.lauf.addScaledVector(p3.set(richtung.x, 0, richtung.z), w.art === 'kriecher' ? m * .05 : m * .008); }
+    w.leben -= m; w.u.wunde.value = Math.min(1, 1 - w.leben / w.max) * .9; const gross = w.W.stoss ?? (w.art === 'brutmutter' ? .25 : w.art === 'jaeger' ? .8 : 1.5); w.stoss(-(richtung.x * Math.sin(w.drehung) + richtung.z * Math.cos(w.drehung)) * -m * .05 * gross, zf(-1, 1) * m * .05 * gross, zf(-1, 1) * m * .04 * gross); w.gier = m;
+    if (w.leben <= 0) { sterben(w, richtung, art, menge); return; }
+    if (w.W.tier) { wecken(w, spieler, true); if (!w.W.gross && w.art !== 'graeber') w.lauf.addScaledVector(p3.set(richtung.x, 0, richtung.z), m * .012); if (art === 'brand') return; w.sammel = (w.sammel || 0) + m; if (w.sammel > w.W.taumel && !['springt', 'zieht'].includes(w.zustand)) { w.sammel = 0; w.zustand = 'taumelt'; w.spiele('taumeln'); w.plan = w.art === 'graeber' ? 'oben' : null; ton.spiele('rasseln', w.ort, { laut: 1.1, hoehe: w.W.stimme }); } else if (Math.random() < .5) ton.spiele('zischen', w.ort, { laut: .6, hoehe: w.W.stimme }); return; }
+    if (w.art !== 'brutmutter') { wecken(w, spieler, true); w.lauf.addScaledVector(p3.set(richtung.x, 0, richtung.z), w.art === 'kriecher' ? m * .05 : m * .008); }
     w.sammel = (w.sammel || 0) + m * (zone === 'kern' ? 1.4 : 1); if (w.sammel > (w.art === 'jaeger' ? 75 : w.art === 'kriecher' ? 26 : 1e9) && w.zustand !== 'springt' && w.zustand !== 'landet' && w.zustand !== 'faellt') { w.sammel = 0; w.zustand = 'taumelt'; w.spiele('taumeln'); ton.spiele(w.art === 'jaeger' ? 'schrei' : 'quieken', w.ort, { laut: 1.1, hoehe: 1.3 }); } else if (Math.random() < .5) ton.spiele('quieken', w.ort, { laut: w.art === 'kriecher' ? .7 : .9, hoehe: w.art === 'jaeger' ? .62 : w.art === 'brutmutter' ? .4 : 1.1 });
     if (w.zustand === 'decke' || w.zustand === 'faellt') { w.zustand = 'faellt'; w.uhr = 1; }
   }
   function sterben(w, richtung) {
-    w.tot = 1; w.leben = 0; w.zustand = 'tot'; w.anDecke = false; w.ueber = w.ueber || 0; w.akt = null; w.spiele('sterben'); w.schau(null); w.sterbeUhr = 0; w.vy = 0; w.lauf.set(richtung.x, 0, richtung.z).multiplyScalar(w.art === 'kriecher' ? 2.4 : w.art === 'jaeger' ? .8 : 0); ton.spiele('roecheln', w.ort, { laut: w.art === 'kriecher' ? .7 : 1.4, hoehe: w.art === 'kriecher' ? 1.6 : w.art === 'brutmutter' ? .45 : .95, weit: w.art === 'brutmutter' ? 16 : 6 });
+    w.tot = 1; w.leben = 0; w.zustand = 'tot'; w.anDecke = false; w.ueber = w.ueber || 0; w.akt = null; w.spiele('sterben'); w.schau(null); w.sterbeUhr = 0; w.vy = 0; w.lauf.set(richtung.x, 0, richtung.z).multiplyScalar(w.art === 'kriecher' ? 2.4 : w.art === 'jaeger' ? .8 : w.art === 'laeufer' ? 2.6 : 0); if (w.W.tier) tier.gestorben(w); else ton.spiele('roecheln', w.ort, { laut: w.art === 'kriecher' ? .7 : 1.4, hoehe: w.art === 'kriecher' ? 1.6 : w.art === 'brutmutter' ? .45 : .95, weit: w.art === 'brutmutter' ? 16 : 6 });
     if (w.art === 'brutmutter') { ton.spiele('chor', w.ort, { laut: 2.6, weit: 16, hall: 1.4, hoehe: .8 }); for (const o of [...da]) if (o !== w && !o.tot && o.art === 'kriecher') spaeter(() => !o.tot && !o.fort && sterben(o, V(0, 0, 0)), zf(400, 2600)); }
-    spaeter(() => { if (!w.fort && raum) fx.lache(w.ort.x, w.ort.z, w.art === 'kriecher' ? 1.3 : w.art === 'jaeger' ? 2.3 : 7, 7); }, 700); spiel.melde('alientod', w); try { aliens.beiTod?.(w); } catch (f) { console.error(f); }
+    spaeter(() => { if (!w.fort && raum) fx.lache(w.ort.x, w.ort.z, w.W.lache || (w.art === 'kriecher' ? 1.3 : w.art === 'jaeger' ? 2.3 : 7), 7, w.W.tier && w.art !== 'koloss_befallen'); }, w.W.tier ? 1300 : 700); spiel.melde('alientod', w); try { aliens.beiTod?.(w); } catch (f) { console.error(f); }
   }
   function verwesen(w, dt) {
     w.sterbeUhr += dt; const b = raum.boden(w.ort.x, w.ort.z); if (w.ort.y > b) { w.vy -= 9.8 * dt; w.ort.y = Math.max(b, w.ort.y + w.vy * dt); w.ueber = (w.ueber || 0) * Math.exp(-dt * 6); } else w.ort.y = b; w.lauf.multiplyScalar(Math.exp(-dt * 5)); const G = weg(w.W.radius); if (G.zu[G.zelle(w.ort.x + w.lauf.x * .1, w.ort.z + w.lauf.z * .1)]) w.lauf.set(0, 0, 0);
-    const tote = da.filter(o => o.tot).length, lang = w.art === 'brutmutter' ? 1e9 : tote > 5 ? 4 : 22; if (w.sterbeUhr > lang || w.geht) { w.geht = true; w.u.vergehen.value += dt / 3.2; if (w.u.vergehen.value > 1) return true; } return false;
+    const tote = da.filter(o => o.tot).length, lang = w.art === 'brutmutter' || w.W.gross ? 1e9 : tote > 5 ? 4 : 22; if (w.sterbeUhr > lang || w.geht) { w.geht = true; w.u.vergehen.value += dt / 3.2; if (w.u.vergehen.value > 1) return true; } return false;
   }
 
   // ---------- Schnittstelle ----------
@@ -204,7 +223,7 @@ export async function einrichten(spiel) {
     let n = 0; const mitte = V(), r = V(); for (const w of [...da]) {
       if (w.tot || w.fort) continue; mitte.copy(w.ort); mitte.y += w.W.hoch * (w.anDecke ? -.3 : .8); r.subVectors(mitte, ort); const d = r.length(), dick = w.W.radius + .15; if (d - dick > weite || d > dick && r.angleTo(richtung) - Math.atan(dick / d) > winkel || !sicht(ort, mitte)) continue;
       r.divideScalar(d || 1); const nah = 1 - .45 * klemme(d / weite); n++; w.gestoert?.(wirkung.art); if (wirkung.taub && w.art !== 'brutmutter') w.taub = Math.max(w.taub || 0, wirkung.taub);
-      const punkt = mitte.clone().addScaledVector(r, -Math.min(d, dick)), knochen = Math.max(0, w.rig.k.findIndex(k => w.zone(k.n) === 'rumpf')); aliens.schaden({ wesen: w, abstand: d, punkt, normale: r.clone().negate(), knochen, zone: 'rumpf' }, menge * nah * (w.W[wirkung.art] ?? 1), r.clone(), wirkung); if (w.tot || !wirkung.stoss) continue;
+      const punkt = mitte.clone().addScaledVector(r, -Math.min(d, dick)), knochen = Math.max(0, w.rig.k.findIndex(k => w.zone(k.n) === 'rumpf')); aliens.schaden({ wesen: w, abstand: d, punkt, normale: r.clone().negate(), knochen, zone: 'rumpf' }, menge * nah, r.clone(), wirkung); wirkung.getroffen?.push(w); if (w.tot || !wirkung.stoss) continue;
       const k = wirkung.stoss * nah; w.lauf.addScaledVector(p1.set(r.x, 0, r.z), k * (w.art === 'brutmutter' ? 0 : w.W.radius < .36 ? 9 : 4.5)); if (w.art !== 'brutmutter' && !['springt', 'landet', 'faellt', 'taumelt', 'schlaeft', 'decke'].includes(w.zustand)) { w.zustand = 'taumelt'; w.spiele('taumeln'); }
     } return n;
   }
@@ -213,15 +232,17 @@ export async function einrichten(spiel) {
     leben, WERTE, beiTod: null, get wesen() { return da.filter(w => !w.tot); },
     /** o: { x, z, drehung, zustand: 'schlaeft' | 'lauert' | 'streift' | 'jagt', leben? } */
     neu(art, o) { if (!WERTE[art]) throw new Error('Unbekannte Kreatur: ' + art); if (vorlagen[art]) return erschaffen(art, o); const w = { art, o, raum, griff: { art, wesen: null } }; warten.push(w); hole(art).catch(f => { console.error(f); warten.splice(warten.indexOf(w), 1); }); return w.griff; },
-    anzahl: () => da.reduce((n, w) => n + !w.tot, 0) + warten.length,
-    leeren() { warten.length = plan.length = 0; for (const w of [...da]) entfernen(w); fx.leeren(); if (leben.tot) leben.voll(); },
+    anzahl: () => da.reduce((n, w) => n + (!w.tot && !w.zaehltNicht), 0) + warten.filter(w => w.o.zustand !== 'zieht').length,
+    leeren() { warten.length = plan.length = 0; for (const w of [...da]) entfernen(w); fx.leeren(); tier.leeren(); if (leben.tot) leben.voll(); },
     strahl(o, d, weite = 90) { let best = null; for (const w of da) { if (w.tot) continue; const t = w.strahl(o, d, best ? best.abstand : weite); if (t) best = t; } return best; },
+    /** wirkung (wahlweise): { art: 'bolzen' | 'feuer' | 'schall', durchschlag: 0 bis 1 gegen Panzer, brand: Sekunden Nachbrennen } */
     schaden(t, menge, richtung, wirkung) {
-      const w = t.wesen; if (!w || w.tot) return; const n = w.rig.k[t.knochen]?.n || ''; if (wirkung?.art !== 'feuer') { fx.blut(t.punkt, richtung, t.zone === 'kern' ? 1.6 : t.zone === 'kopf' ? 1.2 : .7); ton.spiele('nass', t.punkt, { laut: .6, hoehe: 1.2 }); } const m = menge * (ZONE[t.zone] || 1);
-      if (w.kernLeben && t.zone === 'kern') { const i = +n[4]; if (w.kernLeben[i] > 0 && (w.kernLeben[i] -= m) <= 0) { w.kerne[i] = 0; fx.blut(t.punkt, p1.copy(richtung).negate(), 4); w.spiele('taumeln'); w.angriffAb = 3; ton.spiele('schrei', w.ort, { laut: 2.2, weit: 16, hoehe: .6 }); ton.spiele('chor', w.ort, { laut: 2, weit: 16, hoehe: 1.3 }); spiel.waffen?.ruetteln?.(.4); spiel.melde('kern', w, i); if (w.kernLeben.every(k => k <= 0)) w.leben = 0; } } verletzen(w, m, t.zone, t.punkt, richtung, 'kugel');
+      const w = t.wesen; if (!w || w.tot) return; if (w.W.panzer && t.zone !== 'kern') t.zone = 'panzer'; if (wirkung?.brand) { w.brand = Math.max(w.brand || 0, wirkung.brand); w.brandAb ??= .5; } const n = w.rig.k[t.knochen]?.n || ''; const durch = wirkung?.durchschlag || 0, prallt = t.zone === 'panzer' && durch < .5; if (wirkung?.art !== 'feuer' && wirkung?.art !== 'schall') { if (prallt) { tier.effekte.schnee(t.punkt, 5, 1.6, .22); ton.spiele('schnappen', t.punkt, { laut: .8, hoehe: 1.6 }); } else { fx.blut(t.punkt, richtung, t.zone === 'kern' ? 1.6 : t.zone === 'kopf' ? 1.2 : .7, w.W.tier && w.art !== 'koloss_befallen'); ton.spiele('nass', t.punkt, { laut: .6, hoehe: 1.2 }); } } const f = ZONE[t.zone] || 1, m = menge * (f < 1 && t.zone === 'panzer' ? f + (1 - f) * durch : f) * (w.W[wirkung?.art] ?? 1);
+      if (w.kernLeben && t.zone === 'kern') { const i = +n[4]; if (w.kernLeben[i] > 0 && (w.kernLeben[i] -= m) <= 0) { w.kerne[i] = 0; fx.blut(t.punkt, p1.copy(richtung).negate(), 4, w.art === 'koloss'); w.spiele('taumeln'); w.angriffAb = 3; ton.spiele(w.art === 'koloss' ? 'dampf' : 'schrei', w.ort, { laut: 2.2, weit: 16, hoehe: .6 }); if (w.art !== 'koloss') ton.spiele('chor', w.ort, { laut: 2, weit: 16, hoehe: 1.3 }); spiel.waffen?.ruetteln?.(.4); spiel.melde('kern', w, i); if (w.kernLeben.every(k => k <= 0)) w.leben = 0; } } if (w.art === 'speier' && t.zone === 'kern' && w.sack > .4 && (w.sackLeben = (w.sackLeben ?? 110) - m) <= 0) tier.platzen(w); verletzen(w, m, t.zone, t.punkt, richtung, 'kugel');
     },
     explosion(ort, radius, menge) {
-      for (const w of [...da]) { if (w.tot) continue; p1.copy(w.ort); p1.y += w.W.hoch * (w.anDecke ? -.3 : .8); const d = Math.max(0, p1.distanceTo(ort) - w.W.radius); if (d >= radius) continue; const wand = sicht(p2.copy(ort).setY(ort.y + .15), p1) ? 1 : .25, m = menge * (1 - d / radius) * wand, r = V(w.ort.x - ort.x, .4, w.ort.z - ort.z).normalize(); fx.blut(p1, r, .5 + m / 70); if (w.kernLeben) for (let i = 0; i < 3; i++) if (w.kernLeben[i] > 60 && w.knochenOrt('kern' + i, p3).distanceTo(ort) < radius * .7) w.kernLeben[i] = Math.max(25, w.kernLeben[i] - m); verletzen(w, m * (w.art === 'brutmutter' ? 2 : 1), 'rumpf', p1, r, 'explosion'); }
+      tier.blitz(ort);
+      for (const w of [...da]) { if (w.tot || w.unten) continue; p1.copy(w.ort); p1.y += w.W.hoch * (w.anDecke ? -.3 : .8); const d = Math.max(0, p1.distanceTo(ort) - w.W.radius); if (d >= radius) continue; const wand = sicht(p2.copy(ort).setY(ort.y + .15), p1) ? 1 : .25, m = menge * (1 - d / radius) * wand, r = V(w.ort.x - ort.x, .4, w.ort.z - ort.z).normalize(); if (!w.W.panzer) fx.blut(p1, r, .5 + m / 70, w.W.tier); if (w.kernLeben && (w.klappeIst ?? 1) > .5) for (let i = 0; i < 3; i++) if (w.kernLeben[i] > 60 && w.knochenOrt('kern' + i, p3).distanceTo(ort) < radius * .7) w.kernLeben[i] = Math.max(25, w.kernLeben[i] - m); verletzen(w, m * (w.art === 'brutmutter' ? 2 : w.W.panzer ? .6 : 1), 'rumpf', p1, r, 'explosion'); }
       const d = kopf.distanceTo(ort); if (d < radius) leben.schaden(menge * .45 * (1 - d / radius) * (sicht(p2.copy(ort).setY(ort.y + .15), kopf) ? 1 : .25), ort, 'Deine eigene Granate.');
     },
     laerm, kegel,
@@ -234,16 +255,20 @@ export async function einrichten(spiel) {
     ton, takt,
   };
 
+  /** Nachbrennen: alle halbe Sekunde ein Stück Schaden */
+  function brennen(w, dt) { if (!(w.brand > 0)) return; w.brand -= dt; w.brandAb = (w.brandAb ?? .5) - dt; if (w.brandAb > 0) return; w.brandAb = .5; verletzen(w, BRAND * .5 * (w.W.feuer ?? 1), 'rumpf', w.ort, V(), 'brand'); }
+  const tier = tiere({ spiel, ton, leben, fx, ich, da, spieler, kopf, weg, gehen, drehen, steh, sicht, treffen, spielerFeld, eigenesFeld, spaeter, imBild, erschaffen, entfernen, sterben, verletzen });
   function takt(dt) {
     if (!raum) return; for (let i = plan.length - 1; i >= 0; i--) if (spiel.zeit >= plan[i].t) plan.splice(i, 1)[0].f(); const film = !!spiel.kameraFuehrung && !leben.tot; ton.takt(spiel.kamera); spieler.set(ich.x, ich.hoehe || 0, ich.z); if (!film) kopf.set(ich.x, (ich.hoehe || 0) + 1.6, ich.z); spiel.kamera.getWorldDirection(blickRichtung);
     if (!film) { if (!leben.tot && spiel.laeuft !== false) lauschen(dt); feldUhr -= dt; if (feldUhr < 0) { feldUhr = 1; for (const r in wege) if (wege[r].merkmal() !== wege[r].stand) { wege[r].neu(); felder = {}; for (const w of da) w.F = null; } } angreifer = da.reduce((n, w) => n + (!w.tot && (w.zustand === 'springt' || ['schlag', 'umarmung'].includes(w.akt?.name))), 0); }
-    for (const w of [...da]) { w.netz.visible = !film || w.bleibt === true; if (film) continue; if (w.tot) { if (verwesen(w, dt)) { entfernen(w); continue; } } else { w.art === 'brutmutter' ? brut(w, dt) : denken(w, dt); if (w.art !== 'brutmutter' && w.zustand !== 'decke') halten(w); } w.takt(dt); }
+    for (const w of [...da]) { w.netz.visible = !film || w.bleibt === true; if (film) continue; if (w.tot) { if (verwesen(w, dt)) { entfernen(w); continue; } } else { brennen(w, dt); if (w.tot || w.fort) continue; w.art === 'brutmutter' ? brut(w, dt) : w.W.tier ? (tier.denken(w, dt), haengt(w, dt)) : denken(w, dt); if (w.fort) continue; if (w.art !== 'brutmutter' && w.zustand !== 'decke' && w.zustand !== 'zieht' && !w.unten) halten(w); } w.takt(dt); }
+    if (!film) tier.takt(dt);
     for (const w of darsteller) w.takt(dt); fx.takt(dt, film ? darsteller : da.concat(darsteller));
     // Nachgeahmte Stimmen: nur wenn etwas in der Nähe lauert oder streift
     if (!film && (stimmeUhr -= dt) < 0) { stimmeUhr = zf(16, 34); const w = da.find(x => !x.tot && x.art === 'jaeger' && ['lauert', 'streift', 'sucht'].includes(x.zustand) && abst(x.ort, spieler) < 16); if (w) { ton.spiele('stimme', w.ort, { laut: 1, weit: 7, hall: .9 }); w.kiefer = .5; spaeter(() => { w.kiefer = 0; }, 1500); } }
   }
 
-  spiel.an('raum', r => { for (const w of [...da]) entfernen(w); for (const w of [...darsteller]) w.weg(); fx.leeren(); warten.length = plan.length = 0; raum = r; wege = {}; felder = {}; if (r.name === 'hangar') hole('brutmutter').catch(console.error); });
+  spiel.an('raum', r => { for (const w of [...da]) entfernen(w); for (const w of [...darsteller]) w.weg(); fx.leeren(); tier.leeren(); warten.length = plan.length = 0; raum = r; wege = {}; felder = {}; if (r.name === 'hangar') hole('brutmutter').catch(console.error); for (const n of tiereIn(r.name)) hole(n).catch(console.error); });
   spiel.an('takt', takt); spiel.an('start', () => ton.vorbereiten()); const anmelden = () => spiel.waffen?.ziele?.add(aliens); if (spiel.waffen) anmelden(); else spiel.an('waffen', anmelden);
   await Promise.all([hole('kriecher'), hole('jaeger')]);
 }

@@ -65,7 +65,7 @@ export function waffenton(klang) {
   const aus = (l, dauer) => { for (const x of l) { x.a.gain.cancelScheduledValues(0); x.a.gain.setTargetAtTime(0, ctx.currentTime, dauer); x.s.stop(ctx.currentTime + dauer * 7); } };
   Object.assign(T, {
     // Druckluft: kurz und dumpf, kein Knall
-    bolzen() { const m = mitte(), v = z(.95, 1.06); rausch(m, 1500 * v, 260, 'lowpass', .8, .62, .11, .16); rausch(m, 5200, 2400, 'bandpass', 1.2, .16, .2, .08, .012); tonfall(m, 150 * v, 58, .75, .1, .1); klick(.22, 1700, .03, .1); },
+    bolzen() { const m = mitte(), v = z(.95, 1.06); rausch(m, 1500 * v, 260, 'lowpass', .8, .34, .11, .16); rausch(m, 5200, 2400, 'bandpass', 1.2, .1, .2, .08, .012); tonfall(m, 150 * v, 58, .4, .1, .1); klick(.22, 1700, .03, .1); },
     spannen() { klick(.26, 1500, 0, .15); klick(.34, 2300, .17, .2); const m = mitte(); rausch(m, 1200, 2600, 'bandpass', 2.4, .09, .16, .08, .02); tonfall(m, 3100, 5200, .018, .22, .1, .16, 'triangle'); },
     bolzenTrifft(ort, kam, stoff) { const m = platz(ort, kam, 7); if (stoff === 'weich') { rausch(m, 700, 160, 'lowpass', .9, 1, .13, .2); tonfall(m, 190, 70, .5, .1, .1); return; } rausch(m, 3200, 900, 'bandpass', 1, .55, .06, .5); tonfall(m, 210, 120, .6, .1, .4); const f = z(620, 760); for (const [q, g] of [[1, .16], [2.74, .1], [5.3, .05]]) tonfall(m, f * q, f * q * .99, g, z(.35, .6), .5, .004); },
     bolzenNehmen() { klick(.2, 2600); const m = mitte(); tonfall(m, 2100, 2080, .05, .22, .2, .02); },
@@ -81,7 +81,7 @@ export function waffenton(klang) {
       if (!an) { if (summen) { aus(summen, .03); summen = null; } return; }
       if (summen) return; const t = ctx.currentTime; summen = [[92, 370, .2, 'sawtooth'], [184, 742, .07, 'triangle'], [736, 2960, .025, 'sine']].map(([f0, f1, g, art]) => { const s = ctx.createOscillator(), b = ctx.createBiquadFilter(), a = ctx.createGain(); s.type = art; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(f1, t + 1.35); b.type = 'lowpass'; b.frequency.setValueAtTime(500, t); b.frequency.exponentialRampToValueAtTime(4200, t + 1.35); a.gain.setValueAtTime(.0001, t); a.gain.linearRampToValueAtTime(g, t + 1.1); s.connect(b).connect(a).connect(bus); s.start(t); return { s, b, a }; });
     },
-    schall(k) { const m = mitte(), l = .7 + .5 * k; tonfall(m, 260, 34, 2.1 * l, .5 + .3 * k, .6); tonfall(m, 74, 24, 1.8 * l, 1.1, .4, .02); rausch(m, 2400, 160, 'lowpass', .8, 1.5 * l, .34, .9, 0, true); rausch(m, 700, 90, 'bandpass', .7, 1.1 * l, .9, 1.1, .05); for (const f of [1760, 2217, 2960]) tonfall(m, f, f * .62, .07 * l, .7, .9, .02); },
+    schall(k) { const m = mitte(), l = .34 + .24 * k; tonfall(m, 260, 34, 2.1 * l, .5 + .3 * k, .6); tonfall(m, 74, 24, 1.8 * l, 1.1, .4, .02); rausch(m, 2400, 160, 'lowpass', .8, 1.5 * l, .34, .9, 0, true); rausch(m, 700, 90, 'bandpass', .7, 1.1 * l, .9, 1.1, .05); for (const f of [1760, 2217, 2960]) tonfall(m, f, f * .62, .07 * l, .7, .9, .02); },
     hochfahren() { const m = mitte(); tonfall(m, 220, 880, .1, .3, .3, 0, 'triangle'); tonfall(m, 880, 890, .05, .2, .4, .28); },
   });
   return new Proxy(T, { get: (t, k) => (...a) => { if (bereit()) t[k](...a); } });

@@ -6,7 +6,7 @@ import sdf
 import formen
 
 art, aus = sys.argv[1:3]; u = int(sys.argv[3]) if len(sys.argv) > 3 else 8; winkel = [float(w) for w in (sys.argv[4] if len(sys.argv) > 4 else '25,200').split(',')]
-k = formen.ARTEN[art](); G = sdf.Gitter(k.fertig(), formen.GITTER[art]); v, t = G.netz(u)
+formen.alle(); k = formen.ARTEN[art](); G = sdf.Gitter(k.fertig(), formen.GITTER[art]); v, t = G.netz(u)
 for p, r, _, stoff, s, _ in k.dornen:
     a, b = formen.schlauch(p, r, s); t = np.vstack([t, b + len(v)]); v = np.vstack([v, a])
 print(len(k.formen), 'Formen', len(t), 'Dreiecke', v.min(0).round(2), v.max(0).round(2))

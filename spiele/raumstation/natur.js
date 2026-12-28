@@ -13,7 +13,7 @@ export function naturMaterial(b, leicht) {
 #include <common>`).replace('#include <uv_vertex>', `vLm = lm; vAnteil = farbe; vOrt = (modelMatrix * vec4(position, 1.)).xyz; vNw = mat3(modelMatrix) * normal;
 #include <uv_vertex>`);
     const f = (a, t) => { s.fragmentShader = s.fragmentShader.replace(`#include <${a}>`, t); };
-    f('common', `uniform sampler2D licht0, licht1, fels, schnee, eis; uniform vec2 lichtMax; uniform float flackern, spiegel, strom, glitzer, puls, zeit; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht, leuchten;
+    f('common', `uniform sampler2D licht0, licht1, fels, schnee, eis; uniform vec2 lichtMax; uniform float flackern, spiegel, strom, glitzer, puls, zeit, draussen, grau; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht, leuchten, ton;
 varying vec2 vLm; varying vec4 vAnteil; varying vec3 vOrt, vNw; vec3 nWelt; vec4 w;
 float hz(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 vec3 raumSpiegel(vec3 r){ return r; }

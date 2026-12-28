@@ -76,20 +76,23 @@ export function lader(renderer, feinheit) {
   /** Licht, Spiegelung und Lichtsäulen auf diesen Raum einstellen. Danach darf gezeichnet werden. */
   function einsetzen(r, szene, post) {
     const k = r.kopf, a = allgemein;
-    a.licht0.value = r.licht0; a.licht1.value = r.licht1; a.lichtMax.value.fromArray(k.lichtMax); a.flackern.value = 1; a.strom.value = a.abnutzung.value = 1;
+    a.licht0.value = r.licht0; a.licht1.value = r.licht1; a.lichtMax.value.fromArray(k.lichtMax); a.flackern.value = 1; a.strom.value = a.abnutzung.value = 1; a.draussen.value = a.grau.value = 0; a.ton.value.set(1, 1, 1);
     a.sondenOrt.value.fromArray(k.sonde); a.spiegelMin.value.fromArray(k.spiegel[0]); a.spiegelMax.value.fromArray(k.spiegel[1]); a.leitlicht.value.fromArray(k.leitlicht).normalize();
     stoffe.kleber.userData.tafel.value = r.tafeln.kleber || bilder.kleber; stoffe.schirm.userData.tafel.value = r.tafeln.schirme || bilder.schirme;
     post.raum(k); szene.add(r.gruppe); r.gruppe.updateMatrixWorld(true);
-    // Umgebung einmal aufnehmen: daraus entstehen die Spiegelungen auf Boden und Metall
+    a.schnee.value = k.schnee || 0; spiegeln(r, szene);
+  }
+  /** Umgebung einmal aufnehmen: daraus entstehen die Spiegelungen auf Boden und Metall. Noch einmal nötig, wenn sich das Wetter ändert */
+  function spiegeln(r, szene) {
+    const a = allgemein; r.spiegelZiel?.dispose();
     const wuerfel = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType }), auge = new T.CubeCamera(.1, 900, wuerfel), weg = [];
     szene.traverse(o => { if (o.visible && (o.userData.ohneSpiegel || o.isLight || o.parent === szene && o !== r.gruppe)) { o.visible = false; weg.push(o); } });
     auge.position.copy(a.sondenOrt.value); szene.add(auge); a.spiegel.value = 0; auge.update(renderer, szene); a.spiegel.value = 1; szene.remove(auge);
     const pm = new T.PMREMGenerator(renderer); r.spiegelZiel = pm.fromCubemap(wuerfel.texture); r.umgebung = r.spiegelZiel.texture; pm.dispose(); wuerfel.dispose();
     weg.forEach(o => { o.visible = true; });
-    a.schnee.value = k.schnee || 0;
     for (const n in stoffe) if (n !== 'schirm') { const m = stoffe[n]; if (!m.envMap) m.needsUpdate = true; m.envMap = r.umgebung; }
   }
-  return { gemeinsames, laden, vorladen, einsetzen, bilder, set fortschritt(f) { melde = f; } };
+  return { gemeinsames, laden, vorladen, einsetzen, spiegeln, bilder, set fortschritt(f) { melde = f; } };
 }
 
 /** Flächen und Rampen: [x0, x1, z0, z1, Höhe bei x0/z0, Höhe bei x1/z1, 'x' oder 'z'] */
@@ -158,8 +161,8 @@ export function tueren(spiel, raum, code, ziele, gibtEs) {
 }
 
 // ---------- Licht für alles, was sich bewegt ----------
-const PROBE_KOPF = `uniform vec3 probe[6]; uniform float strom, spiegel;
-vec3 probenLicht(vec3 n) { vec3 q = n * n; return (q.x * (n.x > 0. ? probe[0] : probe[1]) + q.y * (n.y > 0. ? probe[2] : probe[3]) + q.z * (n.z > 0. ? probe[4] : probe[5])) * strom; }
+const PROBE_KOPF = `uniform vec3 probe[6]; uniform float strom, spiegel, draussen, grau; uniform vec3 ton;
+vec3 probenLicht(vec3 n) { vec3 q = n * n, l = q.x * (n.x > 0. ? probe[0] : probe[1]) + q.y * (n.y > 0. ? probe[2] : probe[3]) + q.z * (n.z > 0. ? probe[4] : probe[5]); return mix(l, vec3(dot(l, vec3(.3, .5, .2))), grau) * ton * mix(strom, 1., draussen); }
 #include <common>`;
 const PROBE_LICHT = `{ vec3 nw = inverseTransformDirection(normal, viewMatrix); vec3 vor = probenLicht(nw); irradiance += vor * PI;
 #if defined(ENVMAP_TYPE_PMREM) && defined(RE_IndirectSpecular)
@@ -175,7 +178,7 @@ export function probenlicht() {
     neu() { frisch = true; },
     stoff(m) {
       const vorher = m.onBeforeCompile, schluessel = m.customProgramCacheKey;
-      m.onBeforeCompile = function (s, r) { vorher.call(this, s, r); s.uniforms.probe = zeiger; s.uniforms.strom = allgemein.strom; s.uniforms.spiegel = allgemein.spiegel;
+      m.onBeforeCompile = function (s, r) { vorher.call(this, s, r); s.uniforms.probe = zeiger; for (const u of ['strom', 'spiegel', 'draussen', 'grau', 'ton']) s.uniforms[u] = allgemein[u];
         s.fragmentShader = s.fragmentShader.replace('#include <common>', PROBE_KOPF).replace('#include <lights_fragment_maps>', PROBE_LICHT); };
       m.customProgramCacheKey = function () { return schluessel.call(this) + 'probe'; }; m.needsUpdate = true; return m;
     },

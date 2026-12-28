@@ -6,6 +6,8 @@ export const allgemein = {
   flackern: { value: 1 }, punkt: { value: 800 }, zeit: { value: 0 }, spiegel: { value: 1 },
   strom: { value: 1 },                                   // dimmt Grundlicht, Leuchten und Bildschirme (0 bis 1)
   abnutzung: { value: 1 },                               // Schmutz und abgeplatzter Lack (1 = Station, kleiner = gepflegt), setzt der Raum
+  // Freies Gelände: Tageslicht (Lichtgruppe 0) hängt nicht am Strom, ton und grau färben es für Nacht und Sturm um
+  draussen: { value: 0 }, ton: { value: new T.Vector3(1, 1, 1) }, grau: { value: 0 },
   schnee: { value: 0 },                                  // Schnee auf allem, was nach oben zeigt (0 = drinnen)
   // je Raum aus raum.bin: Aufnahmeort der Spiegelung, Quader der Wände, Richtung zum Hauptlicht
   sondenOrt: { value: new T.Vector3() }, spiegelMin: { value: new T.Vector3() }, spiegelMax: { value: new T.Vector3() }, leitlicht: { value: new T.Vector3(0, 1, 0) },
@@ -34,7 +36,7 @@ vOrt = (modelMatrix * vec4(position, 1.)).xyz; vNw = normal;
 #include <uv_vertex>`;
 
 const FRAGMENT_KOPF = `
-uniform sampler2D licht0, licht1; uniform vec2 lichtMax; uniform float flackern, spiegel, strom, abnutzung, schnee; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht;
+uniform sampler2D licht0, licht1; uniform vec2 lichtMax; uniform float flackern, spiegel, strom, abnutzung, schnee, draussen, grau; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht, ton;
 #ifdef KLEBER
 uniform sampler2D tafel; varying vec2 vAuv;
 #else
@@ -53,7 +55,7 @@ vec3 raumSpiegel(vec3 r) {
 /** Vorberechnetes Licht und Spiegelung, auch für natur.js */
 export const LICHT_STATION = `
 vec3 l0 = texture2D(licht0, vLm).rgb, l1 = texture2D(licht1, vLm).rgb;
-vec3 vor = l0 * l0 * l0 * lichtMax.x + l1 * l1 * l1 * lichtMax.y * flackern; vor *= strom;
+vec3 vor = l0 * l0 * l0 * lichtMax.x; vor = mix(vor, vec3(dot(vor, vec3(.3, .5, .2))), grau) * ton * mix(strom, 1., draussen) + l1 * l1 * l1 * lichtMax.y * flackern * strom;
 vec3 nw = inverseTransformDirection(normal, viewMatrix);
 // Lightmaps kennen die feinen Oberflächen nicht: Helligkeit nach der Hauptlichtrichtung nachformen
 vor *= clamp(1. + 1.5 * dot(nw - normalize(vNw), leitlicht), .35, 1.9);

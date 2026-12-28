@@ -192,8 +192,8 @@ export class Nachbearbeitung {
     this.auf = m({ b: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } }, `uniform sampler2D b; uniform vec2 px; uniform float k; varying vec2 vU;
       vec3 h(float x, float y){ return texture2D(b, vU + vec2(x, y) * px).rgb; }
       void main(){ gl_FragColor = vec4((h(-2., 0.) + h(2., 0.) + h(0., 2.) + h(0., -2.) + 2. * (h(-1., 1.) + h(1., 1.) + h(1., -1.) + h(-1., -1.))) / 12. * k, 1.); }`, { blending: T.AdditiveBlending, transparent: true });
-    this.ende = m({ b: { value: null }, tiefe: { value: null }, glanz: { value: null }, zurueck: { value: new T.Matrix4() }, auge: { value: new T.Vector3() }, zeit: allgemein.zeit, ...saeulen, strom: allgemein.strom, dunst: { value: new T.Vector4(.035, .06, .075, .0055) }, weite: { value: 40 }, belichtung: { value: 2 }, blende: { value: 1 }, seite: { value: 1 } }, `
-      uniform sampler2D b, glanz; uniform highp sampler2D tiefe; uniform mat4 zurueck; uniform vec3 auge; uniform vec4 dunst; uniform float zeit, blende, seite, belichtung, strom, weite; varying vec2 vU; ${RAUSCHEN} ${SAEULEN}
+    this.ende = m({ b: { value: null }, tiefe: { value: null }, glanz: { value: null }, zurueck: { value: new T.Matrix4() }, auge: { value: new T.Vector3() }, zeit: allgemein.zeit, ...saeulen, strom: allgemein.strom, draussen: allgemein.draussen, dunst: { value: new T.Vector4(.035, .06, .075, .0055) }, weite: { value: 40 }, belichtung: { value: 2 }, blende: { value: 1 }, seite: { value: 1 } }, `
+      uniform sampler2D b, glanz; uniform highp sampler2D tiefe; uniform mat4 zurueck; uniform vec3 auge; uniform vec4 dunst; uniform float zeit, blende, seite, belichtung, strom, draussen, weite; varying vec2 vU; ${RAUSCHEN} ${SAEULEN}
       // Weglänge des Blicks durch die schräge Lichtsäule einer Fensterscheibe
       float saeule(vec3 o, vec3 d, float l, vec4 w){ vec3 a = (vec3(w.xz, bereich.y) - o) / d, c = (vec3(w.yw, bereich.z) - o) / d, n = min(a, c), f = max(a, c);
         return max(min(min(f.x, f.y), min(f.z, l)) - max(max(n.x, n.y), max(n.z, 0.)), 0.); }
@@ -211,7 +211,7 @@ export class Nachbearbeitung {
         vec3 mitte = auge + d * .5; float n = wert(mitte.xy * 1.3 + zeit * .05) * .5 + wert(mitte.zy * 2.1 - zeit * .04) * .5;
         float phase = .5 + .35 * pow(max(dot(lage(d / l), -normalize(richtung)), 0.), 3.);
         c += sfarbe * strom * s * drin * (.45 + .9 * n) * phase * .030;
-        c = mix(c, dunst.rgb * strom, (1. - exp(-l * dunst.w)) * drin);      // leichter Dunst
+        c = mix(c, dunst.rgb * mix(strom, 1., draussen), (1. - exp(-l * dunst.w)) * drin);      // leichter Dunst
         c += texture2D(glanz, vU).rgb * .085;
         c = aces(c * belichtung);
         c = pow(c, vec3(1. / 2.2)); float g = dot(c, vec3(.3, .55, .15));

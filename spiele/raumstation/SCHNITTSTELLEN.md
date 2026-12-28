@@ -37,7 +37,7 @@ Ereignisse: `raum(raum)` nach jedem Laden, `verlassen(raum)`, `takt(dt)` nach de
 - `meshes`: Geometrie mit Index, `position` und `lm` (Mesh trägt Maßstab und Ursprung). Türblätter hängen in eigenen Gruppen.
 - `kollision`: `[x, z, halbe Breite, halbe Tiefe, Winkel, Höhe, an]`. Eintrag 6 auf `false` schaltet den Kasten ab.
 - `kasten[name]`: benannte Kollisionskästen (`block(..., name='tor')`), schaltbar mit `raum.kasten.tor[6] = false`.
-- `beweglich[name]`: Gruppe mit allem, was in Python in `with beweglich(name, verschiebung):` steht. `position` bewegt sie, `userData.schub` ist die Verschiebung, `userData.dreh.rotation` dreht um den in Python angegebenen `punkt`.
+- `beweglich[name]`: Gruppe mit allem, was in Python in `with beweglich(name, verschiebung):` steht. `position` bewegt sie, `userData.schub` ist die Verschiebung, `userData.dreh.rotation` dreht um den in Python angegebenen `punkt`, und zwar um die Achsen des Bauteils: `x` quer, `y` hoch, `z` aus der Wand heraus, egal an welcher Wand es sitzt.
 - `grenzen`: `[x0, x1, z0, z1]`. `umgebung`: PMREM-Textur für `envMap`.
 - `punkte`: alles aus `PUNKTE` der Python-Datei: `start [x, z, Drehung]`, `schaechte [[x, y, z], ...]`, `wege [[x, z], ...]`, `deckung`, `ziele {name: [x, y, z]}`.
 - `tueren[name]`: `sperren(text)`, `freigeben()`, `zu`, `offen`, `ziel`.
@@ -98,6 +98,7 @@ Modelle: `werkzeug/raumstation/aliens/formen.py` beschreibt die Körper, `python
 ## Neuer Raum
 
 1. `werkzeug/raumstation/raeume/<name>.py`: `aufbauen()`, `PUNKTE`, `GRENZEN`, wahlweise `BODEN`, `SPIEGEL`, `SONDE`, `LEITLICHT`, `DUNST`, `STRAHLEN`, `LICHTER`.
+   Kleine Zimmer hinter einem Wandfeld baut `nebenraum(...)`, das Feld steht dann als `('l', funktion)` in `reihe`, und `GRENZEN` muss das Zimmer einschließen.
    Bauteile (Paneele, Wandfelder, Kisten, Türen) liegen in `bauteile.py`, `raeume/deck.py` ist das Vorbild.
 2. `./bauen.sh <name> [Größe] [Samples]` schreibt `daten/<name>/`. `NUR_KOPF=1 ./bauen.sh <name>` erneuert in Sekunden nur Punkte, Kollision
    und Grenzen, ohne neues Licht. Wer Geometrie ändert, muss neu backen.
@@ -121,7 +122,9 @@ Alle Aufrufe hängen an `spiel.raum` und stellen nur die Bewegung dar, `k` läuf
 | `garten` | `ventil('ventil1' bis 'ventil3', k)`, `beweglich.helm1` bis `helm4` hängen im Baum, `wasser` ist das Becken |
 | `labor` | `hebel(k)`: Handhebel der Schleuse. Unter dem Tuch bei `punkte.koerper` liegt Kaja, die Funkkammer dort hat die verbogene Tür |
 | `reaktor` | `last` (0 bis 1) färbt den Kern von Blau nach Orange, `klappe(1 bis 3, k)`, `stab(1 bis 3, k)` (bei 1 weg), `steuerstab(k)`. `punkte.edda` liegt im verschlossenen Leitstand hinter Glas |
-| `hangar` | `glut` (0 bis 1): Atmosphäre vor dem Tor, `klammer(1 oder 2, k)` klappt auf, `lumen` ist das Schiff (aus `film/draussen.js`), `punkte.brutmutter` der Platz vor dem Geflecht |
+| `schacht` | `klappe(1 bis 3, k)` schiebt die Blende vor einem Gitter hoch, `luefter(1 oder 2, k)` bremst das Rad (bis 0,6) und schwenkt es auf, der Weg ist erst bei 1 frei. `wege` wächst um `wege2`, sobald der erste Lüfter offen ist |
+| `zentrale` | `karte(k)` schaltet das Hologramm ein, `fund(1 oder 2, k)` nimmt einen Schlüssel weg, `eingesteckt(0 bis 2)`, `schluessel(k)` dreht beide, `barrikade(k)` schiebt sie zur Seite |
+| `hangar` | `glut` (0 bis 1): Atmosphäre vor dem Tor, `klammer(1 oder 2, k)` klappt auf, `tor(k)` kurbelt das Außentor hoch (steht offen, bis die Handlung es auf 0 setzt), `kuehlkreis(k)` setzt den Flicken und stoppt den Dampf, `punkte.torrahmen` ist die Größe der Öffnung, `lumen` ist das Schiff (aus `film/draussen.js`), `punkte.brutmutter` der Platz vor dem Geflecht |
 
 Ausprobieren: `index.html?raum=<name>` startet in diesem Raum, `#standbild` hält die Schleife an (`erebos.takt(dt)`, `erebos.zeichne()`).
 

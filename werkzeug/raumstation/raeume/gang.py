@@ -91,7 +91,8 @@ def tisch(um=None):
         if um and s > 0:
             with lage(verschiebe(.3, .23, 1.0), drehe('y', 24), drehe('x', 88)):
                 bank()
-            block(.3, 1.0, 1.5, .5, .5)
+            with lage(verschiebe(.3, 0, 1.0), drehe('y', 24)):
+                block(0, .24, 1.55, .55, .5)
         else:
             with lage(verschiebe(0, 0, s * .72)):
                 bank()
@@ -257,6 +258,100 @@ def kabine():
     teppich(1.9, 3.9, -9.0, -7.1, dict(STOFF, farbe='#6b3a34'))
 
 
+def kabine_wilk():
+    """Tomasz Wilk, Fracht: aufgeräumt bis auf die Barrikade, die nichts genützt hat"""
+    nebenraum(2.6, 2.5, 3.0, 2.5, schild='tuer1', front=CREME, innen=CREME, boden=dict(PLATTE, farbe='#77695a'), licht=WARM, em=7, grp=1)
+    with lage(verschiebe(0, 0, -3.2)):
+        with lage(verschiebe(-.2, 0, 0)):
+            bett_schmal(2.0, '#6b4a34')
+        kleber('poster', -.35, 1.6, .7, .53, .004, 2); kleber('notiz2', .5, 1.55, .24, .3, .004, -5)
+        kasten((0, 2.0, .16), (2.2, .04, .3), .008, **HOLZ)
+        R = random.Random(5)
+        for k in range(9):
+            h = R.uniform(.12, .25); kasten((-.9 + k * .13, 2.02 + h / 2, .15), (R.uniform(.05, .1), h, .18), .006, **R.choice([ORANGE, GRAU, CREME, dict(kind='weich', farbe='#2f4a57', rau=.8)]))
+    with lage(wandrahmen_lokal(1.25, -1.35, '-x')):
+        tisch_schmal(1.3, .55, .76, HOLZ)
+        with lage(verschiebe(-.2, .785, .26), drehe('y', 12)):          # Funkgerät
+            kasten((0, .1, 0), (.36, .2, .2), .02, **dict(kind='lack', farbe='#59604a', rau=.55)); kasten((-.08, .12, .102), (.14, .1, .01), .004, 'h', **DUNKEL); kasten((.09, .14, .105), (.06, .03, .012), .004, 'h', **LICHT(ROT, 5)); schlauch([(.14, .2, -.05), (.17, .55, -.07)], .005, 5, **EISEN)
+        with lage(verschiebe(.3, .785, .3)):
+            becher(f='#59604a')
+        kleber('dienst', 0, 1.6, .44, .55, .004, 1)
+        kasten((0, 2.0, .07), (.9, .04, .06), .008, 'h', **DUNKEL); kasten((0, 1.975, .08), (.8, .012, .04), .003, 'h', **LICHT(WARM, 10))
+    with lage(verschiebe(-.85, 0, -1.1), drehe('y', 100)):
+        kiste(.8, .55, .5, ORANGE); block(0, 0, .8, .5, .55)
+    with lage(verschiebe(-.88, .55, -1.1), drehe('y', 84)):
+        kiste(.6, .4, .42, GRAU)
+
+
+def kabine_brandt():
+    """Lena Brandt, Gärten: Töpfe auf jedem freien Fleck, alles vertrocknet"""
+    nebenraum(2.6, 2.5, 3.0, 2.5, schild='tuer2', front=CREME, innen=CREME, boden=dict(PLATTE, farbe='#6f7360'), licht=WARM, em=9)
+    with lage(verschiebe(0, 0, -3.2)):
+        with lage(verschiebe(-.2, 0, 0)):
+            bett_schmal(2.0, '#5d6f4a')
+        kleber('kind', .55, 1.55, .36, .27, .004, 4); kleber('foto', -.4, 1.5, .5, .38, .004, -3)
+        kasten((0, 2.0, .16), (2.2, .04, .3), .008, **HOLZ)
+        for k in range(6):
+            with lage(verschiebe(-.95 + k * .38, 2.02, .16)):
+                topf(k)
+    with lage(wandrahmen_lokal(1.25, -1.35, '-x')):
+        tisch_schmal(1.4, .55, .76, HOLZ)
+        for k, (x, z) in enumerate(((-.5, .2), (-.28, .36), (.5, .24))):
+            with lage(verschiebe(x, .785, z)):
+                topf(k + 7)
+        with lage(verschiebe(.08, .79, .3), drehe('y', -12), drehe('x', -90)):
+            kasten((0, 0, 0), (.22, .3, .008), .002, 'h', **dict(kind='weich', farbe='#b8b2a0', rau=.9)); kleber('notiz3', 0, 0, .2, .26, .0045)
+        kasten((0, 1.5, .1), (1.3, .03, .2), .008, **HOLZ); kasten((0, 1.47, .12), (1.2, .02, .05), .004, **LICHT('#ff9ad4', 7))
+        for k in range(4):
+            with lage(verschiebe(-.45 + k * .3, 1.515, .1)):
+                topf(k + 11)
+    with lage(verschiebe(-.95, 0, -1.0)):                       # Gießkanne und Säcke mit Erde
+        for y, w in ((.1, 6), (.29, -10)):
+            with lage(verschiebe(0, y, 0), drehe('y', w)):
+                kasten((0, 0, 0), (.5, .19, .8), .08, **dict(kind='weich', farbe='#4a4030', rau=.95))
+        block(0, 0, .55, .85, .5)
+
+
+def topf(k):
+    """Topf mit einer Pflanze, die niemand mehr gießt"""
+    R = random.Random(k); r = R.uniform(.05, .07); dreh([(0, 0), (r * .8, 0), (r, r * 1.6), (r * .9, r * 1.6), (r * .8, r * 1.4), (0, r * 1.4)], 12, 40, **dict(ORANGE, farbe=R.choice(['#8c4a2a', '#7a5a3a', '#5f6a5a'])))
+    for i in range(7):
+        a = i * .9 + R.uniform(-.2, .2); l = R.uniform(.7, 1.3); schlauch([(0, r * 1.4, 0), (.05 * l * math.cos(a), r * 1.4 + .1 * l, .05 * l * math.sin(a)), (.12 * l * math.cos(a), r * 1.4 + R.uniform(-.04, .07), .1 * l * math.sin(a))], [.005, .006, .001], 5, 3, **dict(kind='weich', farbe=R.choice(['#5a4a22', '#4b5426', '#6a4a20']), rau=.9))
+
+
+KACHELN = dict(kind='lack', farbe='#8fa3a0', rau=.3)
+
+
+def waschraum():
+    """Gemeinsamer Waschraum mit zwei Becken, Dusche und Kabine"""
+    nebenraum(2.6, 2.5, 3.1, 2.5, schild=('waschraum', 4), front=CREME, innen=KACHELN, boden=dict(PLATTE, farbe='#76837f'), licht='#d8f0e4', em=9, grp=1)
+    with lage(wandrahmen_lokal(-1.25, -1.25, '+x')):
+        kasten((0, .86, .24), (1.7, .07, .46), .02, **HELL); kasten((0, .5, .2), (1.6, .66, .36), .02, 'h', **GRAU)
+        kasten((0, 1.68, .02), (1.6, .9, .03), .008, 'h', kind='metall', farbe='#8fa2aa', rau=.05, met=1.); kleber('kratzer', .35, 1.7, .6, .6, .037, 30)
+        kasten((0, 2.2, .06), (1.5, .05, .08), .01, 'h', **DUNKEL); kasten((0, 2.17, .07), (1.4, .012, .05), .003, 'h', **LICHT('#e4fff2', 12, 1))
+        for x in (-.42, .42):
+            kasten((x, .9, .25), (.5, .012, .3), .03, **BLANK); kasten((x, .905, .25), (.4, .012, .2), .02, **DUNKEL); schlauch([(x, .9, .06), (x, 1.12, .06), (x, 1.15, .14), (x, 1.1, .2)], .013, 8, 3, **BLANK)
+        kleber('blut', .42, .74, .5, .5, .3815, 90, .9, True); block(0, .23, 1.7, .5)
+    for z in (-1.75,):                                          # Duschwand
+        kasten((.62, 1.05, z), (1.2, 2.0, .05), .012, **HELL); block(.62, z, 1.2, .12, 2)
+    with lage(verschiebe(.62, 0, -2.55)):
+        kasten((0, .03, 0), (1.15, .06, 1.2), .015, 'u', **KACHELN); kasten((0, .065, 0), (.2, .01, .2), .003, **EISEN)
+        schlauch([(.5, 1.0, -.3), (.5, 2.2, -.3), (.2, 2.26, -.3)], .014, 8, 3, **BLANK)
+        with lage(verschiebe(.2, 2.24, -.3)):
+            dreh([(0, -.05), (.09, -.05), (.09, -.03), (.02, 0), (0, 0)], 16, 40, **BLANK)
+        with lage(drehe('x', -90)):
+            kleber('russ', 0, 0, .8, .8, .0665, 20, .9)
+    with lage(verschiebe(-.7, 0, -2.95)):                       # Toilette
+        kasten((0, .2, .1), (.36, .4, .5), .08, 'u', **HELL); kasten((0, .43, .1), (.4, .05, .54), .03, **CREME); kasten((0, .7, -.22), (.42, .5, .16), .03, **HELL); block(0, 0, .44, .8, .8)
+    with lage(verschiebe(.55, .004, -.85), drehe('x', -90)):
+        kleber('blut', 0, 0, .9, .9, .003, 40, .9)
+
+
+def wandrahmen_lokal(x, z, nach):
+    """Wie wandrahmen, aber im Koordinatensystem eines Nebenraums"""
+    return wandrahmen(x, z, nach)
+
+
 def feld_sperre():
     """Sprachschloss links der Ausgangstür"""
     kasten((0, 1.5, .06), (.44, .8, .1), .02, 'h', **DUNKEL); bildschirm('sprache', 0, 1.68, .36, .18, .11, .03, em=1.6, farbe='#c23318')
@@ -277,7 +372,7 @@ def gaenge():
     for z in np.arange(-13, 15, 1.4):
         a = -1.25 if z > -1 else 5.15; kasten((a, H - .14, z), (.46, .24, .05), .01, 'o', **DUNKEL)
     # Gang A
-    reihe(-1.6, 15, '+x', [T(feld_kabinentuer, 'tuer1', ROT, False, 0), ('l', T(feld_kojen, 2, (0, .6))), T(feld_holz, True, None, 0), ('l', T(feld_schott, 'schott1')), T(feld_kabinentuer, 'tuer2', ROT, False, 1)], H)
+    reihe(-1.6, 15, '+x', [('l', kabine_wilk), ('l', T(feld_kojen, 2, (0, .6))), T(feld_holz, True, None, 0), ('l', T(feld_schott, 'schott1')), ('l', kabine_brandt)], H)
     reihe(1.6, 2, '-x', [T(feld_kabinentuer, 'tuer3', BERNSTEIN, False, 1), ('l', T(feld_kojen, 15, (1, 0), (True, False))), None, None, spind], H)
     with lage(wandrahmen(0, 15, '-z')):
         wand_mit_loch(-1.6, 1.6, H, -.95, .95, 2.35, **DUNKEL); tuer('eingang', 1.9, 2.3, licht=WARM)
@@ -290,7 +385,7 @@ def gaenge():
             kasten((0, H / 2, .06), (1.2, H, .16), .02, 'hou', **HOLZ); kasten((0, 1.7, .15), (.06, 1.8, .02), .008, 'h', **LICHT(WARM, 12)); block(0, 0, 1.2, .4, 9)
     # Gang B
     reihe(4.8, -1.2, '+x', [feld_offen, T(feld_kabinentuer, 'tuer4', ROT, False, 0), ('l', T(feld_kabinentuer, 'kaja', '#7dffb0', True)), T(feld_glatt), ('l', T(feld_schott, 'schott3'))], H)
-    reihe(8, -14.2, '-x', [T(feld_kabinentuer, 'tuer5', ROT, False, 1), None, T(feld_holz, True, None, 1), None, feld_rohre], H)
+    reihe(8, -14.2, '-x', [T(feld_kabinentuer, 'tuer5', ROT, False, 1), None, T(feld_holz, True, None, 1), None, ('l', waschraum)], H)
     with lage(wandrahmen(8, .4, '-x')):
         flaeche((-1.6, 0, 0), (1.6, 0, 0), (1.6, H, 0), (-1.6, H, 0), **DUNKEL)
         with lage(verschiebe(-.25, 0, 0)):
@@ -355,13 +450,14 @@ def aufbauen():
 
 
 PUNKTE = dict(gitter=[.9, 2.45, -7.75], tisch=[2.35, .77, -10.28], start=[0, 0, 13.4], blick=0, spind=[1.2, 1.3, 13.0], messe=[6.5, 1.8, 11.0], schott1=[-1.3, 1.0, 5.9], schott2=[10.1, 1.0, -11.3], schott3=[5.1, 1.0, -12.9], kabine=[3.4, 1.2, -8.0], rekorder=[2.4, .85, -10.2], sprachschloss=[5.04, 1.5, -14.0], ausgang=[6.4, 1.3, -14.0],
-              brut1=[-1.1, .1, 5.9], brut2=[10.1, .1, -10.9], brut3=[5.4, .1, -12.6], brut4=[6.0, .1, 10.8], rec=[2.3, .85, -10.24], fenster=[-1.6, 1.65, .4],
+              kabine_wilk=[-3.2, .9, 12.7], kabine_brandt=[-3.2, .9, 2.3], waschraum=[9.4, 1.1, -3.4], brut1=[-1.1, .1, 5.9], brut2=[10.1, .1, -10.9], brut3=[5.4, .1, -12.6], brut4=[6.0, .1, 10.8], rec=[2.3, .85, -10.24], fenster=[-1.6, 1.65, .4],
               schaechte=[[-1.6, .5, 5.9], [10.1, .5, -11.6], [4.8, .5, -12.9]], wege=[[0, 11], [0, 4], [.4, .4], [6.4, .2], [6.4, -4.4], [9.6, -5.2], [9.2, -10.2], [6.4, -10.6], [3, 9.9]])
-GRENZEN = [-1.5, 12.1, -16.7, 14.9]
+GRENZEN = [-4.85, 12.1, -16.7, 14.9]
 SPIEGEL = [[-1.6, 0, -14.2], [8, H, 15]]; SONDE = [.2, 1.6, 2.6]; LEITLICHT = [.3, .9, .1]; DUNST = [.052, .046, .040, .012]; BELICHTUNG = 2.1
 WL = dict(art='AREA', shape='RECTANGLE', color=(1, .74, .46))
 def lampe(x, z, e=70, g=0, bx=.3, bz=.9): return dict(WL, ort=(x, H - .14, z), ziel=(x, 0, z + .001), size=bx, size_y=bz, energy=e, grp=g)
 def punkt(x, y, z, e, g=0, c=(1, .72, .42)): return dict(art='POINT', ort=(x, y, z), ziel=(x, 0, z + .01), energy=e, grp=g, color=c, shadow_soft_size=.08)
 LICHTER = [lampe(-.8, 3.95), lampe(.8, 7.85), lampe(-.8, 13.05, 80, 1), lampe(6.4, .8, 80), lampe(7.2, -10.95, 60), lampe(5.6, -2.5, 60), lampe(7.2, -6.4, 80, 1), lampe(10.1, -10.95, 60, 1), lampe(10.1, -5.7, 50),
            punkt(4.4, 1.62, 9.05, 42), punkt(5.4, 1.62, 9.15, 42, 1), punkt(2.95, 1.05, -10.3, 16), punkt(1.0, 1.95, -7.75, 9, 0, (1, .6, .3)),
+           punkt(-3.3, 2.35, 13.7, 60, 1), punkt(-3.3, 2.35, 3.3, 75), punkt(9.75, 2.35, -2.5, 75, 1, (.8, 1, .92)),
            dict(art='AREA', ort=(-1.75, 1.65, .4), ziel=(3, .8, .4), shape='DISK', size=1.8, energy=120, color=(.38, .66, 1))]

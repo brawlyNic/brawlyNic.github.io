@@ -932,3 +932,106 @@ def feld_schott(name):
                     kasten((.09, .09, 0), (.16, .016, .024), .004, **dict(ORANGE, farbe='#b32a16'))
     kasten((-.95, 1.9, .06), (.26, .12, .04), .01, 'h', **DUNKEL); kasten((-.95, 1.9, .085), (.2, .05, .01), .004, 'h', **LICHT(ROT, 7, 1))
     block(0, -.2, 2.6, .5, 9)
+
+
+# ------------------------------------------------------------------ Nebenräume hinter einer Wand
+def nebenraum(feld, b, t, h=2.5, tb=1.1, th=2.15, schild=None, front=None, innen=None, boden=None, licht=WEISS, em=12, grp=0, hoch=FELDHOCH, lampe=(0, 0)):
+    """Begehbarer Raum hinter einem Wandfeld (Koordinatensystem der Wand). Das Feld ist feld m breit und bringt seine Vorderseite mit offener Schiebetür mit.
+    Innen b breit, t tief, von z = -.2 bis -.2 - t. Die Halle darf an dieser Stelle weder Rückwand noch Hindernis haben."""
+    f = front or HELL; i = dict(innen or HELL, dichte=.8)
+    for s in (-1, 1):
+        w = (feld - tb) / 2 - .1; x = s * (tb / 2 + .1 + w / 2)
+        kasten((x, hoch / 2, -.06), (w, hoch, .24), .014, 'uh', **DUNKEL)
+        kasten((x, .3, .075), (w - .03, .5, .05), .014, 'h', **DUNKEL); kasten((x, 1.42, .07), (w - .03, 1.6, .05), .014, 'h', **f); kasten((x, hoch - .33, .07), (w - .03, .5, .05), .014, 'h', **GRAU)
+        kasten((s * (tb / 2 + .05), th / 2, -.06), (.14, th, .36), .02, 'u', **GRAU); kasten((s * (tb / 2 - .012), th / 2, .02), (.03, th, .2), .006, 'u', **dict(ORANGE, farbe='#b8862a'))
+        block(s * (tb / 2 + (feld - tb) / 4), -.06, (feld - tb) / 2, .34, 9)
+    kasten((0, (th + hoch) / 2 + .05, -.06), (tb + .22, hoch - th - .1, .24), .014, 'h', **DUNKEL); kasten((0, th + .06, -.06), (tb + .24, .13, .36), .02, **GRAU); kasten((0, th + .06, .13), (tb * .6, .04, .02), .006, 'h', **LICHT(licht, 6))
+    if schild:
+        n, v = schild if isinstance(schild, tuple) else (schild, 2); b_ = min(1.2, .4 * v); kleber(n, 0, (th + hoch) / 2 + .06, b_, b_ / v, .0605)      # Name, Breite zu Höhe
+    with lage(verschiebe(-tb / 2 - .02, 0, -.06)):          # Türblatt, fast ganz in der Wand verschwunden
+        kasten((.05, th / 2, 0), (.14, th - .02, .06), .012, 'l', **f); kasten((.1, 1.1, 0), (.03, .4, .09), .01, **DUNKEL)
+    z0, z1 = -.18, -.2 - t; p = b / 2
+    flaeche((-p, .005, z0), (p, .005, z0), (p, .005, z1), (-p, .005, z1), **(boden or PLATTE)); flaeche((-tb / 2, .005, .12), (tb / 2, .005, .12), (tb / 2, .005, z0), (-tb / 2, .005, z0), **dict(EISEN, dichte=.8))
+    flaeche((p, h, z0), (-p, h, z0), (-p, h, z1), (p, h, z1), **dict(GRAU, dichte=.6)); flaeche((-p, 0, z1), (p, 0, z1), (p, h, z1), (-p, h, z1), **i)
+    flaeche((-p, 0, z0), (-p, 0, z1), (-p, h, z1), (-p, h, z0), **i); flaeche((p, 0, z1), (p, 0, z0), (p, h, z0), (p, h, z1), **i)
+    for a, c, u, o in ((-p, -tb / 2 - .1, 0, h), (tb / 2 + .1, p, 0, h), (-tb / 2 - .1, tb / 2 + .1, th + .05, h)):
+        if c > a:
+            flaeche((c, u, z0), (a, u, z0), (a, o, z0), (c, o, z0), **i)
+    for s in (-1, 1):                                       # Sockelleiste und Eckprofile
+        kasten((s * (p - .02), .08, (z0 + z1) / 2), (.04, .16, t), .008, **DUNKEL); kasten((s * (p - .04), h / 2, z1 + .04), (.08, h, .08), .012, 'ou', **GRAU)
+    kasten((0, .08, z1 + .02), (b, .16, .04), .008, **DUNKEL)
+    lx, lz = lampe; m = (z0 + z1) / 2 + lz
+    kasten((lx, h - .03, m), (.34, .06, min(1.2, t - .6)), .012, 'o', **DUNKEL); kasten((lx, h - .065, m), (.22, .02, min(1.1, t - .7)), .005, 'o', **LICHT(licht, em, grp))
+    for s in (-1, 1):
+        block(s * (p + .15), (z0 + z1) / 2, .3, t + .4, 9)
+    block(0, z1 - .15, b + .6, .3, 9)
+    ort = welt([(lx, h - .1, m)])[0]
+    return dict(art='POINT', ort=tuple(float(v) for v in ort), ziel=(float(ort[0]), 0, float(ort[2]) + .01), grp=grp, shadow_soft_size=.12)
+
+
+def bett_schmal(l=2.0, stoff='#6f7b80', kopf=1):
+    """Einfaches Bett, Länge entlang x, Wandseite bei z = 0"""
+    kasten((0, .2, .46), (l + .06, .4, .92), .02, 'u', **dict(GRAU, farbe='#5c666a')); kasten((0, .47, .46), (l, .15, .86), .05, 'u', **dict(kind='weich', farbe='#a39d8f', rau=.9))
+    kasten((-kopf * .22, .55, .47), (l - .5, .06, .9), .025, 'u', **dict(kind='weich', farbe=stoff, rau=.9))
+    with lage(verschiebe(kopf * (l / 2 - .3), .53, .46), drehe('y', 90 + 6 * kopf)):
+        kissen(.6, .38)
+    block(0, .46, l + .06, .92, .7)
+
+
+def tisch_schmal(b=1.4, t=.6, h=.76, platte=None):
+    """Tischplatte mit Wangen an der Wand (z = 0)"""
+    kasten((0, h, t / 2), (b, .045, t), .012, **(platte or STAHL))
+    for s in (-1, 1):
+        kasten((s * (b / 2 - .04), h / 2 - .02, t / 2), (.05, h - .04, t - .06), .01, 'u', **DUNKEL)
+    block(0, t / 2, b, t, h)
+
+
+def feld_werkbank():
+    """Werkbank mit Schraubstock, Lochwand und Arbeitslicht"""
+    sockel(); kasten((0, 1.72, .05), (2.5, 1.5, .06), .014, 'h', **dict(GRAU, farbe='#4b565b'))
+    kasten((0, .88, .42), (2.5, .07, .8), .014, **dict(kind='lack', farbe='#7a5a36', rau=.7)); kasten((0, .83, .42), (2.4, .05, .72), .01, **DUNKEL)
+    for x in (-1.15, 1.15):
+        kasten((x, .42, .42), (.08, .82, .7), .012, 'u', **DUNKEL)
+    for k in range(3):
+        kasten((.62, .22 + k * .22, .42), (.9, .2, .66), .012, **ORANGE); kasten((.62, .25 + k * .22, .765), (.3, .025, .03), .006, 'h', **STAHL)
+    for k, x in enumerate((-1.05, -.88, -.72, -.55, -.38)):     # Schraubenschlüssel nach Größe
+        l = .42 - k * .05; kasten((x, 1.95 - l / 2, .095), (.03, l, .014), .005, 'h', **BLANK); kasten((x, 1.95, .095), (.07, .07, .018), .012, 'h', **BLANK); kasten((x, 1.95 - l, .095), (.06, .06, .018), .012, 'h', **BLANK)
+    for x, w in ((-.1, 8), (.12, -5)):                          # Hämmer
+        with lage(verschiebe(x, 1.78, .1), drehe('z', w)):
+            schlauch([(0, -.26, 0), (0, .14, 0)], .014, 8, **ORANGE); kasten((0, .16, 0), (.15, .05, .05), .01, **EISEN)
+    schlauch([(.62 + .17 * math.cos(a), 1.8 + .17 * math.sin(a), .11 + .012 * a / 3) for a in np.linspace(0, 12.4, 44)], .013, 6, **dict(GUMMI, farbe='#7a2f16'))
+    kasten((1.02, 1.8, .11), (.2, .5, .07), .012, 'h', **HELL); kleber('warnung', 1.02, 1.9, .16, .08, .1455)
+    with lage(verschiebe(-.85, .915, .6)):                      # Schraubstock
+        kasten((0, .04, 0), (.2, .08, .2), .02, 'u', **EISEN); kasten((0, .15, -.06), (.22, .16, .06), .012, **PETROL_); kasten((0, .15, .06), (.22, .16, .05), .012, **PETROL_); schlauch([(0, .12, .02), (0, .12, .24)], .018, 8, enden=True, **BLANK); schlauch([(-.1, .12, .22), (.1, .12, .22)], .008, 6, enden=True, **BLANK)
+    with lage(verschiebe(.1, .915, .42), drehe('y', 12)):       # zerlegtes Funkgerät
+        kasten((0, .05, 0), (.34, .1, .22), .015, **OLIV_); kasten((.05, .105, .02), (.16, .012, .12), .004, **DUNKEL)
+        for k in range(3):
+            kasten((-.12, .11, -.06 + k * .05), (.03, .02, .03), .006, **LICHT(ROT if k == 1 else BERNSTEIN, 2.5))
+        schlauch([(.17, .05, 0), (.32, .02, .1), (.44, .01, -.02), (.52, .01, .12)], .007, 5, 5, **KUPFER)
+    for x, z in ((.6, .3), (.72, .52), (.9, .36)):
+        with lage(verschiebe(x, .915, z)):
+            dreh([(0, 0), (.045, 0), (.045, .09), (.02, .11), (0, .11)], 12, 40, **STAHL)
+    kasten((0, 2.56, .3), (1.9, .05, .16), .012, **DUNKEL); kasten((0, 2.53, .3), (1.8, .015, .1), .004, **LICHT(WARM_, 20))
+    for x in (-.8, .8):
+        schlauch([(x, 2.58, .08), (x, 2.58, .28)], .012, 6, **EISEN)
+    block(0, .4, 2.6, .85, 1.0)
+
+
+PETROL_ = dict(kind='lack', farbe='#3f5c60', rau=.5); OLIV_ = dict(kind='lack', farbe='#59604a', rau=.55); WARM_ = '#ffd9a0'
+
+
+def feld_loch(b=1.9, h=3.3):
+    """Herausgerissene Verkleidung am Boden, dahinter kriecht es"""
+    flaeche((-b / 2, .95, 0), (b / 2, .95, 0), (b / 2, h, 0), (-b / 2, h, 0), **dict(DUNKEL, farbe='#23282b', dichte=.7)); D = dict(DUNKEL, farbe='#0a0c0d', dichte=.4)
+    for s in (-1, 1):
+        kasten((s * (b / 4 + .28), .47, 0), (b / 2 - .56, .98, .08), .012, 'uh', **GRAU)
+        flaeche(*[(s * .56, 0, 0), (s * .56, 0, -1.2), (s * .56, .96, -1.2), (s * .56, .96, 0)][::-s], **D)
+    flaeche((-.56, 0, -1.2), (.56, 0, -1.2), (.56, .96, -1.2), (-.56, .96, -1.2), **D); flaeche((-.56, .96, -1.2), (.56, .96, -1.2), (.56, .96, 0), (-.56, .96, 0), **D); flaeche((-.56, 0, 0), (.56, 0, 0), (.56, 0, -1.2), (-.56, 0, -1.2), **D)
+    kasten((0, 1.9, .03), (b - .04, 1.7, .05), .014, 'h', **GRAU); kleber('krallen', .1, 1.35, .8, .8, .057, 170)
+    with lage(verschiebe(.3, .03, .5), drehe('y', 28), drehe('x', 82)):
+        kasten((0, 0, 0), (1.0, .8, .03), .01, **GRAU)
+    for k in range(7):                          # umgebogene Kante und Harz
+        a = -.5 + k * .165; schlauch([(a, .97, .02), (a + .02, .9, .09), (a - .02, .8 + .06 * (k % 3), .1)], [.03, .018, .004], 6, 2, **HARZ)
+    with lage(verschiebe(0, .5, .02)):
+        for k in range(4):
+            ranke((-.62 + k * .41, .5, .04), (random.uniform(-.6, .6), 1, 0), random.uniform(.45, .8), .04, 1)

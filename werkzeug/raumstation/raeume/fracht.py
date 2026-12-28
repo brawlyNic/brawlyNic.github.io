@@ -18,14 +18,18 @@ def huelle():
     for s, n in ((-1, '+x'), (1, '-x')):
         for i, z in enumerate(FELDER):
             with lage(wandrahmen(s * HB, z, n)):
-                flaeche((-1.5, -.1, 0), (1.5, -.1, 0), (1.5, HOCH, 0), (-1.5, HOCH, 0), **DUNKELWAND)
+                u = 2.9 if (s, i) == BUERO else -.1
+                flaeche((-1.5, u, 0), (1.5, u, 0), (1.5, HOCH, 0), (-1.5, HOCH, 0), **DUNKELWAND)
                 hallenwand(i + (s > 0), HOCH - .3)
-                fuelle(s, i)
+                buero() if (s, i) == BUERO else fuelle(s, i)
         for i, z in enumerate([-13.3, *[f + 1.5 for f in FELDER[:-1]], 13.3]):
             with lage(wandrahmen(s * HB, z, n)):
                 hallenstuetze(HOCH, {(-1, 1): .8, (-1, 5): 1, (1, 3): 1, (1, 7): .8}.get((s, i), 0))
                 block(0, .2, .5, .7, 9)
-        block(s * (HB + .3), 0, .8, 2 * LZ + 6, 9)
+        if s < 0:
+            block(s * (HB + .3), 0, .8, 2 * LZ + 6, 9)
+        else:                                   # Lücke für das Büro
+            z = FELDER[BUERO[1]]; block(HB + .3, (z - 1.4 - LZ - 3) / 2, .8, z - 1.4 + LZ + 3, 9); block(HB + .3, (z + 1.4 + LZ + 3) / 2, .8, LZ + 3 - z - 1.4, 9)
     # Decke: Trapezblech, Träger, Kanäle
     for k in range(9):
         with lage(verschiebe(0, HOCH, FELDER[k]), drehe('x', 90)):
@@ -47,6 +51,42 @@ def huelle():
     for x, z, an in LAMPEN:
         with lage(verschiebe(x, HOCH - .75, z)):
             hallenlampe({0: 0, 1: 30, 2: 30}[an], 1 if an == 2 else 0, 1.0, schief=9 if an == 2 else 0)
+
+
+BUERO = (1, 7)                          # Wandfeld, hinter dem Wilks Büro liegt
+
+
+def buero():
+    """Wilks Verschlag: Schreibtisch, Aktenschrank, Frachtlisten und eine Pritsche für die letzten Nächte"""
+    nebenraum(3.0, 3.2, 3.0, 2.6, 1.2, 2.2, schild=('buero', 4), front=GRAU, innen=dict(GRAU, farbe='#7f8a86'), licht=WARM, em=10, lampe=(.2, .2))
+    with lage(wandrahmen(1.6, -1.7, '-x')):
+        tisch_schmal(1.9, .75, .77, dict(kind='lack', farbe='#6d5a42', rau=.7))
+        with lage(verschiebe(-.3, .79, .28), drehe('y', 8)):
+            kasten((0, .015, 0), (.3, .03, .2), .008, **DUNKEL); kasten((0, .16, -.03), (.05, .28, .04), .01, **EISEN)
+            with lage(verschiebe(0, .42, 0), drehe('x', -8)):
+                bildschirm('liste', 0, 0, .72, .36, 0, .04, em=1.4)
+        with lage(verschiebe(.55, .79, .34), drehe('y', -20), drehe('x', -90)):
+            kasten((0, 0, 0), (.24, .32, .02), .004, 'h', **ORANGE); kasten((0, -.01, .012), (.21, .28, .006), .002, 'h', **dict(kind='weich', farbe='#c4bfae', rau=.9))
+        with lage(verschiebe(.2, .79, .5)):
+            dreh([(.034, 0), (.04, .01), (.04, .1), (.035, .1), (.034, .02), (0, .02)], 12, 40, **dict(HELL, farbe='#a34a22'))
+        kasten((0, 1.75, .03), (1.8, .8, .03), .01, 'h', **dict(kind='weich', farbe='#684a33', rau=.7))
+        for k, (x, y, w) in enumerate(((-.6, 1.8, 3), (-.25, 1.7, -4), (.12, 1.82, 2), (.5, 1.72, -2))):
+            with lage(verschiebe(x, y, .05), drehe('z', w)):
+                kasten((0, 0, 0), (.26, .36, .006), .001, 'h', **dict(kind='weich', farbe='#c4bfae' if k % 2 else '#b9b08e', rau=.9)); kleber('klein%d' % (k % 3 + 1), 0, .1, .22, .055, .0045)
+    with lage(verschiebe(.75, 0, -1.6), drehe('y', 118)):
+        stuhl(); block(0, 0, .5, .5, .9)
+    with lage(verschiebe(0, 0, -3.2)):                          # Pritsche aus Paletten
+        with lage(verschiebe(-.55, 0, 0)):
+            bett_schmal(1.9, '#59604a', -1)
+        kleber('bitte', -.6, 1.5, .8, .24, .004, -3)
+    with lage(wandrahmen(-1.6, -1.05, '+x')):                   # Aktenschränke
+        for x in (-.33, .33):
+            kasten((x, .7, .26), (.62, 1.4, .5), .015, 'h', **dict(kind='lack', farbe='#59604a', rau=.55))
+            for k in range(4):
+                kasten((x, .22 + k * .33, .515), (.56, .3, .02), .008, 'h', **dict(kind='lack', farbe='#646c54', rau=.5)); kasten((x, .26 + k * .33, .535), (.18, .025, .03), .006, 'h', **STAHL)
+        with lage(verschiebe(0, 1.4, .26), drehe('y', 7)):
+            kiste(.5, .28, .36, ORANGE)
+        block(0, .26, 1.3, .54, 1.4)
 
 
 def fuelle(s, i):
@@ -141,7 +181,7 @@ def frachtgut():
         with lage(verschiebe(0, 2.66, -1.2)):
             kasten((0, 0, 0), (.16, .03, 1.1), .01, **LICHT(ROT, 32))
     # Container vor dem Tor, hebt der Kran weg
-    with beweglich('sperre', (0, 3.9, 0)):
+    with beweglich('sperre', (0, 3.05, 0)):     # höher stößt der Haken an die Laufkatze
         with lage(verschiebe(0, 0, -11.15), drehe('y', 90)):
             container(stil=dict(ORANGE, farbe='#a14f1f'), schild='gefahr', nummer='nr12', sperren_=False)
         for x in (-2.75, 2.75):
@@ -260,14 +300,15 @@ def aufbauen():
     huelle(); stirn(); boden(); frachtgut(); kran(); leitstand(); laufsteg(); befall()
 
 
-PUNKTE = dict(container=[5.3, .13, .3], start=[0, 0, 11.6], blick=0, zelle1=[-7.0, .6, 9.4], zelle2=[7.4, .6, 1.2], zelle3=[4.9, .5, -.9], kran=[4.2, 1.1, -7.9], granaten=[-6.9, .5, -4.4], container1=[-4.9, 1.1, 5.0], container2=[7.0, 1.1, -4.0], container3=[1.2, 1.1, -3.4], frachtbuch=[8.6, 1.9, 12.0],
+PUNKTE = dict(container=[5.3, .13, .3], start=[0, 0, 11.6], blick=0, zelle1=[-7.0, .6, 9.4], zelle2=[7.4, .6, 1.2], zelle3=[4.9, .5, -.9], kran=[4.2, 1.1, -7.9], granaten=[-6.9, .5, -4.4], container1=[-4.9, 1.1, 5.0], container2=[7.0, 1.1, -4.0], container3=[1.2, 1.1, -3.4], frachtbuch=[8.6, 1.9, 12.0], buero=[10.7, 1.1, 10.3],
               ausgang=[0, 1.4, -13.2], brut1=[-4.3, .1, -8.2], brut2=[5.3, .2, -.2], brut3=[-7.0, .1, 2.6], brut4=[7.2, .1, -11.8], lampe=[0, HOCH - 2.1, -8.6], warnlicht=[2.65, 3.1, -13.1],
               dampf=[-8.7, 1.68, -11.72], schaechte=[[-4.3, 7.2, -9.4], [-8.5, 5.0, -7.5], [8.4, 5.5, 4.5]], wege=[[0, 10], [-2.4, 6], [-2.6, 1.8], [3.1, -2.2], [1.5, -6.6], [-4.4, -8.6], [3.0, 6.4]])
-GRENZEN = [-8.7, 8.7, -16.4, 13.3]
+GRENZEN = [-8.7, 12.1, -16.4, 13.3]
 SPIEGEL = [[-9, 0, -13.5], [9, 8, 13.5]]; SONDE = [-.6, 2.6, -.9]; LEITLICHT = [.1, .95, .25]; DUNST = [.040, .058, .066, .012]; BELICHTUNG = 2.1
 SPOT = dict(art='SPOT', spot_size=1.75, spot_blend=.6, shadow_soft_size=.25, color=(1, .93, .82))
 LICHTER = [dict(SPOT, ort=(x, HOCH - 2.0, z), ziel=(x, 0, z + .01), energy=5200, grp=1 if an == 2 else 0) for x, z, an in LAMPEN if an]
 # schwaches kühles Streulicht, damit Kran, Träger und Stege oben lesbar bleiben
 LICHTER += [dict(art='AREA', ort=(0, 5.9, z), ziel=(0, 9, z + .01), shape='RECTANGLE', size=12, size_y=7, energy=260, color=(.5, .72, 1)) for z in (-8, 0, 8)]
 LICHTER += [dict(art='AREA', ort=(0, 7.6, 0), ziel=(0, 0, .01), shape='RECTANGLE', size=15, size_y=24, energy=750, color=(.55, .75, 1))]
+LICHTER += [dict(art='POINT', ort=(10.5, 2.4, 9.2), ziel=(10.5, 0, 9.21), energy=95, color=(1, .76, .48), shadow_soft_size=.12)]
 STRAHLEN = dict(achse='y', ebene=HOCH - 2.1, bereich=[HOCH - 2.1, .0], richtung=[0, -1, .02], farbe=[1, .93, .82], staerke=.028, felder=[[x - .55, x + .55, z - .55, z + .55] for x, z, an in LAMPEN if an][:5])

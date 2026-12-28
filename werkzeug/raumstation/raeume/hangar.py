@@ -154,7 +154,7 @@ def lumen():
             kasten((s * .66, .08, -L / 2), (.08, .16, L), .02, **ORANGE); kasten((s * .59, .09, -L / 2), (.02, .025, L - .3), .004, **LICHT(WEISS, 6))
         for k in range(9):
             kasten((0, .095, -.25 - k * .4), (1.1, .02, .05), .004, 'u', **EISEN)
-    block(SX_, SZ_ + 4.7, 1.4, 3.0, 1.2)
+    block(SX_, SZ_ + 4.62, 1.45, 4.15, 1.2)
     kasten((SX_, SY_ - 1.3, SZ_ + 3.3), (1.3, .12, 1.4), .02, **dict(HELL)); kasten((SX_, SY_ - 1.37, SZ_ + 3.4), (.9, .02, .5), .004, **LICHT(WEISS, 14))
     # Halteklammern links und rechts, im Spiel klappen sie auf
     for i, (s, z) in enumerate(((-1, -.4), (1, -5.2))):
@@ -191,10 +191,80 @@ def tankanlage():
         kleber('streifen', 0, .12, 2.2, .16, .6515)
         block(0, 0, 2.4, 1.3, 1.6)
     # Schlauch zur Lumen
-    schlauch([(-3.9, .55, .95), (-3.5, .2, .2), (-2.9, .06, -1.2), (-1.4, .06, -2.6), (-.2, .06, -2.4), (.5, .5, -2.9), (1.0, 1.5, -3.4)], .085, 12, 6, **dict(GUMMI, farbe='#22201c'))
+    schlauch([(-3.9, .55, .95), (-3.5, .2, .2), (-2.9, .06, -1.2), (-1.4, .06, -2.6), (-.2, .06, -2.4), (.5, .5, -2.9), (1.0, 1.5, -3.4)], .085, 12, 6, **dict(GUMMI, farbe='#22201c')); block(.72, -3.12, .75, .8, 1.5)
     for x, y, z in ((-2.9, .06, -1.2), (-1.4, .06, -2.6)):
         with lage(verschiebe(x, y, z), drehe('y', 45), drehe('x', 90)):
             dreh([(.085, -.06), (.115, -.06), (.115, .06), (.085, .06)], 14, 30, **STAHL)
+
+
+def kuehlkreis():
+    """Kühlkreis 2 der Lumen, seit dem Andocken undicht: Rohrschleife unter dem Rumpf, daneben der Wagen mit dem Flicken"""
+    FROST = dict(kind='lack', farbe='#aebfc8', rau=.35); Q = dict(kind='metall', farbe='#7a9aa6', rau=.35, met=1.); z = -8.2
+    schlauch([(1.8, 1.55, z - .55), (1.15, 1.5, z - .55), (.92, 1.12, z - .45), (.9, 1.05, z - .2), (.9, 1.05, z + .2), (.92, 1.12, z + .45), (1.15, 1.5, z + .55), (1.8, 1.55, z + .55)], .075, 14, 5, **Q)
+    for a in (-.36, .36):
+        with lage(verschiebe(.905, 1.08, z + a), drehe('x', 90)):
+            dreh([(.075, -.04), (.115, -.04), (.115, .04), (.075, .04)], 16, 30, **EISEN)
+    R = random.Random(2)                        # Reif und aufgerissenes Blech am Leck
+    for k in range(16):
+        a = R.uniform(0, 6.28); kasten((.9 + .075 * math.cos(a), 1.05 + .075 * math.sin(a), z + R.gauss(0, .12)), (R.uniform(.02, .06),) * 3, .012, **FROST)
+    for k in range(6):
+        a = k * 1.05; schlauch([(.9 + .07 * math.cos(a), 1.05 + .07 * math.sin(a), z + .05), (.9 + .11 * math.cos(a), 1.05 + .11 * math.sin(a), z - .01), (.9 + .16 * math.cos(a), 1.05 + .16 * math.sin(a), z - .03)], [.014, .011, .002], 5, 2, **Q)
+    for a in (-.55, .55):
+        kasten((1.75, 1.5, z + a), (.3, .34, .34), .04, **DUNKEL)
+    with lage(drehe('x', -90)):
+        kleber('russ', .9, -z, 1.8, 1.6, .0075, 40, .8, True)
+    block(1.35, z, 1.15, 1.45, 1.7)
+    with lage(verschiebe(.35, 0, z - 1.35), drehe('y', 70)):      # Werkzeugwagen
+        kasten((0, .5, 0), (.9, .7, .55), .02, **ORANGE); kasten((0, .87, 0), (.96, .04, .6), .012, **DUNKEL)
+        for k in range(3):
+            kasten((0, .3 + k * .22, .28), (.8, .19, .02), .008, 'h', **GRAU); kasten((0, .34 + k * .22, .3), (.3, .025, .03), .006, 'h', **STAHL)
+        for x in (-.36, .36):
+            for q in (-.2, .2):
+                with lage(verschiebe(x, .08, q), drehe('z', 90)):
+                    dreh([(0, -.025), (.08, -.025), (.08, .025), (0, .025)], 14, 30, **GUMMI)
+        with lage(verschiebe(-.2, .89, -.12), drehe('y', 6)):
+            kasten((0, .16, 0), (.05, .3, .05), .01, **EISEN)
+            with lage(verschiebe(0, .4, .03), drehe('x', -10)):
+                bildschirm('kuehl', 0, 0, .56, .28, 0, .04, em=1.5, farbe='#c23318'); kasten((0, 0, -.02), (.46, .2, .04), .012, **DUNKEL)
+        schlauch([(.32, .9, .1), (.4, .95, 0), (.3, .93, -.14), (.18, .92, 0), (.3, .95, .1)], .014, 6, 5, **GUMMI)
+        block(0, 0, .96, .6, .95)
+    a, b = (.48, .96, z - 1.18), (.9, 1.05, z)                    # Flicken: liegt auf dem Wagen, wandert im Spiel ans Rohr
+    with beweglich('flicken', tuple(q - p for p, q in zip(a, b)), punkt=a):
+        with lage(verschiebe(*a), drehe('x', 90)):
+            dreh([(.082, -.17), (.125, -.17), (.125, .17), (.082, .17)], 18, 30, **dict(ORANGE, farbe='#b8862a')); dreh([(.082, .17), (.082, -.17)], 18, 30, **EISEN)
+            for y in (-.11, .11):
+                dreh([(.125, y - .02), (.14, y - .02), (.14, y + .02), (.125, y + .02)], 18, 30, **STAHL); kasten((.15, y, 0), (.05, .05, .07), .01, **EISEN)
+
+
+def torblatt():
+    """Außentor: drei Blätter hinter dem Kraftfeld, fahren ineinander nach oben. Es klemmt knapp 2 m über dem Boden"""
+    b = 2 * TB + 1.4
+    for i in range(3):
+        u = 1.9 + i * 2.15; z = -LZ - 1.15 - i * .3
+        with beweglich(f'tor{i + 1}', (0, 6.45 - i * 2.15, 0)):
+            with lage(verschiebe(0, u, z)):
+                kasten((0, 1.1, 0), (b, 2.2, .1), .012, 'h', **dict(GRAU, farbe='#59646a', dichte=.5)); kasten((0, .1, .07), (b, .2, .08), .015, 'h', **dict(DUNKEL, dichte=.5)); kasten((0, 2.08, .07), (b, .16, .08), .015, 'h', **dict(DUNKEL, dichte=.5))
+                for k in range(8):
+                    x = -b / 2 + (k + .5) * b / 8; paneel(x, 1.1, b / 8 - .22, 1.55, .05, .07, .02, einzug=.18, **dict(HELL if i == 1 else GRAU, dichte=.5))
+                if i == 0:
+                    for k in range(4):
+                        kleber('streifen', -b / 2 + (k + .5) * b / 4, .1, b / 4 - .1, .16, .1115)
+                    for s in (-1, 1):
+                        kasten((s * 4.6, .1, .13), (.5, .08, .03), .008, 'h', **LICHT(ROT, 6))
+                if i == 1:
+                    kleber('hangar1', 0, 1.1, 1.9, .47, .1385)
+
+
+def torpult():
+    """Säule rechts am Tor mit Handhebel. Im Spiel zieht raum.tor(k) den Hebel mit"""
+    with lage(verschiebe(9.55, 0, -16.9)):
+        kasten((0, .06, 0), (.9, .12, .8), .02, 'u', **DUNKEL); kasten((0, .62, -.05), (.62, 1.1, .5), .03, **GELB); kleber('streifen', 0, .28, .58, .12, .2015)
+        with lage(verschiebe(0, 1.42, -.1), drehe('x', -14)):
+            bildschirm('torbild', 0, 0, .8, .4, 0, .06, em=1.5, farbe='#d08434'); kasten((0, 0, -.03), (.7, .32, .06), .015, **DUNKEL)
+        kasten((0, .84, .21), (.4, .42, .04), .01, 'h', **DUNKEL)
+        with lage(verschiebe(.0, .78, .24)), beweglich('torhebel', punkt=(0, 0, 0)):
+            schlauch([(-.12, 0, 0), (-.12, .14, .12), (-.12, .22, .2)], .016, 8, 2, **BLANK); schlauch([(.12, 0, 0), (.12, .14, .12), (.12, .22, .2)], .016, 8, 2, **BLANK); schlauch([(-.17, .23, .21), (.17, .23, .21)], .026, 10, enden=True, **dict(ORANGE, farbe='#b32a16'))
+        block(0, 0, .9, .8, 1.6)
 
 
 def funkpult():
@@ -214,7 +284,7 @@ def funkpult():
         schlauch([(1.6, 2.65, -.9), (1.6, 4.6, -.9)], .03, 8, **STAHL)
         with lage(verschiebe(1.6, 4.4, -.9), drehe('x', 70)):
             dreh([(.02, 0), (.3, .08), (.5, .24), (.51, .24), (.31, .06), (.02, -.03)], 24, 60, **HELL)
-        block(0, -.25, 4.0, 1.5, 2.6)
+        block(0, -.05, 4.0, 2.0, 2.6)
 
 
 def gut():
@@ -262,22 +332,22 @@ def chor():
         harzfleck(0, 0, 3.6, 15, 4); harzfleck(1.6, -3.2, 2.0, 10, 2)
     with lage(wandrahmen(HB - .35, -14, '-x')):
         harzfleck(0, 5, 2.4, 12, 4)
-    block(-12.4, 9.0, 1.4, 9.0, 9)
+    block(-12.4, 9.0, 1.6, 11.4, 9)
 
 
 def aufbauen():
-    huelle(); rueckseite(); tor(); boden(); lumen(); tankanlage(); funkpult(); gut(); chor()
+    huelle(); rueckseite(); tor(); boden(); lumen(); tankanlage(); funkpult(); gut(); chor(); kuehlkreis(); torblatt(); torpult()
 
 
 PUNKTE = dict(brutmutter=[-9.4, 0, 9.0], start=[0, 0, 17.6], blick=0, funk=[8.4, 1.2, 3.0], pumpe=[-3.6, 1.0, 2.6], tankschlauch=[-2.9, .3, -1.2], klammer1=[SX_ - 4.4, 1.0, SZ_ - .4], klammer2=[SX_ + 4.4, 1.0, SZ_ - 5.2],
               lumen=[SX_, .6, SZ_ + 7.6], ausgang=[SX_, .6, SZ_ + 7.6], schiff=[SX_, SY_, SZ_], brut1=[-9.4, .1, 9.0], brut2=[-10.8, .1, -10.6], brut3=[11.4, .1, -15.6], brut4=[11.6, .1, 9.6],
-              tor=[TB, TH, -LZ], dampf=[-13.2, 1.68, -12.28], schaechte=[[-12.4, 7.5, 9], [12.9, 5, -14], [-12.9, 3.4, -9]],
+              torrahmen=[TB, TH, -LZ], tor=[9.55, 1.1, -16.5], kuehlkreis=[.7, 1.1, -8.2], leck=[.88, 1.05, -8.2], dampf=[-13.2, 1.68, -12.28], schaechte=[[-12.4, 7.5, 9], [12.9, 5, -14], [-12.9, 3.4, -9]],
               wege=[[0, 15], [-5, 5], [-7.6, -5.4], [-3, -14.8], [4, -16.8], [10.4, -13.6], [9.8, -5], [5.2, 5], [6.2, 11]])
 GRENZEN = [-12.9, 12.9, -18.6, 19.0]
 SPIEGEL = [[-13.5, 0, -19.5], [13.5, 11.5, 19.5]]; SONDE = [-3, 3.2, 1]; LEITLICHT = [0, .75, -.66]; DUNST = [.045, .055, .068, .009]; BELICHTUNG = 2.1
 SPOT = dict(art='SPOT', spot_size=1.7, spot_blend=.6, shadow_soft_size=.3, color=(1, .94, .84))
 LICHTER = [dict(SPOT, ort=(x, HOCH - 2.8, z), ziel=(x, 0, z + .01), energy=5200) for x, z, an in LAMPEN if an]
-LICHTER += [dict(art='AREA', ort=(0, TH / 2, -LZ - .6), ziel=(0, TH / 2 - .4, 0), shape='RECTANGLE', size=2 * TB, size_y=TH, energy=5200, color=(.42, .68, 1)),
+LICHTER += [dict(art='AREA', ort=(0, TH / 2, -LZ - .6), ziel=(0, TH / 2 - .4, 0), shape='RECTANGLE', size=2 * TB, size_y=TH, energy=3600, color=(.42, .68, 1)),
             dict(art='AREA', ort=(0, 1.2, -LZ - .5), ziel=(0, 3, 0), shape='RECTANGLE', size=2 * TB, size_y=2.2, energy=26000, color=(1, .42, .12), grp=1),
             dict(art='AREA', ort=(0, HOCH - 1.8, 0), ziel=(0, 0, .01), shape='RECTANGLE', size=22, size_y=34, energy=1300, color=(.55, .75, 1))]
 _an = [l for l in LAMPEN if l[2]][:5]

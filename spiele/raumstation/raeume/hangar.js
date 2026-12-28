@@ -24,9 +24,9 @@ function kraftfeld(b, h) {
   }));
 }
 export default {
-  titel: 'Hangar 1', untertitel: 'Außentor offen, Kraftfeld hält',
+  titel: 'Hangar 1', untertitel: 'Außentor verklemmt, Kraftfeld hält',
   aufbauen(spiel, raum) {
-    const p = raum.punkte, g = raum.gruppe, [b, h, z] = p.tor;
+    const p = raum.punkte, g = raum.gruppe, [b, h, z] = p.torrahmen, B = raum.beweglich, weich = k => k * k * (3 - 2 * k);
     all = weltall(spiel.bilder.planet, { ort: [-26, -40, -92], radius: 60 }); g.add(all.gruppe); all.takt(0);
     feld = kraftfeld(b, h); feld.position.set(0, .1, z - .1); feld.renderOrder = 2; feld.userData.fest = 'glas'; feld.userData.ohneSpiegel = true; g.add(feld);
     const d = dampf(p.dampf); d.renderOrder = 3; d.userData.ohneSpiegel = true; g.add(d);
@@ -34,7 +34,14 @@ export default {
     /** Glut vor dem Tor, 0 bis 1: wie tief die Station schon in der Atmosphäre ist */
     raum.glut = .3;
     /** Halteklammer 1 oder 2 aufklappen, k von 0 bis 1 */
-    raum.klammer = (n, k) => { raum.beweglich['klammer' + n].userData.dreh.rotation.z = (n === 1 ? 1 : -1) * k * 1.15; };
+    raum.klammer = (n, k) => { raum.beweglich['klammer' + n].userData.dreh.rotation.x = -k * 1.15; };
+    /** Außentor hochkurbeln, k von 0 (klemmt knapp 2 m über dem Boden) bis 1: das untere Blatt nimmt die oberen mit. Offen, solange niemand es schließt */
+    raum.tor = k => { const s = B.tor1.userData.schub.y * weich(k); for (const n of [1, 2, 3]) B['tor' + n].position.y = Math.max(0, s - (n - 1) * 2.15); B.torhebel.userData.dreh.rotation.x = Math.min(1, k * 1.05) * 1.7 - .5 * Math.max(0, Math.sin(k * 40)) * (k < 1 ? 1 : 0); };
+    raum.tor(1);
+    /** Kühlkreis der Lumen flicken, k von 0 bis 1: der Flicken wandert ans Rohr, dann lässt der Dampf nach */
+    const leck = dampf(p.leck); leck.renderOrder = 3; leck.userData.ohneSpiegel = true; g.add(leck);
+    raum.kuehlkreis = k => { B.flicken.position.copy(B.flicken.userData.schub).multiplyScalar(weich(Math.min(1, k * 2))); leck.userData.kraft.value = 1 - Math.max(0, k * 2 - 1); leck.visible = k < 1; };
+    raum.kuehlkreis(0);
   },
   async betreten(spiel, raum) {
     // Die Lumen stammt aus den Zwischenszenen und hat ein eigenes Material mit Sonne, Umgebungsschein und vier Lampen

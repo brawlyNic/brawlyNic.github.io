@@ -1,5 +1,5 @@
 // Welche Räume es gibt, wo das Spiel beginnt und wohin die Türen führen. Reihenfolge = Raumfolge der Handlung.
-export const RAEUME = ['training', 'deck', 'gang', 'fracht', 'garten', 'labor', 'reaktor', 'hangar', 'absturz', 'schlucht'];
+export const RAEUME = ['training', 'deck', 'gang', 'fracht', 'garten', 'labor', 'reaktor', 'hangar', 'absturz', 'schlucht', 'lager'];
 export const START = 'training';
 export const TUEREN = {            // 'raum.tuer': Zielraum. Führt eine Tür in einen Raum, der noch fehlt, bleibt sie zu.
   'training.ausgang': 'deck',

@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 from raumwahl import raum
 import geo
 
-raum.aufbauen(); P = {**raum.PUNKTE, **raum.PUNKTE.get('ziele', {})}; g = raum.GRENZEN; S = .1; R = .3
+raum.aufbauen(); assert max(k['st'].max() for k in geo.karten) < 23.9, 'Karte länger als 24 m, export.py bricht damit ab'; P = {**raum.PUNKTE, **raum.PUNKTE.get('ziele', {})}; g = raum.GRENZEN; S = .1; R = .3
 weg = {i for t in geo.tueren.values() for i in t['kaesten']} | set(geo.kasten_namen.values()) if os.environ.get('OFFEN') else set()
 xs = np.arange(g[0], g[1], S); zs = np.arange(g[2], g[3], S); X, Z = np.meshgrid(xs, zs); frei = np.ones(X.shape, bool)
 for i, k in enumerate(geo.kollision):

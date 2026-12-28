@@ -62,25 +62,25 @@ function gebirge(u, FARBE, hoehe, nah, saat) {
 /** Schneetreiben um die Kamera. staerke 0 bis 1 (Sturm), wind [x, z] in m/s */
 export function schneetreiben({ zahl = 1600, wind = [1.6, .5], staerke = .3, farbe = [.55, .62, .7] } = {}) {
   const g = new T.BufferGeometry(), sa = new Float32Array(zahl * 4); for (let i = 0; i < sa.length; i++) sa[i] = Math.random(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(zahl * 3), 3)); g.setAttribute('sa', new T.BufferAttribute(sa, 4));
-  const u = { zeit: allgemein.zeit, gr: allgemein.punkt, strom: tag, versatz: { value: new T.Vector3() }, staerke: { value: staerke }, farbe: { value: v3(farbe) }, dach: { value: new T.Vector4(0, 0, 0, 0) } }, w = new T.Vector2(...wind);
+  const u = { zeit: allgemein.zeit, gr: allgemein.punkt, strom: tag, versatz: { value: new T.Vector3() }, staerke: { value: staerke }, farbe: { value: v3(farbe) }, dach: { value: Array.from({ length: 6 }, () => new T.Vector4()) } }, w = new T.Vector2(...wind);
   const m = new T.Points(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false,
-    vertexShader: `attribute vec4 sa; uniform float zeit, gr, staerke; uniform vec3 versatz; uniform vec4 dach; varying float vA; void main(){ vec3 k = vec3(17., 9., 17.), p = sa.xyz * k + versatz * (.75 + .5 * sa.w); p += vec3(sin(zeit * 1.3 + sa.w * 40.), sin(zeit * 1.9 + sa.w * 70.) * .4, cos(zeit * 1.1 + sa.w * 90.)) * .22;
-      p = mod(p - cameraPosition + k * .5, k) - k * .5; vec3 o = p + cameraPosition; vec4 v = viewMatrix * vec4(o, 1.); gl_Position = projectionMatrix * v; gl_PointSize = clamp(gr * (.009 + .016 * sa.w * sa.w) / -v.z, 1., gr * .03);
-      vA = step(sa.x * .999 + sa.y * .0005, .25 + staerke) * smoothstep(.25, .9, -v.z) * smoothstep(8.5, 5., length(p)) * (.35 + .5 * staerke); if (o.x > dach.x && o.x < dach.y && o.z > dach.z && o.z < dach.w) vA = 0.; }`,
+    vertexShader: `attribute vec4 sa; uniform float zeit, gr, staerke; uniform vec3 versatz; uniform vec4 dach[6]; varying float vA; void main(){ vec3 k = vec3(17., 9., 17.), p = sa.xyz * k + versatz * (.75 + .5 * sa.w); p += vec3(sin(zeit * 1.3 + sa.w * 40.), sin(zeit * 1.9 + sa.w * 70.) * .4, cos(zeit * 1.1 + sa.w * 90.)) * .22;
+      p = mod(p - cameraPosition + k * .5, k) - k * .5; vec3 o = p + cameraPosition; vec4 v = viewMatrix * vec4(o, 1.); gl_Position = projectionMatrix * v; gl_PointSize = clamp(gr * (.009 + .016 * sa.w * sa.w) * (1. + 1.6 * staerke * staerke) / -v.z, 1., gr * .03);
+      vA = step(sa.x * .999 + sa.y * .0005, .2 + .8 * staerke) * smoothstep(.25, .9, -v.z) * smoothstep(8.5, 5., length(p)) * (.35 + .5 * staerke); for (int i = 0; i < 6; i++) if (o.x > dach[i].x && o.x < dach[i].y && o.z > dach[i].z && o.z < dach[i].w) vA = 0.; }`,
     fragmentShader: 'uniform vec3 farbe; uniform float strom; varying float vA; void main(){ if (vA < .01) discard; float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(farbe * strom, vA * pow(max(1. - d, 0.), 1.3)); }' }));
   m.frustumCulled = false; m.renderOrder = 4; m.userData.ohneSpiegel = true;
   return { mesh: m, uniforms: u, wind: w, takt(dt) { const k = 1 + u.staerke.value * 5, b = .75 + .35 * Math.sin(allgemein.zeit.value * .37) * Math.sin(allgemein.zeit.value * .23); u.versatz.value.x += w.x * k * b * dt; u.versatz.value.z += w.y * k * b * dt; u.versatz.value.y -= (.55 + u.staerke.value * .9) * dt; } };
 }
 
 /** Flache Schwaden, die über den Boden ziehen (Triebschnee, Nebel). boden(x, z) gibt die Höhe */
-export function schwaden({ zahl = 26, bereich = [-24, 24, -32, 32], boden = () => 0, wind = [1.6, .5], farbe = [.42, .48, .55], dichte = .16, gross = 5, hoch = .5 } = {}) {
+export function schwaden({ zahl = 26, bereich = [-24, 24, -32, 32], boden = () => 0, wind = [1.6, .5], farbe = [.42, .48, .55], dichte = .16, gross = 5, hoch = .5, dach = [] } = {}) {
   const [x0, x1, z0, z1] = bereich, B = x1 - x0, L = z1 - z0, liste = Array.from({ length: zahl }, () => ({ x: x0 + Math.random() * B, z: z0 + Math.random() * L, g: gross * (.6 + Math.random() * .9), s: Math.random() })), g = new T.BufferGeometry(), P = new Float32Array(zahl * 3), S = new Float32Array(zahl * 2);
   liste.forEach((q, i) => S.set([q.g, q.s], i * 2)); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('sa', new T.BufferAttribute(S, 2)); const u = { zeit: allgemein.zeit, gr: allgemein.punkt, strom: tag, farbe: { value: v3(farbe) }, dichte: { value: dichte } };
   const m = new T.Points(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false,
     vertexShader: 'attribute vec2 sa; uniform float gr; varying float vA, vS; void main(){ vec4 v = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * v; gl_PointSize = min(gr * sa.x / -v.z, gr * 1.6); vA = smoothstep(1.2, 5., -v.z) * smoothstep(60., 30., -v.z); vS = sa.y; }',
     fragmentShader: `uniform vec3 farbe; uniform float zeit, strom, dichte; varying float vA, vS; ${RAUSCHEN} void main(){ vec2 u = gl_PointCoord - .5; float r = length(u * vec2(1., 2.1)) * 2.; if (r > 1.) discard; float n = wert(u * vec2(3., 6.) + vS * 40. + vec2(-zeit * .25, 0.)) * .6 + wert(u * vec2(8., 15.) + vS * 70. + vec2(-zeit * .5, zeit * .05)) * .4; gl_FragColor = vec4(farbe * strom, smoothstep(1., .1, r) * smoothstep(.25, .8, n) * vA * dichte); }` }));
   m.frustumCulled = false; m.renderOrder = 3; m.userData.ohneSpiegel = true;
-  return { mesh: m, uniforms: u, wind, takt(dt) { liste.forEach((q, i) => { q.x += wind[0] * (.6 + q.s) * dt; q.z += wind[1] * (.6 + q.s) * dt; if (q.x > x1) q.x -= B; if (q.x < x0) q.x += B; if (q.z > z1) q.z -= L; if (q.z < z0) q.z += L; P.set([q.x, boden(q.x, q.z) + hoch * q.g * .4, q.z], i * 3); }); g.attributes.position.needsUpdate = true; } };
+  return { mesh: m, uniforms: u, wind, takt(dt) { liste.forEach((q, i) => { q.x += wind[0] * (.6 + q.s) * dt; q.z += wind[1] * (.6 + q.s) * dt; if (q.x > x1) q.x -= B; if (q.x < x0) q.x += B; if (q.z > z1) q.z -= L; if (q.z < z0) q.z += L; const drin = dach.some(d => q.x > d[0] - q.g * .4 && q.x < d[1] + q.g * .4 && q.z > d[2] - q.g * .4 && q.z < d[3] + q.g * .4); P.set([q.x, drin ? -99 : boden(q.x, q.z) + hoch * q.g * .4, q.z], i * 3); }); g.attributes.position.needsUpdate = true; } };
 }
 
 /** Feuer an mehreren Stellen: orte [[x, y, z, Größe], ...], ein Netz für alle */

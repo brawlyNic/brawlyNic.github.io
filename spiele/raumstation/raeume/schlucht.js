@@ -18,7 +18,7 @@ export default gebiet({
     /** Eiswand schmilzt von der Mitte her, bei 1 ist der Weg frei */
     raum.schmelzen = k => {
       natur.schmelz.value.set(x, y, z, k > 0 ? .3 + 2.3 * k : 0); if (k > vorher && k < 1) glut = 1; vorher = k; raum.kasten.eiswand[6] = k < 1;
-    }; raum.schmelzen(0); vorher = glut = 0;
+    }; raum.eis = { eiswand: raum.schmelzen }; raum.schmelzen(0); vorher = glut = 0;
   },
   betreten(spiel, raum) {
     const [x, y, z] = raum.punkte.loch; abmelden = spiel.waffen?.schmelzbar?.({ name: 'eiswand', ort: [x, y, z], radius: 1.4, sekunden: 5, schmilzt: k => raum.schmelzen(k) });

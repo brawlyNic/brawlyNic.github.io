@@ -98,7 +98,7 @@ export function lader(renderer, feinheit) {
 /** Flächen und Rampen: [x0, x1, z0, z1, Höhe bei x0/z0, Höhe bei x1/z1, 'x' oder 'z'] */
 const bodenhoehe = (liste, feld) => (x, z) => {
   let h = feld ? feld.hoehe(x, z) : -Infinity;
-  for (const [x0, x1, z0, z1, a, b, achse] of liste) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) h = Math.max(h, a + (b - a) * (achse === 'x' ? (x - x0) / (x1 - x0) : achse === 'z' ? (z - z0) / (z1 - z0) : 0));
+  for (const [x0, x1, z0, z1, a, b = a, achse] of liste) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) h = Math.max(h, a + (b - a) * (achse === 'x' ? (x - x0) / (x1 - x0) : achse === 'z' ? (z - z0) / (z1 - z0) : 0));
   return h === -Infinity ? 0 : h;                 // auch Gruben: Höhe unter 0
 };
 

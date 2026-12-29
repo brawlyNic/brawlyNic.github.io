@@ -7,7 +7,7 @@ import { spanne, modulo, hoehe, piste } from './gelaende.js';
 import { kompass } from './kompass.js';
 import { rudel } from './leben.js';
 
-const REIHE = ['werkstatt', 'bohrlager', 'wrack', 'kern', 'mine', 'kraftwerk', 'sternwarte', 'depot', 'bunker', 'hafen'], SEHEN = 85, sanft = k => k * k * (3 - 2 * k);
+const REIHE = ['hafen', 'werkstatt', 'bohrlager', 'wrack', 'kern', 'mine', 'kraftwerk', 'sternwarte', 'depot', 'bunker'], SEHEN = 85, sanft = k => k * k * (3 - 2 * k);
 
 /** Richtung für ein abgestelltes Fahrzeug: flacher Weg hinaus, am liebsten zur Piste, nie auf ein Gebäude oder einen Hang zu */
 function ausfahrt(raum, x, z) {
@@ -24,7 +24,7 @@ export function leitung(spiel) {
   const entdeckt = () => lies().entdeckt || ['absturz', 'nyx1'];
   function merke(neu = {}) { const r = da(), s = { ...lies(), ...neu }; if (r) Object.assign(s, { x: +modulo(ich.x).toFixed(1), z: +modulo(ich.z).toFixed(1), blick: Math.round(ich.drehung * 180 / Math.PI) % 360, uhr: +r.uhr.toFixed(4) }); merker.setze('welt', s); }
   const weit = id => Math.hypot(spanne(ich.x, ORTE[id].x), spanne(ich.z, ORTE[id].z));
-  /** Der Ort, der gerade verfolgt wird: selbst gewählt oder der nächste sinnvolle */
+  /** Der Ort, der gerade verfolgt wird: selbst gewählt oder der nächste sinnvolle. Der Hafen ist gesperrt, bis alle fünf Werke aus sind, und hat dann Vorrang */
   function verfolgt() { const e = q => q && h.zustand(q) === 'offen' ? q : null, wahl = e(EINSAETZE.find(q => q.id === lies().verfolgt)); return wahl || REIHE.map(id => EINSAETZE.find(q => q.id === id)).find(e) || null; }
   function zeigeZiel() { const e = h?.imHub() && verfolgt(); if (e) h.text.ziel(e.art === 'flucht' ? 'Der Schild ist aus. Komm zum Weltraumhafen' : `Nächster Einsatz: ${ORTE[e.ort].name}`); }
 

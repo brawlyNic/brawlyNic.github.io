@@ -74,7 +74,8 @@ export function steuerung(canvas) {
   s.takt = (dt, kamera) => {
     if (!raum) return;
     let r = jx, v = jy;
-    if (s.gesperrt) r = v = 0; else if (s.aktiv) for (const t of tasten) if (RICHTUNG[t]) { r += RICHTUNG[t][0]; v += RICHTUNG[t][1]; }
+    if (s.aktiv) for (const t of tasten) if (RICHTUNG[t]) { r += RICHTUNG[t][0]; v += RICHTUNG[t][1]; }
+    s.will = Math.hypot(r, v) > .3; if (s.gesperrt || s.beschaeftigt) r = v = 0;          // beschaeftigt: Hände sind an einer Aufgabe, siehe aktion.js
     if (s.fahrer) { s.fahrer(dt, kamera, r, v); return; }             // am Steuer übernimmt fahrzeuge.js Bewegung und Kamera
     const l = Math.hypot(r, v); if (l > 1) { r /= l; v /= l; }
     const rennt = s.sprint || tasten.has('ShiftLeft') || tasten.has('ShiftRight'), eile = s.ruhe < 1 ? GEHEN * .62 : rennt ? LAUFEN : GEHEN, zaeh = s.bremse ?? 1, c = Math.cos(s.drehung), si = Math.sin(s.drehung);

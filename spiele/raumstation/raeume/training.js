@@ -82,7 +82,7 @@ function waffenda() {              // die Waffen melden sich nach dem ersten Rau
   for (const [n, art, dreh] of [['waffe', 'pistole', [0, .5, Math.PI / 2]], ['granaten', 'granate', [Math.PI / 2, 0, .4]]]) {
     const o = new T.Group(), zahl = art === 'granate' ? 2 : 1;
     for (let i = 0; i < zahl; i++) { const m = w.modell(art); m.rotation.set(...dreh); m.position.set(zahl > 1 ? i * .2 - .1 : 0, art === 'granate' ? .035 : .025, 0); o.add(m); }
-    o.position.fromArray(s.raum.punkte[n]); s.raum.gruppe.add(o); s.modelle[art] = o; s.weg.push(() => o.children.forEach(m => m.userData.lichtAus?.()));
+    o.position.fromArray(s.raum.punkte[n]); s.raum.gruppe.add(o); s.modelle[art] = o; if (s.raum.griffe?.[n]) s.raum.griffe[n].ding = o; s.weg.push(() => o.children.forEach(m => m.userData.lichtAus?.()));
   }
   waffenstand();
   [...s.scheiben, ...s.dummys].forEach(z => { w.ziele.add(z); s.weg.push(() => w.ziele.delete(z)); });
@@ -96,10 +96,10 @@ function waffenda() {              // die Waffen melden sich nach dem ersten Rau
   });
 }
 /** Etwas zum Benutzen anbieten: gemeinsamer Baustein der Handlung, sonst selbst */
-function griff(ort, text, tun) {
+function griff(ort, text, tun, name) {
   const ge = s.spiel.handlung; let los = null;
   const einmal = () => { los?.(); tun(); };
-  if (ge?.benutzen) { los = ge.benutzen(ort, text, einmal); s.griffe.push(los); return; }
+  if (ge?.benutzen) { los = ge.benutzen(ort, text, einmal, 0, { ort: name }); s.griffe.push(los); return; }
   const b = { text, tun: einmal }; los = () => { if (s.spiel.benutzen === b) s.spiel.benutzen = null; s.nahe = null; };
   s.nahe = () => { const i = s.spiel.ich, nah = Math.hypot(i.x - ort[0], i.z - ort[2]) < 1.9; if (nah && s.spiel.benutzen !== b) s.spiel.benutzen = b; else if (!nah && s.spiel.benutzen === b) s.spiel.benutzen = null; }; s.griffe.push(los);
 }
@@ -110,12 +110,12 @@ const buehne = {
   beginne(n) {
     const p = s.raum.punkte, w = s.waffen, l = s.lehre; s.schritt = s.renn = s.treffer = 0; zeigeAuf(null); s.spiel.handlung?.text.ziel(''); waffenstand();
     if (n === 'umschauen') s.lichter.forEach(m => { m.visible = true; });
-    if (n === 'terminal') { zeigeAuf(p.terminal, .5); griff(p.terminal, 'Schießbahn einschalten', () => { bahnAn(); l.fortschritt(1); }); }
-    if (n === 'pistole') { zeigeAuf(p.waffe); griff(p.waffe, 'Pistole nehmen', () => { if (s.modelle.pistole) s.modelle.pistole.visible = false; w?.geben('pistole'); l.fortschritt(1); }); }
+    if (n === 'terminal') { zeigeAuf(p.terminal, .5); griff(p.terminal, 'Schießbahn einschalten', () => { bahnAn(); l.fortschritt(1); }, 'terminal'); }
+    if (n === 'pistole') { zeigeAuf(p.waffe); griff(p.waffe, 'Pistole nehmen', () => { if (s.modelle.pistole) s.modelle.pistole.visible = false; w?.geben('pistole'); l.fortschritt(1); }, 'waffe'); }
     if (n === 'schiessen') { s.scheiben.slice(0, 3).forEach((o, i) => { o.los = () => l.fortschritt(++s.treffer / 3); setTimeout(() => o.auf(), 250 + i * 260); }); }
     if (n === 'zielen') s.scheiben.slice(2).forEach((o, i) => { o.los = () => { if (s.zielt || !w) l.fortschritt(++s.treffer / 2); else { s.spiel.hinweis(l.touch ? 'Erst Zielen antippen, dann Feuer' : 'Halte beim Schießen die rechte Maustaste'); setTimeout(() => s && o.auf(), 900); } }; setTimeout(() => o.auf(), 250 + i * 260); });
     if (n === 'nachladen' && w?.bestand().magazin > 6) w.setzen({ ...w.bestand(), magazin: 5 });      // sonst gäbe es nichts nachzuladen
-    if (n === 'granaten') { zeigeAuf(p.granaten, .5); griff(p.granaten, 'Granaten nehmen', () => { if (s.modelle.granate) s.modelle.granate.visible = false; w?.geben('granate'); l.fortschritt(1); }); }
+    if (n === 'granaten') { zeigeAuf(p.granaten, .5); griff(p.granaten, 'Granaten nehmen', () => { if (s.modelle.granate) s.modelle.granate.visible = false; w?.geben('granate'); l.fortschritt(1); }, 'granaten'); }
     if (n === 'werfen') { zeigeAuf([p.wurfziel[0], 0, p.wurfziel[2]], 1.0); s.dummys.forEach((o, i) => { o.los = null; setTimeout(() => o.auf(), 200 + i * 200); }); }
     if (n === 'schleuse') { bahnAn(true); oeffnen(); s.raum.tueren.ausgang.grund = ''; zeigeAuf(p.ausgang, .8); }
   },

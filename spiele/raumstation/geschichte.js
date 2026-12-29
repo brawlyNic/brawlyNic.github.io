@@ -452,7 +452,7 @@ export const KAPITEL = [
       { neu: [['jaeger', 1, 'brut4', 'jagt'], ['kriecher', 2, 'brut1', 'jagt']], gib: { munition: 36, granaten: 1 } },
       { neu: [['kriecher', 5, 'brut2', 'jagt']], funk: [['echo', ['Edda', 'Gib ihm', 'ein Schiff.']]] } ] },
     { art: 'halte', sekunden: 240, alle: 28, ziel: 'Beschütze Edda, bis die Triebwerke bereit sind', wellen: [[['kriecher', 4, 'brut1', 'jagt']], [['kriecher', 4, 'brut3', 'jagt']], [['jaeger', 1, 'brut2', 'jagt']], [['kriecher', 5, 'brut4', 'jagt']], [['jaeger', 1, 'brut1', 'jagt'], ['kriecher', 3, 'brut3', 'jagt']], [['kriecher', 5, 'brut2', 'jagt']], [['jaeger', 2, 'brut4', 'jagt']]], danach: { gib: { munition: 48, granaten: 3 } } },
-    { art: 'nutze', orte: ['kuehlung1', 'kuehlung3'], ziel: 'Sichere die klemmenden Klappen von Hand', knopf: 'Bolzen einschlagen', halten: 5, je: [
+    { art: 'nutze', orte: ['kuehlung1', 'kuehlung3'], ziel: 'Sichere die klemmenden Klappen von Hand', knopf: 'Bolzen einschlagen', rolle: 'bolzen', halten: 5, je: [
       { neu: [['kriecher', 4, 'brut4', 'jagt']] }, { neu: [['jaeger', 1, 'brut3', 'jagt']], gib: { munition: 36 } } ] },
     { art: 'nutze', orte: ['steuerstab'], ziel: 'Mach die Bahntriebwerke scharf', knopf: 'Steuerstab ziehen', halten: 5, danach: { funk: [['edda', 'DAS LETZTE KURSPULT STEHT AUF DECK C. ICH GEHE DURCH DIE SCHÄCHTE ZUM HANGAR.'], ['edda', 'WENN ICH DICH RUFE, BIN ICH ES NICHT.']] } },
     { art: 'ausgang', ziel: 'Kehr zum Beobachtungsdeck zurück' },
@@ -463,7 +463,7 @@ export const KAPITEL = [
   ], schritte: [
     { art: 'funk', zeilen: [['echo', ['Jona, weißt du noch, das Baumhaus?']], ['echo', ['Lass die Tür offen.']]] },
     { art: 'kampf', ziel: 'Räum das Deck', wellen: [[['kriecher', 4, 'brut1', 'jagt']], [['jaeger', 1, 'brut2', 'jagt'], ['kriecher', 2, 'brut3', 'jagt']]] },
-    { art: 'nutze', orte: ['sicherung', 'server', 'tanks'], ziel: 'Bring das Kommandopult wieder ans Netz', knopf: 'Notschaltung', halten: 4, je: [
+    { art: 'nutze', orte: ['sicherung', 'server', 'tanks'], ziel: 'Bring das Kommandopult wieder ans Netz', knopf: 'Notschaltung', rolle: 'not', halten: 4, je: [
       { neu: [['kriecher', 3, 'brut4', 'jagt']], gib: { munition: 24 } },
       { neu: [['jaeger', 1, 'brut1', 'jagt']], funk: [['okoye', 'Hier Okoye. Alle auf ihre Stationen.']] },
       { gib: { munition: 24, granaten: 1 } } ], danach: { licht: .7 } },

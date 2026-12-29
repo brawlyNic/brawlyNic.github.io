@@ -5,16 +5,21 @@ import { allgemein, LICHT_STATION } from './material.js';
 /** glitzer: Schneekristalle im Licht, leuchten: Farbe des lebenden Geflechts (Anteil 4), puls: 0 bis 1, schmelz: [x, y, z, Radius] eines Lochs, das gerade ins Eis brennt */
 export const natur = { glitzer: { value: 1 }, leuchten: { value: new T.Vector3(0, 0, 0) }, puls: { value: 1 }, schmelz: { value: new T.Vector4(0, 0, 0, 0) }, glueht: { value: 0 } };
 
-export function naturMaterial(b, leicht) {
-  const m = new T.MeshStandardMaterial(); if (leicht) m.defines.LEICHT = 1;
+/** offen: Licht der offenen Welt ({ licht, uniforms, rund } aus eiswelt/), dann ohne Lightmap und mit Krümmung */
+export function naturMaterial(b, leicht, offen = null) {
+  const m = new T.MeshStandardMaterial(); if (leicht) m.defines.LEICHT = 1; if (offen) m.defines.RUND = 1;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, allgemein, natur, { fels: { value: b.fels }, schnee: { value: b.schnee }, eis: { value: b.eis } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `attribute vec2 lm; attribute vec4 farbe, eig; varying vec2 vLm; varying vec4 vAnteil; varying vec3 vOrt, vNw;
-#include <common>`).replace('#include <uv_vertex>', `vLm = lm; vAnteil = farbe; vOrt = (modelMatrix * vec4(position, 1.)).xyz; vNw = mat3(modelMatrix) * normal;
+    Object.assign(s.uniforms, allgemein, natur, { fels: { value: b.fels }, schnee: { value: b.schnee }, eis: { value: b.eis } }, offen?.uniforms);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `${offen ? '' : 'attribute vec2 lm; attribute vec4 eig;'} attribute vec4 farbe; varying vec2 vLm; varying vec4 vAnteil; varying vec3 vOrt, vNw;
+#include <common>`).replace('#include <uv_vertex>', `${offen ? `vLm = vec2(0.); mat4 wm = modelMatrix;
+#ifdef USE_INSTANCING
+wm = wm * instanceMatrix;
+#endif
+vOrt = (wm * vec4(position, 1.)).xyz; vNw = normalize(mat3(wm) * normal);` : 'vLm = lm; vOrt = (modelMatrix * vec4(position, 1.)).xyz; vNw = mat3(modelMatrix) * normal;'} vAnteil = farbe;
 #include <uv_vertex>`);
     const f = (a, t) => { s.fragmentShader = s.fragmentShader.replace(`#include <${a}>`, t); };
     f('common', `uniform sampler2D licht0, licht1, fels, schnee, eis; uniform vec2 lichtMax; uniform float flackern, spiegel, strom, glitzer, puls, zeit, draussen, grau; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht, leuchten, ton;
-uniform vec4 schmelz; uniform float glueht; varying vec2 vLm; varying vec4 vAnteil; varying vec3 vOrt, vNw; vec3 nWelt; vec4 w; float schmelzRand;
+uniform vec4 schmelz; uniform float glueht; ${offen ? 'uniform vec3 himmelslicht, bodenlicht;' : ''} varying vec2 vLm; varying vec4 vAnteil; varying vec3 vOrt, vNw; vec3 nWelt; vec4 w; float schmelzRand;
 float hz(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 vec3 raumSpiegel(vec3 r){ return r; }
 #include <common>`);
@@ -41,16 +46,20 @@ schmelzRand = 9.; if (schmelz.w > 0. && vAnteil.y > .5) { schmelzRand = distance
     col = mix(col, tief, w.y); n = mix(n, ne, w.y); rau = mix(rau, .16 + .3 * e.b, w.y);
   }
   float s = w.x; vec3 ns = N + vec3(sn.r - .5, 0., sn.g - .5) * 1.5 * dicht + vec3(gr.r - .5, 0., gr.g - .5) * .9;
-  col = mix(col, vec3(.62, .68, .74) * (.86 + .28 * sn.b) * (.92 + .16 * gr.b), s); n = mix(n, ns, s); rau = mix(rau, .78, s);
+${offen ? `
+  { // Windgangeln: der Wind fräst lange, flache Rippen in den Schnee
+    vec2 q = vec2(vOrt.x * .86 + vOrt.z * .51, vOrt.z * .86 - vOrt.x * .51); vec3 g1 = texture2D(schnee, q * vec2(.012, .075) + gr.rg * .05).rgb, g2 = texture2D(schnee, q * vec2(.045, .26) + g1.rg * .06).rgb; float fern = 1. - smoothstep(60., 420., distance(vOrt, cameraPosition));
+    ns += vec3(.51, 0., -.86) * ((g1.g - .5) * 1.5 + (g2.g - .5) * 1.3 * dicht) * (.35 + .65 * fern); gr.b = clamp(gr.b + (g1.b - .5) * .9, 0., 1.); }` : ''}
+  col = mix(col, vec3(.62, .68, .74) * (.86 + .28 * sn.b) * (.92 + .16 * gr.b)${offen ? ' * mix(vec3(.80, .90, 1.02), vec3(1.), smoothstep(.2, .7, gr.b))' : ''}, s); n = mix(n, ns, s); rau = mix(rau, .78, s);
   col = mix(col, vec3(.018, .017, .016), w.z * .94); rau = mix(rau, .72, w.z);
   col = mix(col, vec3(.030, .018, .026) * (.6 + fh), w.w); rau = mix(rau, .22, w.w);
   if (schmelzRand < 1.) rau = mix(.05, rau, schmelzRand); nWelt = normalize(n); diffuseColor.rgb = col; diffuseColor.a = rau; }`);
     f('roughnessmap_fragment', 'float roughnessFactor = diffuseColor.a; diffuseColor.a = 1.;'); f('metalnessmap_fragment', 'float metalnessFactor = 0.;');
     f('normal_fragment_maps', 'normal = normalize((viewMatrix * vec4(nWelt, 0.)).xyz);');
     f('emissivemap_fragment', `{ float ader = w.w * smoothstep(.55, .95, texture2D(eis, vOrt.xz * .23 + vOrt.y * .19).b + .25 * vAnteil.w); totalEmissiveRadiance = leuchten * ader * (.45 + .55 * sin(zeit * 1.1 - length(vOrt.xz) * .35)) * puls; totalEmissiveRadiance += vec3(3.2, 1.1, .25) * exp(-schmelzRand * 5.) * glueht; }`);
-    f('lights_fragment_maps', LICHT_STATION + `
+    f('lights_fragment_maps', (offen ? offen.licht : LICHT_STATION) + `
 { float ab = distance(vOrt, cameraPosition), nah = (1. - smoothstep(1.5, 9., ab)) * w.x * (1. - w.z);      // Kristalle blitzen auf, je nach Blickwinkel
   if (nah > .01) { vec3 z = floor(vOrt * 130.); float k = hz(z), g = hz(z + floor((geometryViewDir.x + geometryViewDir.y * 1.7) * 14. + k * 9.)); totalEmissiveRadiance += (irradiance * .3183 + reflectedLight.directDiffuse) * step(.9986, g) * nah * 3. * glitzer; } }`);
   };
-  m.customProgramCacheKey = () => 'natur' + (leicht ? 1 : 0); return m;
+  m.customProgramCacheKey = () => 'natur' + (leicht ? 1 : 0) + (offen ? 'offen' : ''); return m;
 }

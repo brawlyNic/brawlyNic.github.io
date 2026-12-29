@@ -19,7 +19,7 @@ const ZONE = { kopf: 2, rumpf: 1, glied: .6, kern: 3, panzer: .25 }, KERN_LEBEN 
 // ---------- Wege: Raster über den Raum, von einem Ziel aus gefüllt ----------
 class Wege {
   constructor(raum, radius) {
-    const [x0, x1, z0, z1] = raum.grenzen; this.x0 = x0; this.z0 = z0; this.g = Math.max(.3, Math.sqrt((x1 - x0) * (z1 - z0) / 26000)); this.b = Math.max(1, Math.ceil((x1 - x0) / this.g)); this.h = Math.max(1, Math.ceil((z1 - z0) / this.g)); this.zu = new Uint8Array(this.b * this.h); this.radius = radius; this.raum = raum; this.neu();
+    const [x0, x1, z0, z1] = raum.wegBereich || raum.grenzen; this.x0 = x0; this.z0 = z0; this.g = Math.max(.3, Math.sqrt((x1 - x0) * (z1 - z0) / 26000)); this.b = Math.max(1, Math.ceil((x1 - x0) / this.g)); this.h = Math.max(1, Math.ceil((z1 - z0) / this.g)); this.zu = new Uint8Array(this.b * this.h); this.radius = radius; this.raum = raum; this.neu();
   }
   neu() {
     const { g, b, h, x0, z0, radius: r } = this; this.zu.fill(0); this.stand = this.merkmal();
@@ -56,7 +56,8 @@ export async function einrichten(spiel) {
     // Ein unsichtbares Wesen je Art hält Shader und Texturen bereit, sonst stockt das Bild beim ersten Auftritt
     const w = new KLASSEN[art](v, spiel.szene, spiel); w.netz.visible = false; for (const t of [v.f, v.e, v.n]) spiel.renderer.initTexture(t); try { spiel.renderer.compile(w.netz, spiel.kamera, spiel.szene); } catch { /* dann beim ersten Auftritt */ }
     vorlagen[art] = v; for (let i = warten.length - 1; i >= 0; i--) if (warten[i].art === art) { const [w] = warten.splice(i, 1); if (w.raum === raum) Object.assign(w.griff, { wesen: erschaffen(art, w.o) }); } return v; });
-  const weg = r => wege[r] ||= new Wege(raum, r), sicht = (a, b) => spiel.welt?.frei ? spiel.welt.frei(a, b) : true;
+  // In der offenen Welt wandert das Raster mit dem Spieler, alte Wege gelten dann nicht mehr
+  let wegStand = 0; const weg = r => { if (raum.wegStand && raum.wegStand !== wegStand) { wegStand = raum.wegStand; wege = {}; felder = {}; for (const w of da) w.F = null; } return wege[r] ||= new Wege(raum, r); }, sicht = (a, b) => spiel.welt?.frei ? spiel.welt.frei(a, b) : true;
   const hoeheUeber = (x, z) => { const b = raum.boden(x, z), t = spiel.welt?.strahl?.(p3.set(x, b + 1.9, z), HOCH, 12); return t ? t.punkt.y : null; };
   const imBild = o => { p3.copy(o).sub(kopf); const l = p3.length(); return l < 3 || (p3.dot(blickRichtung) / l > .55 && sicht(kopf, p2.copy(o).setY(o.y + .8))); }, blickRichtung = V(0, 0, -1);
 

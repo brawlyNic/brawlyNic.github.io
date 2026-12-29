@@ -2,6 +2,7 @@
 import * as T from './three.min.js';
 import { allgemein, stationMaterial, kleberMaterial, schirmMaterial, blattMaterial } from './material.js';
 import { naturMaterial } from './natur.js';
+import { offen, lichtOffen } from './eiswelt/licht.js';
 
 const GEMEINSAM = { kleber: 'kleber.webp', schirme: 'schirme.webp', planet: 'planet.webp' }, RAUM = { raum: 'raum.bin', licht0: 'licht0.webp', licht1: 'licht1.webp' };
 for (const k of ['lack', 'metall', 'boden', 'weich']) for (const e of ['n', 'm']) GEMEINSAM[k + '_' + e] = `${k}_${e}.webp`;
@@ -10,7 +11,7 @@ const NATUR = { fels: 'nyx/fels.webp', schnee: 'nyx/schnee.webp', eis: 'nyx/eis.
 const KACHEL = { lack: 1.6, metall: 1.1, boden: .62, weich: .5 }, STAERKE = { lack: .9, metall: .7, boden: 1, weich: .8 };
 
 export function lader(renderer, feinheit) {
-  const geholt = new Map(), bilder = {}, stoffe = {};
+  const geholt = new Map(), bilder = {}, stoffe = {}; let spiegelbild = null;
   let fertig = 0, gesamt = 0, melde = () => {};
   async function hole(pfad) {
     const a = await fetch('daten/' + pfad); if (!a.ok) throw new Error(pfad);
@@ -21,6 +22,7 @@ export function lader(renderer, feinheit) {
   const holeAlle = (liste, ordner = '') => Promise.all(Object.entries(liste).map(async ([n, d]) => [n, await hole(ordner + d)])).then(Object.fromEntries);
   /** Dateien eines Raums schon einmal holen, damit der Wechsel schnell geht */
   function vorladen(name) {
+    if (name === 'welt') return import('./eiswelt/welt.js').then(() => naturLaden());
     if (!geholt.has(name)) { const p = holeAlle(RAUM, name + '/'); geholt.set(name, p); p.catch(() => geholt.delete(name)); }
     return geholt.get(name);
   }
@@ -43,7 +45,16 @@ export function lader(renderer, feinheit) {
     const da = await holeAlle(NATUR); await Promise.all(Object.keys(da).map(async n => { bilder[n] = await textur(da[n], { kachel: true }); })); stoffe.natur = naturMaterial(bilder, feinheit < 8);
   })().catch(f => { naturHolen = null; throw f; });
 
-  async function laden(name) {
+  /** Offene Welt: stand sagt, wo und zu welcher Tageszeit es weitergeht */
+  async function welt(stand) { await naturLaden(); const { weltraum } = await import('./eiswelt/welt.js'), r = await weltraum({ bilder, stoffe, leicht: feinheit < 8, bauwerk: name => laden(name, null, true) }, stand); await r.vorbereiten(); return r; }
+  /** Stoffe eines Gebäudes draußen: eigene Lightmap als Umgebungsverdeckung und Lampenlicht, dazu echte Sonne */
+  function aussenstoffe(kopf, licht0, licht1, tafel) {
+    const o = { licht: lichtOffen('min(1.3, dot(l0 * l0 * l0, vec3(.333)) * lichtMax.x)', '+ l1 * l1 * l1 * lichtMax.y * flackern * lampen').replace('vec3 nw', 'vec3 l0 = texture2D(licht0, vLm).rgb, l1 = texture2D(licht1, vLm).rgb; vec3 nw'), uniforms: { himmelslicht: offen.himmelslicht, bodenlicht: offen.bodenlicht, lampen: offen.lampen, strom: { value: 1 }, licht0: { value: licht0 }, licht1: { value: licht1 }, lichtMax: { value: new T.Vector2(...kopf.lichtMax) }, schnee: { value: kopf.schnee || 0 } } }, aus = {};
+    for (const k in KACHEL) { aus[k] = stationMaterial(bilder[k + '_n'], bilder[k + '_m'], STAERKE[k], o); aus[k].defines.KACHEL = (1 / 1024 / KACHEL[k]).toFixed(8); } aus.kleber = kleberMaterial(tafel || bilder.kleber, o); aus.schirm = stoffe.schirm; return aus;
+  }
+
+  async function laden(name, stand, draussen) {
+    if (name === 'welt') return welt(stand);
     const da = await vorladen(name); geholt.delete(name);
     const p = await new Response(da.raum.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), l = new DataView(p).getUint32(0, true), ab = 4 + l;
     const kopf = JSON.parse(new TextDecoder().decode(new Uint8Array(p, 4, l))), [licht0, licht1] = await Promise.all([textur(da.licht0, { glatt: 1 }), textur(da.licht1, { glatt: 1 })]);
@@ -51,6 +62,7 @@ export function lader(renderer, feinheit) {
     if (kopf.teile.some(t => t.name === 'natur')) await naturLaden();
     for (const [n, i] of Object.entries(kopf.kasten || {})) r.kasten[n] = kopf.kollision[i];
     for (const n of kopf.tafeln || []) r.tafeln[n] = await textur(await hole(`${name}/${n}.webp`));
+    const st = draussen ? aussenstoffe(kopf, licht0, licht1, r.tafeln.kleber) : stoffe;
     for (const [n, schub] of Object.entries(kopf.beweglich || {})) {
       // lage stellt die Achsen des Bauteils her, kern nimmt sie wieder zurück: dreh.rotation gilt so an jeder Wand gleich
       const [sx, sy, sz, x, y, z, w = 0] = schub, g = r.beweglich[n] = new T.Group(), lage = new T.Group(), dreh = g.userData.dreh = new T.Group(), kern = g.userData.kern = new T.Group(); g.userData.schub = new T.Vector3(sx, sy, sz);
@@ -61,10 +73,11 @@ export function lader(renderer, feinheit) {
       for (let i = 0, s = 0; i < d.length; i++) ix[i] = s += d[i];
       g.setIndex(new T.BufferAttribute(ix, 1));
       for (const [f, [o, art, n]] of Object.entries(teil.felder)) g.setAttribute(NAME[f] || f, new T.BufferAttribute(new ARTEN[art](p, ab + o, teil.ecken * n), n, f !== 'uv'));
-      const m = new T.Mesh(g, stoffe[teil.name]); m.scale.setScalar(kopf.spanne); m.position.fromArray(kopf.ursprung); m.frustumCulled = false; m.name = teil.name;
+      const m = new T.Mesh(g, st[teil.name]); m.scale.setScalar(kopf.spanne); m.position.fromArray(kopf.ursprung); m.frustumCulled = false; m.name = teil.name; if (draussen) { m.frustumCulled = true; g.computeBoundingSphere(); g.boundingSphere.radius += 60 / kopf.spanne; if (!m.material.envMap) m.material.envMap = spiegelbild; }
       if (teil.name === 'kleber') m.renderOrder = 1;
       (teil.an ? r.beweglich[teil.an].userData.kern : r.gruppe).add(m); if (teil.name !== 'blatt') r.meshes.push(m);
     }
+    if (draussen) { r.stoffe = st; return r; }
     const feld = kopf.hoehen && gelaende(kopf.hoehen); r.boden = bodenhoehe(kopf.boden || [], feld); r.draussen = !!feld;
     r.untergrund = (x, z) => { for (const [x0, x1, z0, z1, art] of kopf.punkte.fest || []) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return art || 'platte'; return feld ? feld.art(x, z) : 'platte'; }; r.probe = lichtproben(kopf.proben);
     r.entsorgen = () => {
@@ -92,6 +105,7 @@ export function lader(renderer, feinheit) {
     const pm = new T.PMREMGenerator(renderer); r.spiegelZiel = pm.fromCubemap(wuerfel.texture); r.umgebung = r.spiegelZiel.texture; pm.dispose(); wuerfel.dispose();
     weg.forEach(o => { o.visible = true; });
     for (const n in stoffe) if (n !== 'schirm') { const m = stoffe[n]; if (!m.envMap) m.needsUpdate = true; m.envMap = r.umgebung; }
+    spiegelbild = r.umgebung; for (const b of r.haus?.alle || []) for (const m of Object.values(b.bau?.stoffe || {})) if (m.isMeshStandardMaterial) { m.envMap = r.umgebung; m.needsUpdate = true; }
   }
   return { gemeinsames, laden, vorladen, einsetzen, spiegeln, bilder, set fortschritt(f) { melde = f; } };
 }

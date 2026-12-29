@@ -49,7 +49,7 @@ const spiel = window.erebos = {
     objekt.traverse(o => {
       if (!o.material) return; const neu = [o.material].flat().map(m => {
         if (!m.isMeshStandardMaterial) return m; if (stoffe.has(m)) return stoffe.get(m);
-        const k = m.clone(); k.onBeforeCompile = m.onBeforeCompile; k.customProgramCacheKey = m.customProgramCacheKey; k.envMap = spiel.raum?.umgebung || null; stoffe.set(m, p.stoff(k)); return k;
+        const k = m.clone(); k.defines = { ...k.defines, RUND: 1 }; k.onBeforeCompile = m.onBeforeCompile; k.customProgramCacheKey = m.customProgramCacheKey; k.envMap = spiel.raum?.umgebung || null; stoffe.set(m, p.stoff(k)); return k;
       }); o.material = Array.isArray(o.material) ? neu : neu[0];
     });
     const b = { raum(r) { p.neu(); for (const m of stoffe.values()) { if (!m.envMap) m.needsUpdate = true; m.envMap = r.umgebung; } }, takt(dt) { if (!objekt.visible) return; anker.getWorldPosition(ort); ort.y += hoehe; p.setze(spiel.raum, ort, dt); } };
@@ -81,7 +81,7 @@ ich.schritt = k => klang.schritt(k, code.untergrund?.(ich.x, ich.z) || spiel.rau
 ich.sperren = sperren;
 
 async function einziehen(name, tuer) {
-  const [neu, modul] = await Promise.all([lade.laden(name), import(`./raeume/${name}.js`)]);
+  const [neu, modul] = await Promise.all([lade.laden(name, spiel.weltstand?.()), import(`./raeume/${name}.js`)]);
   if (spiel.raum) { spiel.melde('verlassen', spiel.raum); code.verlassen?.(spiel, spiel.raum); spiel.raum.entsorgen(); }
   spiel.benutzen = null; spiel.raum = neu; code = modul.default; warnlampe.intensity = 0;
   code.aufbauen?.(spiel, neu); tueren(spiel, neu, code, TUEREN, da);

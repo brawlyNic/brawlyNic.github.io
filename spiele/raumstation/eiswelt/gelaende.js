@@ -52,9 +52,11 @@ function roh(x, z, fein) {
     for (let o = 0, w = 512; o < (fein ? 5 : 4); o++, w /= 2) { const n = 1 - Math.abs(rausch(bx, bz, w, 8 + o)); g += n * n * a * f; f = Math.min(1, n * 1.15); a *= .44; }
     h += m * Math.max(0, g - .62) * 118 * (1 - weg * .86);
   }
-  h += (3.4 * rausch(x, z, 96, 14) + 1.1 * rausch(x, z, 32, 15)) * (1 - weg * .85);
+  h += (4.2 * rausch(x, z, 96, 14) + 1.3 * rausch(x, z, 32, 15)) * (1 - weg * .85);
+  const p = stufe(.12, .4, rausch(x, z, 512, 23)) * (1 - weg);       // aufgeschobene Eisrücken in den Ebenen
+  if (p > .01) { const n = 1 - Math.abs(rausch(x + 9 * rausch(x, z, 48, 24), z, 128, 25)) * 3.2; if (n > 0) h += p * n * n * (3.2 + 2 * rausch(x, z, 24, 26)); }
   if (h < SEE + 2.2) { const t = (h - SEE) / 2.2; h = t <= -1 ? SEE : SEE + .55 * (t + 1) * (t + 1); }     // Ufer laufen flach in den See aus
-  if (fein && h > SEE + .02) { const k = Math.min(1, (h - SEE) * .7) * (1 - weg * .7); h += k * (.30 * rausch(x + z, z, 12, 16) + .09 * rausch(x, z + x, 4, 17)); h -= weg * (.16 * stufe(.75, .15, Math.abs(d - 1.0))); }
+  if (fein && h > SEE + .02) { const k = Math.min(1, (h - SEE) * .7) * (1 - weg * .7); h += k * (.30 * rausch(x + z, z, 12, 16) + .09 * rausch(x, z + x, 4, 17)); h -= weg * (.17 * stufe(.75, .15, Math.abs(d - 1.0))) - weg * .28 * stufe(1.6, 0, Math.abs(d - 4.2)); }
   return h;
 }
 /** Bodenhöhe an jeder Stelle, x und z dürfen beliebig weit laufen */

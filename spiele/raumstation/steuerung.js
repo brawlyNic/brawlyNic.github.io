@@ -79,6 +79,7 @@ export function steuerung(canvas) {
     const rennt = s.sprint || tasten.has('ShiftLeft') || tasten.has('ShiftRight'), eile = s.ruhe < 1 ? GEHEN * .62 : rennt ? LAUFEN : GEHEN, zaeh = s.bremse ?? 1, c = Math.cos(s.drehung), si = Math.sin(s.drehung);
     const k = 1 - Math.exp(-dt * (l > .01 ? 9 : 12));
     s.vx += ((r * c - v * si) * eile * zaeh - s.vx) * k; s.vz += ((-r * si - v * c) * eile * zaeh - s.vz) * k;
+    if (raum.steigung) { const f = raum.steigung(s.x, s.z, s.vx, s.vz); s.vx *= f; s.vz *= f; }      // offene Welt: steile Hänge halten auf
     const ax = s.x, az = s.z, teile = Math.ceil(Math.hypot(s.vx, s.vz) * dt / .1) || 1;
     for (let i = 0; i < teile; i++) { const x = s.x, z = s.z; s.x += s.vx * dt / teile; s.z += s.vz * dt / teile; schieben(); if (!frei(s.x, s.z, ENG) && frei(x, z, ENG) || Math.hypot(s.x - x, s.z - z) > .25 && frei(x, z, RADIUS * .8)) { s.x = x; s.z = z; } }
     const weg = Math.hypot(s.x - ax, s.z - az), tempo = dt > 0 ? weg / dt : 0;

@@ -9,11 +9,12 @@ const echtesFehlen = new Set();
 
 /** welt: { raeume, punkte, ich, blick() → [x, z], wechsle(raum, variante) → Promise, tuer(offen, zielraum) → true, wenn die Tür selbst weiterführt,
  *  licht(0..1), bewege?(schritt, ort, 0..1), fortschritt?(0..1), heile?(punkte), schone?(Anteil des Schadens), szene(id) → Promise<true, wenn gezeigt>, aliens?: { neu, anzahl, leeren }, vorrat?: { sammeln, bestand, setzen }, lies(), setze(stand),
- *  schaden?(menge, satz), schmelzbar?(ort) → true, wenn dort Eis zum Wegbrennen ist } */
+ *  schaden?(menge, satz), schmelzbar?(ort) → true, wenn dort Eis zum Wegbrennen ist,
+ *  hand?: { zeige(griff, 0..1, vorwärts) → 0..1 für den Raum, fertig(griff), dauer(griff) → Sekunden, stand(ort, 0..1) }: Handbewegungen, siehe aktion.js } */
 export function ablauf(welt, anzeige, kapitel = KAPITEL) {
   const h = { kap: 0, schritt: 0, logs: [], funde: new Set(), zeit: 0, laeuft: false, nutzen: false, druck: false, ziele: [] };
   const gemeldet = new Set(), eigene = new Set();       // eigene: Griffe, die ein Raum selbst anmeldet
-  let s = null, offen = [], stelle = 0, uhr = 0, frist = 0, welle = 0, naechste = 0, nachschub = 0, halten = 0, ziel = null, traegt = null, durchgang = 0, selbst = false, greift = null, leer = true, waerme = 1, peilt = 0, pech = 0;      // pech: Niederlagen im selben Schritt
+  let s = null, offen = [], stelle = 0, uhr = 0, frist = 0, welle = 0, naechste = 0, nachschub = 0, halten = 0, ziel = null, traegt = null, durchgang = 0, selbst = false, greift = null, vonselbst = null, wollte = false, leer = true, waerme = 1, peilt = 0, pech = 0;      // pech: Niederlagen im selben Schritt
 
   const K = () => kapitel[h.kap];
   const ort = name => {
@@ -61,6 +62,7 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
   h.stand = () => { const d = welt.lies(), kap = kapitel.findIndex(k => k.id === d?.kapitel); return kap >= 0 && gibtEs(kap) && d.schritt < kapitel[kap].schritte.length ? { ...d, kap } : null; };
 
   // ---------- Ablauf ----------
+  const fertigeOrte = bis => new Set(K().schritte.slice(0, bis).flatMap(q => q.orte || []));
   async function betreten(kap, schritt, abWelle = 0, abStelle = 0) {
     const d = ++durchgang; h.laeuft = false; s = null; ziel = null; waerme = 1; anzeige.ziel(null); anzeige.griff(null); anzeige.wahl?.(null); anzeige.pegel?.(null); anzeige.frost?.(0);
     if (!gibtEs(kap)) {
@@ -69,7 +71,8 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
     h.kap = kap; h.schritt = Math.min(schritt, K().schritte.length - 1); let hell = K().licht ?? 1;
     for (const alt of K().schritte.slice(0, h.schritt)) hell = alt.danach?.licht ?? hell; eigene.clear(); welt.aliens?.leeren();
     await welt.wechsle(K().raum, K().variante); if (d !== durchgang) return;
-    welt.licht(hell); welt.tuer(false); K().schritte.forEach((q, i) => { for (const o of q.orte || []) welt.bewege?.(q, o, i < h.schritt ? 1 : 0); });
+    welt.licht(hell); welt.tuer(false); K().schritte.forEach((q, i) => { for (const o of q.orte || []) { welt.bewege?.(q, o, i < h.schritt ? 1 : 0); if (i < h.schritt || !fertigeOrte(h.schritt).has(o)) welt.hand?.stand(o, i < h.schritt ? 1 : 0, { rolle: q.rolle }); } if (q.art === 'bringe') welt.hand?.stand(q.zu, i < h.schritt ? 1 : 0, { anzahl: q.orte.length }); });
+    for (const f of K().funde || []) if (h.funde.has(`${K().id}/${f.ort}`)) welt.hand?.stand(f.ort, 1);
     anzeige.kapitel(K().titel, K().ort); h.laeuft = true;
     beginnen(abWelle, abStelle);
   }
@@ -77,7 +80,7 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
   function beginnen(abWelle = 0, abStelle = 0) {
     const k = K();
     if (h.schritt >= k.schritte.length) { betreten(h.kap + 1, 0); return; }
-    s = k.schritte[h.schritt]; peilt = stelle = uhr = welle = naechste = nachschub = halten = 0; traegt = null; frist = s.frist || 0;
+    s = k.schritte[h.schritt]; peilt = stelle = uhr = welle = naechste = nachschub = halten = 0; traegt = vonselbst = null; frist = s.frist || 0;
     offen = (s.orte || []).map((name, i) => ({ name, i })).filter(o => ort(o.name));
     if (abWelle && s.wellen) { welle = Math.min(abWelle, s.wellen.length - 1); uhr = welle * (s.alle || 0); if (!s.alle) naechste = 3; }
     if (s.art === 'weg') { stelle = Math.min(abStelle, s.orte.length - 1); while (stelle < s.orte.length && !ort(s.orte[stelle])) stelle++; }
@@ -128,19 +131,20 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
   function griffe() {
     const l = [];
     if (s.orte && s.art !== 'weg') {
-      if (traegt) l.push({ p: ort(s.zu), text: s.knopfZu, dauer: s.halten, ort: s.zu, tun: () => erreicht(traegt) });
-      else for (const o of offen) l.push({ p: ort(o.name), text: s.knopf, dauer: s.halten, ort: o.name, tun: () => erreicht(o) });
+      if (traegt) l.push({ p: ort(s.zu), text: s.knopfZu, dauer: s.halten, ort: s.zu, zug: true, art: s.griffZu, rolle: 'zu', tun: () => erreicht(traegt) });
+      else for (const o of offen) l.push({ p: ort(o.name), text: s.knopf, dauer: s.halten, ort: o.name, zug: true, art: s.griff, rolle: s.art === 'bringe' ? 'holen' : s.rolle, tun: () => erreicht(o) });
     }
-    if (s.art === 'ausgang' && !selbst && ort('ausgang')) l.push({ p: ort('ausgang'), text: s.knopf || 'Weitergehen', dauer: .4, tun: weiter });
-    if (s.art === 'schmelze' && !welt.schmelzbar?.(s.ort)) l.push({ p: ort(s.ort), text: s.knopf || 'Eis schmelzen', dauer: s.halten || 6, ort: s.ort, tun: () => { welt.bewege?.(s, s.ort, 1); weiter(); } });
+    if (s.art === 'ausgang' && !selbst && ort('ausgang')) l.push({ p: ort('ausgang'), text: s.knopf || 'Weitergehen', dauer: .4, ohne: true, tun: weiter });
+    if (s.art === 'schmelze' && !welt.schmelzbar?.(s.ort)) l.push({ p: ort(s.ort), text: s.knopf || 'Eis schmelzen', dauer: s.halten || 6, ort: s.ort, zug: true, art: s.griff, tun: () => { welt.bewege?.(s, s.ort, 1); weiter(); } });
     for (const f of K().funde || []) {
       const id = `${K().id}/${f.ort}`; if (h.funde.has(id)) continue;
-      const p = ort(f.ort); if (p) l.push({ p, text: f.knopf, dauer: .6, fund: true, tun: () => { h.funde.add(id); if (f.log) finden(f.log); geben(f.gib); speichern(); } });
+      const p = ort(f.ort); if (p) l.push({ p, text: f.knopf, dauer: welt.hand ? 0 : .6, fund: true, ort: f.ort, art: f.griff, gib: f.gib || null, rolle: 'fund', tun: () => { h.funde.add(id); if (f.log) finden(f.log); geben(f.gib); speichern(); } });
     }
     return l.concat(...eigene);
   }
-  /** Eigener Griff eines Raums: benutzen([x, y, z], 'Schießbahn einschalten', fn). Gibt eine Funktion zum Entfernen zurück. */
-  h.benutzen = (p, text, fn, dauer = 0) => { const g = { p, text, dauer, fund: true, tun: fn }; eigene.add(g); return () => eigene.delete(g); };
+  /** Eigener Griff eines Raums: benutzen([x, y, z], 'Schießbahn einschalten', fn). Gibt eine Funktion zum Entfernen zurück.
+   *  mehr: { ort: Name in raum.griffe, art: 'schalter', … } für die Handbewegung, { ohne: true } für keine */
+  h.benutzen = (p, text, fn, dauer = 0, mehr) => { const g = { p, text, dauer, fund: true, tun: fn, ...mehr }; eigene.add(g); return () => eigene.delete(g); };
 
   h.takt = dt => {
     if (!h.laeuft || !s) return;
@@ -177,11 +181,15 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
       const v = d < .35 ? 1 : ((g.p[0] - welt.ich.x) * bx + (g.p[2] - welt.ich.z) * bz) / d;
       if (v > .45 && v - d * .15 > wert) { nah = g; wert = v - d * .15; }
     }
-    const schluessel = nah && nah.text + nah.p; if (schluessel !== ziel) { if (greift && greift.s === s) welt.bewege?.(s, greift.ort, 0); greift = null; halten = 0; ziel = schluessel; }
-    const druck = h.nutzen || h.druck; h.druck = false;
+    // Wer schon zugefasst hat, bleibt dabei, auch wenn sich der Blick dabei wendet
+    if (halten > 0 && ziel) nah = l.find(g => g.text + g.p === ziel && abstand(g.p) < REICHWEITE + (welt.hand ? 2.6 : .5)) || nah;
+    const schluessel = nah && nah.text + nah.p; if (schluessel !== ziel) { if (greift && greift.s === s) welt.bewege?.(s, greift.ort, 0); greift = vonselbst = null; halten = 0; ziel = schluessel; }
+    // Kurze Handgriffe ohne eigene Dauer laufen nach einem Druck von selbst zu Ende. Losgehen bricht sie ab
+    const hand = nah && !nah.ohne && welt.hand || null, kurz = !!hand && !nah.dauer, dauer = kurz ? hand.dauer(nah) : nah?.dauer || 0;
+    if (kurz && h.druck && !vonselbst) { vonselbst = ziel; wollte = true; } if (vonselbst && welt.ich.will && !wollte) vonselbst = null; wollte = !!welt.ich.will;
+    const druck = kurz ? !!vonselbst : h.nutzen || h.druck; h.druck = false;
     if (nah && druck) halten += dt; else halten = Math.max(0, halten - dt * 3);
-    const dauer = nah?.dauer || 0;
-    if (nah?.ort && dauer && (halten > 0 || greift)) { greift = halten > 0 ? { s, ort: nah.ort } : null; welt.bewege?.(s, nah.ort, Math.min(.999, halten / dauer)); }
+    if (nah && dauer && (halten > 0 || greift)) { let k = Math.min(.999, halten / dauer); if (hand && halten > 0) k = hand.zeige({ ...nah, dauer }, k, !!druck); if (nah.zug) { greift = halten > 0 ? { s, ort: nah.ort } : null; welt.bewege?.(s, nah.ort, k); } }
     anzeige.griff(nah && { text: nah.text, anteil: dauer ? Math.min(1, halten / dauer) : 0 });
 
     const marken = l.filter(g => !g.fund).map(g => g.p);
@@ -190,7 +198,7 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
     if (s.art === 'ausgang' && selbst && ort('ausgang')) marken.push(ort('ausgang'));
     h.ziele = marken; anzeige.marken(marken); anzeige.uhr(frist || (s.art === 'halte' ? Math.max(0, s.sekunden - uhr) : null), !!frist);
 
-    if (nah && druck && halten >= dauer) { halten = 0; greift = null; h.nutzen = false; nah.tun(); return; }
+    if (nah && druck && halten >= dauer) { halten = 0; greift = vonselbst = null; h.nutzen = false; hand?.fertig(nah); nah.tun(); return; }
     if (s.art === 'wahl') { if (naechste && uhr > naechste && (anzeige.leer?.() !== false || uhr > REDEZEIT)) { naechste = 0; fragen(); } }
     else if (s.art === 'weg') {
       if (abstand(ort(s.orte[stelle])) < (s.weite || 2.5)) {

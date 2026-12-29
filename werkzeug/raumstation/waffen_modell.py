@@ -298,6 +298,24 @@ def haende():
          pl + [((-53, -28, 0), (.1, 1, .1), (-1, .2, 0), 34, 46, 4, 'weiss'), ((-51.6, -9, 0), (0, .1, 1), (-1, .1, 0), 44, 12, 3, 'orange')])
 
 
+def hand_offen():
+    """Rechte Hand mit langem Ärmel, flach ausgestreckt: Finger nach +y, Handfläche nach unten, Handgelenk im Ursprung.
+    Das Spiel biegt sie über Knochen (spiele/raumstation/haende.js), die linke Hand ist das Spiegelbild. Gelenke stehen auch dort."""
+    f = []; pl = []
+    for x, y, r, l, sp in ((-31, 92, 9.2, (42, 25, 19), -.07), (-10, 96, 9.3, (46, 28, 20), -.02), (11, 92, 9.1, (43, 26, 19), .03), (31, 83, 8.3, (34, 20, 17), .09)):
+        q = [(x, y)]
+        for d in l:
+            q.append((q[-1][0] + d * math.sin(sp), q[-1][1] + d * math.cos(sp)))
+        f.append([(*q[0], 0, r + 1.5), (*q[1], 0, r), (*q[2], 0, r - .5), (*q[3], -.5, r - 1.3)]); ri = (math.sin(sp), math.cos(sp), 0)
+        pl.append((((q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2 + 3, r + .4), ri, (0, 0, 1), 23, 13.5, 2.6, 'polymer'))
+        pl.append((((q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2 + 1, r - .3), ri, (0, 0, 1), 16, 12.5, 2.2, 'polymer'))
+    f.append([(-27, 30, -8, 13), (-50, 58, -13, 10.8), (-61, 85, -14, 9.5), (-67, 107, -14, 8)])
+    pl.append(((-57, 72, -3.4), (-.38, .92, 0), (-.25, -.1, 1), 23, 14, 2.4, 'polymer')); pl.append(((-39, 44, 1.5), (-.62, .76, 0), (-.35, -.1, 1), 24, 15, 3, 'polymer'))
+    hand('hand_offen', f, [((-28, 86, 0), (-17, 22, -2), 12.5, 14), ((-9, 88, 0), (-5, 20, -2), 12.5, 15), ((11, 86, 0), (7, 20, -2), 12.5, 15), ((29, 78, -1), (17, 22, -3), 12, 14), ((0, 30, -2), (0, -4, 0), 21, 23), ((-24, 34, -10), (-12, 14, -6), 15, 16)],
+         ((0, -8, 0), (0, -640, 0)),
+         pl + [((0, 56, 13.6), (0, 1, .02), (0, 0, 1), 44, 52, 4, 'weiss'), ((0, 87, 13), (1, 0, 0), (0, .1, 1), 62, 11, 3, 'orange')])
+
+
 def fertig(ob):
     """Fase, Glättung und Dreiecke anwenden"""
     if ob['fase']:

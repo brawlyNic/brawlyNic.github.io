@@ -190,7 +190,7 @@ Ausprobieren: `index.html?raum=<name>` startet in diesem Raum, `#standbild` häl
 
 Aufrufe unter `spiel.handlung`, für alle Teile:
 
-- `benutzen([x, y, z], text, fn, sekunden?)`: Griff im Raum, erscheint ab 1,9 m, mit Haltezeit. Liefert eine Funktion zum Entfernen.
+- `benutzen([x, y, z], text, fn, sekunden?, { ort }?)`: Griff im Raum, erscheint ab 1,9 m, mit Haltezeit. Liefert eine Funktion zum Entfernen.
 - `text.funk([['lotse', 'Satz.'], ...])`: Untertitel mit Sprecher aus `SPRECHER` (Promise). `text.stille()` bricht ab. `text.ziel(satz)`: Aufgabe oben links.
 - `melde('training')`: beendet den laufenden Schritt vom Typ `signal`.
 - `text.wahl(frage, texte, fn)`: Frage mit Antworten (Zifferntasten oder Finger), `null` schließt sie. `text.pegel(k, halt)`: Balken der Funkpeilung. `text.frost(0 bis 1)`: vereister Bildrand.
@@ -214,6 +214,41 @@ Was die Handlung von anderen Teilen erwartet. Fehlt etwas, spielt sie ohne weite
   bis das Kapitel geschafft ist.
 
 `handgriffe.js` bewegt dazu Schotts, Kran, Ventile, Klappen, Stäbe und Klammern. Nach einer Niederlage geht ein Kampf bei der letzten Welle weiter.
+
+## Handbewegungen (`aktion.js`, `griffe.js`, `moebel.js`)
+
+Bei jedem Griff der Handlung tritt der Spieler heran, steckt die Waffe weg und man sieht seine Hände die Arbeit tun. Das geht ohne Zutun: Die Bewegung folgt aus dem Knopftext
+(„Durchsuchen“ wühlt, „Zelle nehmen“ greift zu), die Stelle aus dem Punkt des Orts. Genauer wird es mit drei Angaben:
+
+**In `geschichte.js`** am Schritt `griff` (Art), beim Schritt `bringe` zusätzlich `griffZu`, an Funden `griff`. `rolle: 'name'` wählt an einem Ort, der mehrfach vorkommt, den Eintrag `raum.griffe[ort].name`.
+Griffe ohne `halten` laufen nach einem Druck von selbst zu Ende, Loslaufen bricht sie ab. Mit `halten: Sekunden` muss man halten, beim Loslassen geht alles zurück.
+
+**Im Raum** `raum.griffe[ortsname] = { … }`, angelegt in `aufbauen` (Räume der Station stehen gesammelt in `griffe.js`):
+
+| Feld | Bedeutung |
+| --- | --- |
+| `art` | `taste`, `tippen`, `schalter`, `hebel`, `rad`, `kurbel`, `drehen`, `wenden`, `nehmen`, `einsetzen`, `suchen`, `lesen`, `schieben`, `halten`, `wischen`, `hammer`, `abdichten`, mehrteilig `schublade`, `klappe`, `kiste`, `oeffnen` |
+| `ort`, `winkel`, `neigung` | Stelle in Metern, Richtung aus der Wand heraus (Bogenmaß, 0 = +z, PI/2 = +x), 0 senkrecht bis PI/2 liegend. Darin gilt x nach rechts, y hoch, z zum Spieler |
+| `stelle(k)` | bewegt das Ding, `k` von 0 bis 1, auch rückwärts und beim Laden sofort mit 0 oder 1 |
+| `marke`, `marke2` | `Object3D` am beweglichen Teil mit `userData.achse`: Die Hand (die zweite Hand) bleibt daran. `folgt: true`: auch der Spieler geht mit |
+| `ding` | Was in der Hand liegt: Name aus `dinge.js` (`zelle`, `sicherung`, `schluessel`, `munition`, `schrauber`, `hammer`, `band`, `kassette`, `probe`, `lampe`, `stab`, `stoff`, `dose`) oder ein `Object3D` aus dem Raum. Mit `userData.blatt = true` wird es zum Lesen vor die Augen gehoben |
+| `fasst`, `griffbei`, `rein`, `liegt3` | wie die Hand zufasst, wo am Ding, aus welcher Richtung es eingesteckt wird, wie es liegt |
+| `zu`, `holen`, `fund`, eigene Rolle | abweichende Angaben für diese Rolle, `gefuellt(n)` zeigt, wie viele Teile schon stecken |
+| `abstand`, `hoeher`, `seitlich`, `dauer` | Platz des Kopfs vor der Stelle, Sekunden |
+| `radius`, `umdrehung`, `tasten`, `mal`, `breite`, `hoehe`, `tief`, `teile`, `innen`, `klang` | je nach Art, siehe `ART` und `FOLGE` in `aktion.js` |
+
+**Fertige Möbel** stehen mit einem Aufruf im Raum, samt Griff, Licht und Kollision:
+
+```js
+import { aufstellen } from '../moebel.js';
+aufstellen(spiel, raum, 'schubladen', { name: 'schreibtisch', ort: [x, 0, z], winkel: Math.PI / 2, inhalt: [['munition', .1, .03, 0]] });
+```
+
+Arten: `schubladen`, `spind`, `truhe`, `schaltkasten` (`sicherung: true` für einen Steckplatz), `pult`, `ventilrad`. `name` ist der Ortsname aus `punkte` und `geschichte.js`.
+Vor der Stelle braucht es etwa 0,8 m Platz. Ein Griff ohne Handlung: `spiel.handlung.benutzen([x, y, z], text, fn, 0, { ort: 'name' })`.
+
+`raumteile.js` löst feste Einrichtung aus dem gebackenen Raum (`schneiden`, `gelenk`, `innenraum`), ohne neu zu backen. Wer in `werkzeug/raumstation/raeume/` Möbel verschiebt, muss die Maße in `griffe.js` mitziehen.
+`spiel.aktion.weg()` bricht ab, `spiel.aktion.laeuft` fragt. Filme, Tod und Raumwechsel brechen von selbst ab. Das Handmodell baut `SATZ=griff` in `werkzeug/raumstation/waffen.py`.
 
 ## Zwischenszenen (`film/`)
 

@@ -1,5 +1,6 @@
 """Bäckt Pistole, Granate und Handschuhe: python waffen.py <Zielordner> [Texturgröße] [Samples]
 NUR=hand (oder waffe, geo) bäckt nur diese Texturen neu, die Geometrie entsteht immer.
+SATZ=griff bäckt die bewegliche Hand für Aufgaben (haende.js) in griff.bin und griff_*.webp, 1024 und 24 Samples reichen.
 SATZ=planet bäckt die Waffen des Planeten (waffen_planet_modell.py) in planet.bin und planet_*.webp, die Hände gehören zum ersten Satz.
 Ergebnis: waffen.bin (Geometrie), waffe_*.webp und hand_*.webp mit f = Farbe, m = Verdeckung/Rauheit/Metall, n = Normalen.
 Braucht wie backen.py Python mit bpy, dazu scikit-image."""
@@ -17,9 +18,11 @@ import waffen_planet_modell as P
 
 AUS = sys.argv[1]; GR = int(sys.argv[2]) if len(sys.argv) > 2 else 2048; SA = int(sys.argv[3]) if len(sys.argv) > 3 else 24
 bpy.ops.wm.read_factory_settings(use_empty=True)
-PLANET = os.environ.get('SATZ') == 'planet'
+SATZ = os.environ.get('SATZ'); PLANET = SATZ == 'planet'
 if PLANET:
     P.alles()
+elif SATZ == 'griff':
+    W.hand_offen()
 else:
     W.pistole(); W.magazin(); W.huelse(); W.granate(); W.haende()
 TMP = tempfile.mkdtemp()
@@ -150,6 +153,8 @@ NEBEN = {'magazin': (300, 0, 0), 'huelse': (0, 0, 300), 'granate': (0, 0, -900),
 if PLANET:                                              # weit auseinander, damit sich nichts verdeckt. Bewegliche Teile stehen für sich
     ATLAS = {'planet': list(W.teile)}; NEBEN = {t: ({'bo': 0, 'br': 1500, 'sc': 3000}.get(t[:2], 0), 0, 0) for t in W.teile}
     NEBEN.update(bolzen=(0, 0, 1500), bo_halter=(0, 1500, 0), br_flasche=(1500, 1500, 0), sc_zelle=(3000, 1500, 0))
+if SATZ == 'griff':
+    ATLAS = {'griff': ['hand_offen']}
 for t, obs in W.teile.items():
     for o in obs:
         W.fertig(o); o.location = NEBEN.get(t, (0, 0, 0))
@@ -206,9 +211,9 @@ for atlas, namen in ATLAS.items():
             co = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', co); no = np.empty(len(me.loops) * 3, 'f4'); me.corner_normals.foreach_get('vector', no); uv = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers[0].uv.foreach_get('vector', uv)
             p, q = co.reshape(-1, 3)[v], no.reshape(-1, 3)[l]
             c[0].append(np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1)); c[1].append(np.stack([q[:, 0], q[:, 2], -q[:, 1]], 1)); c[2].append(uv.reshape(-1, 2)[l] * [1, -1] + [0, 1])
-            c[3].append(np.full(n * 3, {'leuchtgruen': 255, 'leuchtkalt': 170, 'leuchtring': 128}.get(o['stoff'], 0)))
+            c[3].append(np.full(n * 3, {'leuchtgruen': 255, 'leuchtkalt': 170, 'leuchtring': 128}.get(o['stoff'], 0) if SATZ != 'griff' else 0 if o['stoff'] in ('handschuh', 'stoff') else 1 + W.teile[t].index(o)))      # Hand: starre Platten durchgezählt
         c = [np.concatenate(x) for x in c]; roh = np.zeros(len(c[0]), np.dtype([('position', 'i2', 4), ('normal', 'i2', 4), ('uv', 'u2', 2)]))
-        roh['position'][:, :3] = np.round(c[0] / 500 * 32767); roh['position'][:, 3] = np.round(c[3] / 255 * 32767); roh['normal'][:, :3] = np.round(c[1] * 32767); roh['uv'] = np.round(np.clip(c[2], 0, 1) * 65535)
+        roh['position'][:, :3] = np.round(c[0] / (1000 if SATZ == 'griff' else 500) * 32767); roh['position'][:, 3] = np.round(c[3] / 255 * 32767); roh['normal'][:, :3] = np.round(c[1] * 32767); roh['uv'] = np.round(np.clip(c[2], 0, 1) * 65535)
         _, erst, inv = np.unique(roh.view(np.dtype((np.void, roh.dtype.itemsize))), return_index=True, return_inverse=True)
         ordn = np.argsort(erst); rang = np.empty_like(ordn); rang[ordn] = np.arange(len(ordn)); idx = rang[inv.ravel()].astype('i8'); g = roh[erst[ordn]]
         teile.append(dict(name=t, stoff=atlas, ecken=len(g), anzahl=len(idx), index=lege(np.diff(idx, prepend=0).astype('i4')), felder={f: lege(np.ascontiguousarray(g[f])) for f in g.dtype.names}))
@@ -216,5 +221,5 @@ for atlas, namen in ATLAS.items():
 while len(daten) % 4:
     daten.append(0)
 kopf = json.dumps(dict(teile=teile)).encode(); kopf += b' ' * (-len(kopf) % 4)
-name = 'planet.bin' if PLANET else 'waffen.bin'
+name = {'planet': 'planet.bin', 'griff': 'griff.bin'}.get(SATZ, 'waffen.bin')
 z = gzip.compress(len(kopf).to_bytes(4, 'little') + kopf + bytes(daten), 9); open(f'{AUS}/{name}', 'wb').write(z); print(name, len(z) // 1024, 'KB')

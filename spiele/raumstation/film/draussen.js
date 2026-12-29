@@ -3,6 +3,8 @@ import * as T from '../three.min.js';
 import { weltall } from '../effekte.js';
 import { allgemein } from '../material.js';
 import { Bau, wuerfeln } from './bau.js';
+import { rumpf } from './lumen.js';
+export { DUESEN, KRAGEN, POSITION, BLINK, STRAHLER } from './lumen.js';
 
 export const SONNE_AUSSEN = new T.Vector3(-.62, .5, .42).normalize();      // wie in weltall()
 const RAUSCH = `
@@ -16,11 +18,14 @@ export const licht = {
 };
 // Lackierte Hülle: Plattenstöße in zwei Größen, Laufspuren, Brandspuren, Sonne mit Schatten, Planetenschein und bis zu vier Lampen
 export const huellenstoff = (o = {}) => new T.ShaderMaterial({
-  uniforms: licht, side: o.side ?? 0,
+  uniforms: o.bild ? { ...licht, bild: { value: o.bild } } : licht, side: o.side ?? 0, transparent: !!o.bild, polygonOffset: !!o.bild, polygonOffsetFactor: -1, polygonOffsetUnits: -1, defines: o.bild ? { BILD: 1 } : {},      // bild: Beschriftung mit Alpha
   vertexShader: `attribute vec2 tuv; attribute vec4 farbe, eig; varying vec2 vT; varying vec4 vF, vE; varying vec3 vN, vP;
     void main(){ vT = tuv; vF = farbe; vE = eig; vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * p; }`,
   fragmentShader: `uniform vec3 sonne, sonneFarbe, planetRichtung, planetFarbe; uniform highp sampler2D schattenBild; uniform mat4 schattenVon; uniform vec3 hitze; uniform float schattenAn, schattenPx, schattenWeg, zeit, glut; uniform vec4 lampe[4]; uniform vec3 lampeFarbe[4];
     varying vec2 vT; varying vec4 vF, vE; varying vec3 vN, vP; ${RAUSCH}
+    #ifdef BILD
+    uniform sampler2D bild;
+    #endif
     float strich(float d, float w, float b){ return 1. - smoothstep(w, w + b, d); }
     float schatten(vec3 p){ if (schattenAn < .5) return 1.; vec4 q = schattenVon * vec4(p, 1.); vec3 s = q.xyz * .5 + .5; if (any(lessThan(s, vec3(0.))) || any(greaterThan(s, vec3(1.)))) return 1.;
       float a = 0., w = h21(gl_FragCoord.xy) * 6.283; for (float i = 0.; i < 8.; i++) { float r = sqrt((i + .5) / 8.) * 1.9; vec2 o = vec2(cos(w + i * 2.4), sin(w + i * 2.4)) * r * schattenPx; a += step(s.z, texture2D(schattenBild, s.xy + o).r); } return a / 8.; }
@@ -30,7 +35,10 @@ export const huellenstoff = (o = {}) => new T.ShaderMaterial({
     void main(){
       if (vF.a > 0. && vE.w <= 0.) { float e = vF.a; if (vE.z > 0.) e *= vE.z < .5 ? pow(max(sin(zeit * 2.6 + vE.z * 40.), 0.), 12.) : step(.42, wert(vec2(zeit * 11., vE.z * 91.))) * (.4 + .6 * wert(vec2(zeit * 3., vE.z * 7.))); gl_FragColor = vec4(vF.rgb * e, 1.); return; }
       vec3 n = normalize(vN), v = normalize(cameraPosition - vP); if (!gl_FrontFacing) n = -n;
-      float met = vE.y, rau = vE.x, sch = vE.z; vec3 alb = vF.rgb; float px = max(length(fwidth(vT)), 1e-4);
+      float met = vE.y, rau = vE.x, sch = vE.z; vec3 alb = vF.rgb; float px = max(length(fwidth(vT)), 1e-4), deckt = 1.;
+      #ifdef BILD
+      vec4 aufdruck = texture2D(bild, vT); if (aufdruck.a < .02) discard; alb = aufdruck.rgb; deckt = aufdruck.a;
+      #endif
       if (vE.w > 0.) {
         vec2 u = vT / vE.w, g = u / vec2(3.1, 1.7); float z = floor(g.y); g.x += h21(vec2(z, 3.)) * 7.; vec2 id = vec2(floor(g.x), z), f = fract(g) * vec2(3.1, 1.7);
         float a = h21(id + 2.), fuge = min(min(f.x, 3.1 - f.x), min(f.y, 1.7 - f.y)), p = px / vE.w, kl = 0.;
@@ -40,6 +48,9 @@ export const huellenstoff = (o = {}) => new T.ShaderMaterial({
         float dreck = wert(vec2(u.x * 5., u.y * .55)) * .6 + wert(u * 1.7) * .4; alb *= mix(1., .5 + .8 * dreck, .55 * nah + .2); rau = clamp(rau + dreck * .15, 0., 1.);
         float s = strich(fuge, .011, p * 1.2) * min(1., .034 / (p + .012)); alb *= 1. - .74 * s; rau = mix(rau, .9, s); alb *= 1. + .4 * strich(abs(fuge - .024), .007, p) * nah; alb = mix(alb, alb * vec3(.55, .5, .44), smoothstep(.62, .95, wert(vec2(u.x * 2.3 + id.x, u.y * .35)) + .25 * strich(fuge, .0, .22)) * .55 * nah);
         vec2 niet = abs(fract(f * 4.) - .5); alb *= 1. - .45 * strich(length(niet), .10, p * 5.) * step(fuge, .16) * step(.06, fuge) * clamp(1. - p * 26., 0., 1.);
+      } else if (vE.w < 0.) {                                                        // einzelnes Blech ohne Fugen: Schlieren, matte Stellen, Kratzer
+        float nah = clamp(1. - px * 7., 0., 1.), dreck = wert(vec2(vT.x * 5., vT.y * .9)) * .55 + wert(vT * 2.3 + 7.) * .45; alb *= mix(1., .62 + .6 * dreck, .35 + .4 * nah); rau = clamp(rau + (dreck - .45) * .28, .06, 1.);
+        float kratzer = smoothstep(.90, .97, wert(vec2(vT.x * 3., vT.y * 60.))) * smoothstep(.55, .8, wert(vT * 1.9 + 3.)) * clamp(1. - px * 60., 0., 1.); alb = mix(alb, vec3(.34, .33, .31), kratzer * .5);
       } else { alb *= .75 + .5 * wert(vT * 160.) * wert(vT * 31.); }                 // Gewebe, Gummi
       if (sch > 0.) { float r = wert(vT * .55) * .6 + wert(vT * 2.3) * .4, b = smoothstep(1. - sch, 1.15 - sch * .8, r); alb = mix(alb, vec3(.012, .011, .010), b * .94); rau = mix(rau, .95, b); met *= 1. - b; }
       vec3 c = schein(alb, rau, met, n, v, sonne, sonneFarbe) * (dot(n, sonne) > 0. ? schatten(vP + n * schattenWeg) : 0.);
@@ -47,7 +58,7 @@ export const huellenstoff = (o = {}) => new T.ShaderMaterial({
       for (int i = 0; i < 4; i++) { if (lampe[i].w <= 0.) continue; vec3 l = lampe[i].xyz - vP; float d2 = dot(l, l); float ab = pow(clamp(1. - d2 / (lampe[i].w * lampe[i].w), 0., 1.), 2.) / (d2 + .02 * lampe[i].w); c += schein(alb, rau, met, n, v, l * inversesqrt(d2), lampeFarbe[i] * ab); }
       if (sch > .7) { float r = 1. - abs(wert(vT * 1.3 + 3.) * 2. - 1.), q = wert(vT * .4) * wert(vT * 13.); c += vec3(5., .9, .10) * glut * pow(smoothstep(.90, 1., r), 2.) * smoothstep(.22, .5, q) * 1.6 * (sch - .5) * (.6 + .4 * sin(zeit * .9 + vT.x)); }
       float heiss = length(hitze); if (heiss > .001) { float q = max(dot(n, hitze / heiss) + .25, 0.); c += mix(vec3(5., .8, .08), vec3(9., 5., 2.2), clamp(q * heiss - .4, 0., 1.)) * q * q * heiss * (.6 + .6 * wert(vT * .8 + zeit * vec2(3., 1.))); }
-      gl_FragColor = vec4(c, 1.); }`,
+      gl_FragColor = vec4(c, deckt); }`,
 });
 
 // ---------- Leuchtpunkte (Triebwerke, Positionslichter) und Schwaden ----------
@@ -183,40 +194,10 @@ function station(stoff) {
   return b.netz(stoff);
 }
 
-// ---------- Bergungsschiff Lumen, 19 m lang, Bug zeigt nach -z ----------
+// ---------- Bergungsschiff Lumen, Bug zeigt nach -z: Form und Beschriftung stehen in lumen.js ----------
 const achteck = (b, h, f, z, y = 0) => [[-b + f, -h], [b - f, -h], [b, -h + f], [b, h - f], [b - f, h], [-b + f, h], [-b, h - f], [-b, -h + f]].reverse().map(([x, q]) => [x, q + y, z]);
-export const DUESEN = [[-1.55, .15, 9.5], [1.55, .15, 9.5]], KRAGEN = -10.2;
-export function lumen(stoff) {
-  const b = new Bau(), z = wuerfeln(91), W = '#cfcbbf', O = '#d2591b';
-  b.stil({ f: W, tafel: .62, met: .12, rau: .46 });
-  b.huelle([achteck(1.05, .85, .4, 6.6, .1), achteck(1.6, 1.25, .5, 5.6, .1), achteck(1.6, 1.25, .5, -3.6, .1), achteck(1.75, 1.35, .55, -3.9), achteck(1.75, 1.35, .55, -6.2), achteck(1.5, 1.05, .5, -7.6, -.1), achteck(1.18, .78, .4, -8.7, -.22)]);
-  // Kanzel
-  b.stil({ f: '#0a1016', rau: .08, met: .3, tafel: 0 }); b.huelle([achteck(1.2, .42, .3, -4.6, 1.5), achteck(1.2, .5, .3, -5.4, 1.42), achteck(.95, .3, .22, -7.25, .92)]);
-  b.stil({ f: DUNKEL, met: .5, tafel: .4 }); for (const x of [-1, -.36, .36, 1]) b.balken([x * 1.02, 1.95, -5.35], [x * .85, 1.24, -7.2], .1, .12); b.balken([-1.2, 1.6, -5.4], [1.2, 1.6, -5.4], .1, .5); b.balken([-1.12, 1.62, -6.3], [1.12, 1.62, -6.3], .09, .08);
-  b.stil({ f: '#ffc98a', em: .9, tafel: 0 }); b.kasten(0, 1.35, -5.5, 1.1, .12, .1);
-  // Andockstutzen am Bug
-  b.bei(0, -.22, -8.6, -1.5708, 0, 0, () => { b.stil({ f: GRAU, met: .7, tafel: .4 }); b.dreh([[.95, 0], [.95, .5], [1.15, .6], [1.15, 1.1], [.98, 1.3], [.8, 1.3]], 20, false); b.dreh([[.8, 1.3], [.8, .4], [.02, .4]], 20, false); b.stil({ f: O, tafel: .4 }); b.dreh([[1.17, .76], [1.17, .94]], 20); });
-  // Rücken und Bauch: Tanks, Leitungen, Rippen, Kran
-  for (const s of [-1, 1]) {
-    b.stil({ f: '#8c918f', met: .45, tafel: .5, rau: .4 }); for (const zz of [-1.9, 1.3]) b.bei(s * 2.02, -.35, zz, 1.5708, 0, 0, () => b.dreh([[.05, -1.45], [.45, -1.3], [.62, -.95], [.62, .95], [.45, 1.3], [.05, 1.45]], 16));
-    b.stil({ f: O, tafel: .6, rau: .5 }); b.kasten(s * 1.63, .62, 1, .1, .34, 8.6, .03); b.stil({ f: DUNKEL, met: .6, tafel: .4 }); for (let k = 0; k < 6; k++) b.kasten(s * 1.72, -.1, -3.2 + k * 1.7, .32, 2.1, .22, .06);
-    // Triebwerksgondeln
-    b.stil({ f: W, tafel: .55, met: .15, u: 5 }); b.kasten(s * 1.55, .15, 6.6, 1.7, 1.75, 2.8, .4); b.stil({ f: DUNKEL, met: .75, tafel: .35 });
-    b.bei(s * 1.55, .15, 8, 1.5708, 0, 0, () => { b.dreh([[.62, 0], [.7, .3], [.56, .5], [.86, 1.5], [.8, 1.52], [.5, .6], [.3, .25], [.02, .2]], 22); for (const y of [.75, 1, 1.25]) b.dreh([[.62 + y * .13, y], [.66 + y * .13, y + .04], [.62 + y * .13, y + .08]], 22); });
-    b.kasten(s * 1.55, 1.12, 6.5, .9, .3, 1.8, .1); b.stil({ f: GRAU, met: .7, tafel: .4 }); b.leitung([[s * .7, 1.42, 5], [s * .7, 1.5, 3], [s * .95, 1.5, 2.4], [s * .95, 1.45, -3]], .07); b.leitung([[s * .5, -1.3, 5], [s * .5, -1.36, -3]], .1);
-    // Lagedüsen
-    for (const zz of [-6.6, 5.1]) { b.stil({ f: GRAU, met: .5, tafel: .3 }); b.kasten(s * 1.72, .72, zz, .4, .42, .62, .08); b.stil({ f: SCHWARZ, tafel: 0, rau: .9 }); for (const y of [-.12, .12]) b.kasten(s * 1.93, .72 + y, zz, .04, .13, .13); }
-    b.stil({ f: '#fff0cf', em: 7, tafel: 0 }); b.kasten(s * 1.05, -.98, -7.7, .3, .16, .2);
-    b.stil({ f: s < 0 ? '#ff2413' : '#1cff5e', em: 9, tafel: 0 }); b.kasten(s * 1.84, .1, -4.6, .08, .12, .2);
-  }
-  b.stil({ f: '#8c918f', tafel: .45, met: .4 }); for (let k = 0; k < 13; k++) b.kasten(z(-.8, .8), 1.4, z(-3, 5), z(.3, .9), z(.12, .4), z(.4, 1.3), .06);
-  b.stil({ f: O, tafel: .5, met: .2 }); b.kasten(-.3, 1.62, 3.9, .8, .5, .8, .1); b.balken([-.3, 1.85, 3.9], [-.3, 2.35, .2], .3, .34); b.balken([-.3, 2.35, .2], [-.3, 1.75, -2.3], .22, .26); b.stil({ f: GRAU, met: .9, tafel: .3 }); b.balken([-.3, 1.75, 3.2], [-.3, 2.1, 1.2], .1); b.kasten(-.3, 1.62, -2.45, .34, .3, .4, .07);
-  b.stil({ f: GRAU, met: .8, tafel: .3 }); b.rohr([.7, 1.3, 4.6], [.7, 3.2, 5], .05, 6, .02); b.rohr([.95, 1.3, 4.5], [.95, 2.5, 4.7], .035, 6, .02);
-  b.stil({ f: '#ff2a14', em: 22, tafel: 0, weg: .3 }); b.kasten(.7, 3.24, 5, .09, .09, .09);
-  for (const s of [-1, 1]) { b.stil({ f: '#2c2d2b', tafel: 0, rau: .7 }); schrift(b, 'LUMEN', s * 1.612, -.42, s > 0 ? 3.3 : -.9, .62, s); }
-  return b.netz(stoff);
-}
-const ZEICHEN = { L: ['100', '100', '100', '100', '111'], U: ['101', '101', '101', '101', '111'], M: ['10001', '11011', '10101', '10001', '10001'], E: ['111', '100', '110', '100', '111'], N: ['1001', '1101', '1011', '1001', '1001'] };
+/** o.offen: Heckrampe offen, o.grob: ohne Kleinteile */
+export const lumen = (stoff, o) => rumpf(stoff, huellenstoff, licht, o);
 /** Kühlkreis 2 an der Backbordseite des Bugs: heil oder gerissen (stelle), dazu ein Splitter des Andockkragens. Hängt an der Lumen */
 export const RISS = [-1.86, .36, -5.75];
 function kuehlkreis(stoff) {
@@ -229,10 +210,9 @@ function kuehlkreis(stoff) {
   const splitter = teil(b => { b.stil({ f: GRAU, met: .8, tafel: .3, rau: .35, weg: .3 }); b.kasten(0, 0, 0, .55, .07, .3, .02); b.stil({ f: '#d2591b', tafel: 0, rau: .5 }); b.kasten(.1, .04, 0, .12, .03, .3, .005); });
   const c = document.createElement('canvas'); c.width = 512; c.height = 96; const p = c.getContext('2d'); p.fillStyle = '#d8d3c4'; p.fillRect(0, 0, 512, 96); p.fillStyle = '#d2591b'; p.fillRect(0, 0, 26, 96); p.fillStyle = '#1b2022'; p.font = '700 66px Saira, sans-serif'; p.textBaseline = 'middle'; p.fillText('KÜHLKREIS 2', 46, 52); for (let i = 0, z = wuerfeln(3); i < 50; i++) { p.fillStyle = `rgba(70,60,48,${z(.05, .35)})`; p.fillRect(z(0, 512), z(0, 96), z(2, 40), z(1, 3)); }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const s = new T.Mesh(new T.PlaneGeometry(1.0, .1875), new T.ShaderMaterial({ uniforms: { t: { value: t } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 vU; void main(){ gl_FragColor = vec4(texture2D(t, vU).rgb * .22, 1.); }' }));
-  s.position.set(-1.79, .86, -5.3); s.rotation.y = -Math.PI / 2; g.add(s);
+  s.position.set(-1.802, .785, -5.6); s.rotation.y = -Math.PI / 2; g.add(s);
   return { gruppe: g, splitter, stelle(kaputt) { ganz.visible = !kaputt; riss.visible = !!kaputt; }, schild: s };
 }
-function schrift(b, wort, x, y, z, h, s) { const d = h / 5; let q = 0; for (const c of wort) { ZEICHEN[c].forEach((zeile, r) => [...zeile].forEach((k, i) => { if (k === '1') b.kasten(x, y + (4 - r) * d, z - s * (q + i) * d, .02, d * 1.01, d * 1.01); })); q += ZEICHEN[c][0].length + 1; } }
 
 // ---------- Cockpit der Lumen (steht weit weg von der Station), Blick nach -z ----------
 /** Warnmeldung, die sich im Cockpit über die Tonspur legt */

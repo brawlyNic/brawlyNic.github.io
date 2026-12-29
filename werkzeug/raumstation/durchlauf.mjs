@@ -42,7 +42,7 @@ await warte();
 while (!aus) {
   if (!h.laeuft) { await warte(); if (!h.laeuft && ++haenger > 50) { console.error('steht still bei', stand?.kapitel, stand?.schritt); process.exit(1); } continue; } haenger = 0;
   const k = KAPITEL[h.kap], s = k.schritte[h.schritt], hier = `${k.id}/${h.schritt + 1}`;
-  if (hier !== letzter) { letzter = hier; seit = 0; richtig = 0; } else if ((seit += DT) > 900) { console.error(`${hier} (${s.art}) hängt`); process.exit(1); }
+  if (hier !== letzter) { letzter = hier; seit = 0; richtig = 0; drehe.fest = null; drehe.t = 0; } else if ((seit += DT) > 900) { console.error(`${hier} (${s.art}) hängt`); process.exit(1); }
   if (nur && k.id !== nur && !k.hub) break; if (nur && k.hub && nur !== 'welt') break;
   if (s.art === 'signal') h.melde(s.name);
   if (s.art === 'frei') {                              // Einsätze in der Reihenfolge der Daten. Einen davon unterwegs verlassen, er muss an derselben Stelle weitergehen

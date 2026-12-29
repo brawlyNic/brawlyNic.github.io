@@ -269,7 +269,7 @@ export async function einrichten(spiel) {
     const tempo = Math.hypot(ich.vx, ich.vz), c = Math.cos(ich.drehung), si = Math.sin(ich.drehung), quer = ich.vx * c - ich.vz * si; let dd = ich.drehung - letzteD; if (Math.abs(dd) > 1) dd = 0; const dn = ich.neigung - letzteN; letzteD = ich.drehung; letzteN = ich.neigung;
     ads = zieh(ads, zielt ? 1 : 0, 15, dt); renn = zieh(renn, tempo > 3 && !zielt && !laden && !halt && !wurf && seitSchuss > .5 ? 1 : 0, 8, dt); ich.ruhe = 1 - .45 * ads; if (ads < .02) ich.ruhe = 1;
     if (dt > 0) { traeg.x = zieh(traeg.x, klemm(dd / dt * .012, -.07, .07), 10, dt); traeg.y = zieh(traeg.y, klemm(dn / dt * .012, -.06, .06), 10, dt); }
-    for (const k in lage) { stoss[k] += (-lage[k] * (k === 'z' ? 420 : 360) - stoss[k] * (k === 'z' ? 30 : 27)) * dt; lage[k] += stoss[k] * dt; }
+    { const n = Math.ceil(dt / .017), h = dt / n; for (let i = 0; i < n; i++) for (const k in lage) { stoss[k] += (-lage[k] * (k === 'z' ? 420 : 360) - stoss[k] * (k === 'z' ? 30 : 27)) * h; lage[k] += stoss[k] * h; } }      // in kleinen Schritten, sonst schaukelt sich die Feder unter 25 Bildern je Sekunde auf
     blick.v += (-blick.x * 190 - blick.v * 23) * dt; blick.x += blick.v * dt; glut = zieh(glut, 0, 5, dt); streu = (.016 + Math.min(tempo, 4) * .007 + glut) * (1 - ads) + (.0012 + glut * .22) * ads; if (PI()) streu *= PI().streu / .016;
     // Grundhaltung: Hüfte, im Anschlag liegt das Visier genau in der Bildmitte
     const a = sanft(ads), schmal = kamera.aspect < 1, w = ich.phase * Math.PI, wi = ich.wippen * (1 - .8 * a), atem = Math.sin(zeit * 1.4) * (1 - .75 * a), P = waffe.position, R = waffe.rotation, hx = schmal ? .05 : .098;

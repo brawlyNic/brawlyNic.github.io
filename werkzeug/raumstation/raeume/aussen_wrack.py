@@ -4,8 +4,8 @@ from aussen import *
 random.seed(71)
 PUNKTE = dict(fest=FEST)
 GRENZEN = [-40, 40, -40, 40]
-C = np.array([6., -4., 30.]); R = 41.            # Mitte und Halbmesser des Rings
-KIPP = drehe('z', -13) @ drehe('x', 9)
+C = np.array([6., -1., 30.]); R = 41.            # Mitte und Halbmesser des Rings
+KIPP = drehe('z', -23) @ drehe('x', 9)
 W0, W1, N = 196, 318, 34                         # Winkel, von dem das Stück übrig ist
 QUER = [(-3.2, -3.8), (3.2, -3.8), (4.6, -2.2), (4.6, 2.2), (3.2, 3.8), (-3.2, 3.8), (-4.6, 2.2), (-4.6, -2.2)]
 
@@ -61,7 +61,7 @@ def aufbauen():
     huelle(-8, 8, -1, 9, 4.4, dict(GRAU, farbe='#6a767a'), 'flach', {'+z': [(-5.4, 2.6, 2.4, .8, True, 1.3, 3), (5.4, 2.6, 2.4, .8, False, 0, 3)]}, schnee=.5)
     with lage(wandrahmen(0, 9, '+z')):
         PUNKTE['tuer'] = eingang('sperr', b=2.2, h=2.6, breit=5.0, vor=1.0)
-        kleber('schildwerk', 3.4, 1.7, .55, 1.17, .25)
+        kasten((3.4, 1.7, .2), (.72, 1.36, .1), .02, **DUNKEL); kleber('schildwerk', 3.4, 1.7, .55, 1.17, .2515)
     schildmast(-17, 15, 15.5, 30); PUNKTE['mast'] = [-17, 15.5, 15]
     for x, z, w in ((-6.6, 19, 150), (6.8, 13.5, -120), (-13, 6, 60)):
         laterne(x, z, 5.6, w)

@@ -1,16 +1,6 @@
-// Die Startkapsel von Nyx-1 (außen und innen), Lotses Kern und das Schiff Halden. Für s21, die Kapsel auch für die Rampe.
+// Kabine der Fähre Nyx, Lotses Kern und das Schiff Halden. Für s17 und s21. Von außen steht die Fähre in faehre.js.
 import * as T from '../three.min.js';
 import { Bau, wuerfeln } from './bau.js';
-
-/** Außen: 4,6 m hoch, Spitze nach +y, Hitzeschild unten bei y = 0 */
-export function kapselAussen(stoff) {
-  const b = new Bau(), z = wuerfeln(61), W = '#c9c4b6', O = '#d2591b';
-  b.stil({ f: '#2a2320', tafel: 0, rau: .95 }); b.dreh([[.02, -.34], [1.0, -.22], [1.62, .02], [1.70, .16]], 64); b.stil({ f: W, tafel: .5, met: .15, rau: .5 }); b.dreh([[1.70, .16], [1.68, .30], [1.02, 2.62], [.98, 2.72]], 64);
-  b.stil({ f: '#5d6466', tafel: .4, met: .6 }); b.dreh([[.98, 2.72], [.80, 2.78], [.78, 3.10], [.60, 3.14], [.56, 3.22], [.02, 3.22]], 48); b.stil({ f: O, tafel: .3 }); b.reif([[1.60, .55], [1.625, .55], [1.525, .86], [1.50, .86]], 64); b.reif([[.78, 2.90], [.812, 2.90], [.812, 3.0], [.78, 3.0]], 48);
-  for (let i = 0; i < 6; i++) { const w = i / 6 * 6.283 + .26; b.bei(Math.sin(w) * 1.30, 1.62, Math.cos(w) * 1.30, 0, w, 0, () => b.bei(0, 0, 0, -.277, 0, 0, q => { if (i % 2) { q.stil({ f: '#3a4043', tafel: 0, met: .6 }); q.bei(0, 0, .02, 1.571, 0, 0, l => l.dreh([[.24, 0], [.24, .05], [.18, .06], [.17, .02]], 28)); q.stil({ f: '#ffd9a0', em: 1.6, tafel: 0, weg: .1 }); q.bei(0, 0, .025, 1.571, 0, 0, l => l.dreh([[.17, 0], [.001, .01]], 28)); } else { q.stil({ f: '#8c918f', tafel: .4, met: .4 }); q.kasten(0, -.5, .05, .34, .62, .14, .04); q.stil({ f: '#15181a', tafel: 0, rau: .9 }); for (const s of [-1, 1]) q.bei(s * .08, -.72, .13, 1.9, 0, 0, l => l.dreh([[.03, 0], [.055, .09], [.045, .09], [.02, .01]], 16)); q.stil({ f: '#6f7678', tafel: 0, met: .5 }); q.kasten(0, .1, .03, .05, .7, .04, .01); } })); }
-  for (let i = 0; i < 40; i++) { const w = z(0, 6.28), y = z(.4, 2.4), r = 1.68 - (y - .3) * .284; b.stil({ f: z() < .5 ? '#a9a598' : '#8c918f', tafel: .3, met: .2 }); b.bei(Math.sin(w) * r, y, Math.cos(w) * r, 0, w, 0, () => b.bei(0, 0, 0, -.277, 0, 0, q => q.kasten(0, 0, 0, z(.1, .4), z(.06, .3), .025, .006))); }
-  b.stil({ f: '#ff2a14', em: 14, tafel: 0, weg: .3 }); b.kasten(0, 3.26, 0, .07, .07, .07); return b.netz(stoff);
-}
 
 /** Lotses Kern, ausgebaut: ein Zylinder mit Griff und einer Leuchte, die spricht. leuchte.value = 0..1 */
 export function kern(stoff) {

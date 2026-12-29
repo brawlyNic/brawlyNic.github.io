@@ -1,6 +1,7 @@
 // Hauptmenü, Pause, Unterseiten und Ladebild. Spielstände: spielstand.js, Hintergrund: kulisse.js, Aussehen: menue.css
 import { PLAETZE, SCHWERE } from './spielstand.js';
 import { BELEGUNG } from './waffen.js';
+import { BEDIENUNG } from './fahrzeuge.js';
 
 const $ = id => document.getElementById(id);
 const bau = (tag, eltern, { text, ...o } = {}) => { const e = Object.assign(document.createElement(tag), o); if (text != null) e.textContent = text; eltern.append(e); return e; };
@@ -70,7 +71,7 @@ export function menue(spiel, staende, optionen, tun) {
     einstellungen: ['Einstellungen', () => {
       if (woher === 'pause' || staende.info()?.kapitel) optionen.felder(inhalt, [{ titel: 'Schwierigkeit', art: 'wahl', wahl: Object.entries(SCHWERE).map(([k, s]) => [k, s.name]), lies: () => staende.schwere, setze: w => { staende.schwere = w; } }], 'Spiel');
       optionen.seite(inhalt); bau('h3', inhalt, { text: spiel.geraet.touch ? 'Bedienung' : 'Tasten' }); const d = bau('dl', inhalt, { id: 'm-tasten' }), t = spiel.geraet.touch;
-      for (const [was, wie] of [['Laufen', t ? 'Linker Daumen, weit ziehen zum Rennen' : 'W A S D'], ...t ? [] : [['Rennen', 'Umschalt']], ['Umschauen', t ? 'Rechter Daumen' : 'Maus'], ['Benutzen', t ? 'Knopf in der Mitte' : 'E, bei manchen Dingen halten'], ...BELEGUNG.map(b => [b.name, t ? b.touch : b.taste]), ['Pause', t ? 'Knopf oben rechts' : 'Esc oder P']]) { bau('dt', d, { text: was }); bau('dd', d, { text: wie }); }
+      for (const [was, wie] of [['Laufen', t ? 'Linker Daumen, weit ziehen zum Rennen' : 'W A S D'], ...t ? [] : [['Rennen', 'Umschalt']], ['Umschauen', t ? 'Rechter Daumen' : 'Maus'], ['Benutzen', t ? 'Knopf in der Mitte' : 'E, bei manchen Dingen halten'], ...BELEGUNG.map(b => [b.name, t ? b.touch : b.taste]), ...['motorrad', 'jeep'].some(a => spiel.fahrzeuge?.hat(a)) ? BEDIENUNG.map(b => ['Fahrzeug: ' + b.name, t ? b.touch : b.taste]) : [], ['Pause', t ? 'Knopf oben rechts' : 'Esc oder P']]) { bau('dt', d, { text: was }); bau('dd', d, { text: wie }); }
     }],
   };
   function ablegen() { const a = $('archiv'); a.hidden = true; document.body.append(a); inhalt.textContent = ''; }     // das Archiv gehört anzeige.js und bleibt bestehen

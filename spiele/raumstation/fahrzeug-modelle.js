@@ -71,7 +71,7 @@ const GRIFF = {
   jeep: s => ({ ort: [s * .1715, 0, .0], dreh: [.0, 0, -s * Math.PI / 2], schulter: [-.40 + s * .195, 1.355, .325] }),
 };
 const TAFEL = { motorrad: { mass: [.152, .076], ort: [0, .222, -.050], neigung: -Math.PI / 2 + .80, an: 'lenker' }, jeep: { mass: [.205, .084], ort: [-.085, 1.228, -.462], neigung: -.36, an: 'koerper' } };
-export const AUGE = { motorrad: new T.Vector3(0, 1.50, .20), jeep: new T.Vector3(-.40, 1.545, .175) };
+export const AUGE = { motorrad: new T.Vector3(0, 1.50, .20), jeep: new T.Vector3(-.40, 1.535, .29) };
 
 /** Ein fertiges Fahrzeug. gruppe steht am Boden, federung trägt alles außer den Rädern des Jeeps */
 export async function modell(art, stoff) {
@@ -81,7 +81,7 @@ export async function modell(art, stoff) {
   if (K.lenker && K.rad_v) { K.rad_v.position.sub(K.lenker.position); K.lenker.add(K.rad_v); } if (K.schwinge) { K.rad_h.position.sub(K.schwinge.position); K.schwinge.add(K.rad_h); }
   const a = TAFEL[art], tafel = anzeigetafel(...a.mass); tafel.mesh.position.fromArray(a.ort); tafel.mesh.rotation.x = a.neigung; K[a.an].add(tafel.mesh); tafel.mesh.userData.basis = tafel.mesh.position.clone();
   // Arme: Hände sitzen fest am Lenker, Ober- und Unterarm folgen mit gebeugtem Ellbogen
-  const arme = [-1, 1].map(s => { const g = GRIFF[art](s), h = new T.Group(), o = new T.Group(), u = new T.Group(); h.position.fromArray(g.ort); h.rotation.order = 'ZYX'; h.rotation.set(...g.dreh); h.add(netz(leute[s < 0 ? 'hand_l' : 'hand_r'])); o.add(netz(leute.oberarm)); u.add(netz(leute.unterarm)); K.lenker.add(h); federung.add(o, u); return { s, h, o, u, schulter: new T.Vector3().fromArray(g.schulter) }; });
+  const arme = [-1, 1].map(s => { const g = GRIFF[art](s), h = new T.Group(), o = new T.Group(), u = new T.Group(); h.position.fromArray(g.ort); h.rotation.order = 'ZYX'; h.rotation.set(...g.dreh); h.add(netz(leute[s < 0 ? 'hand_l' : 'hand_r'])); o.add(netz(leute.oberarm)); u.add(netz(leute.unterarm)); K.lenker.add(h); federung.add(o, u); return { s, h, o, u, ruhe: new T.Vector3().fromArray(g.schulter), schulter: new T.Vector3() }; });
   const v = new T.Vector3(), w = new T.Vector3(), e = new T.Vector3(), pol = new T.Vector3(), q = new T.Quaternion(); let drehV = 0, drehH = 0, sitzt = false, ich = false;
   const M = {
     art, gruppe, federung, K, stoff,
@@ -89,6 +89,7 @@ export async function modell(art, stoff) {
     besetzt(an, innen) { sitzt = an; ich = innen; K.fahrer.visible = an && !innen; K.beine.visible = an; for (const a of arme) a.h.visible = a.o.visible = a.u.visible = an; if (K.staender) K.staender.rotation.x = an ? -1.35 : 0; },
     arme() {
       if (!sitzt) return; K.lenker.updateMatrix(); for (const a of arme) {
+        a.schulter.copy(a.ruhe); if (ich) { a.schulter.y -= .13; a.schulter.z += .05; }          // aus den eigenen Augen: Oberarme aus dem Bildrand halten
         a.h.updateMatrix(); v.copy(HANDGELENK).applyMatrix4(a.h.matrix).applyMatrix4(K.lenker.matrix); w.subVectors(v, a.schulter); const D = OBEN + UNTEN, d = Math.min(w.length(), D * .995); w.normalize();
         const x = (OBEN * OBEN - UNTEN * UNTEN + d * d) / (2 * d), h = Math.sqrt(Math.max(0, OBEN * OBEN - x * x)); pol.set(a.s * .75, -.8, .25).addScaledVector(w, -pol.dot(w)).normalize(); e.copy(a.schulter).addScaledVector(w, x).addScaledVector(pol, h);
         a.o.position.copy(a.schulter); a.o.quaternion.copy(q.setFromUnitVectors(HOCH, pol.subVectors(e, a.schulter).normalize())); a.u.position.copy(e); a.u.quaternion.copy(q.setFromUnitVectors(HOCH, pol.subVectors(v, e).normalize()));

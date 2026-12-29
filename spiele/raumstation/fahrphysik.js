@@ -94,7 +94,7 @@ export function fahrwerk(art, ort = {}) {
     const boden = W.spur ? (hv + hh + hl + hr) / 4 : (hv + hh) / 2, frei = f.y + (f.vy - G * dt) * dt;
     if (frei > boden + .03) { f.vy -= G * dt; f.y = frei; f.luft += dt; f.nick += (klemme(Math.atan2(f.vy, Math.max(tempo, 4)), -.5, .5) - f.nick) * nach(dt, 1.2); }
     else {
-      const steigt = klemme((boden - f.y) / dt, -14, 9); if (f.luft > .12) { erg.landung = Math.max(0, steigt - f.vy); f.federV -= Math.min(erg.landung, 9) * .5; } else f.federV -= klemme(steigt - f.vy, -2, 2) * .22;
+      const steigt = f.luft > .12 ? klemme((hv - hh) / W.radstand * f.v, -14, 9) : klemme((boden - f.y) / dt, -14, 9);      // nach einem Sprung zählt der Hang, auf dem man aufsetzt if (f.luft > .12) { erg.landung = Math.max(0, steigt - f.vy); f.federV -= Math.min(erg.landung, 9) * .5; } else f.federV -= klemme(steigt - f.vy, -2, 2) * .22;
       f.vy = steigt; f.y = boden; f.luft = 0; f.nick += (Math.atan2(hv - hh, W.radstand) - f.nick) * nach(dt, 16);
     }
     f.federV += (-f.feder * 130 - f.federV * 12) * dt; f.feder = klemme(f.feder + f.federV * dt, -.16, .12);

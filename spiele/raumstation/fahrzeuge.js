@@ -10,7 +10,7 @@ export const BEDIENUNG = [
   { id: 'sicht', name: 'Ansicht wechseln', taste: 'C', touch: 'Knopf mit der Kamera' },
   { id: 'licht', name: 'Scheinwerfer', taste: 'L', touch: 'Knopf mit der Lampe' },
   { id: 'raus', name: 'Absteigen', taste: 'E', touch: 'Knopf mit dem Pfeil' },
-  { id: 'rufen', name: 'Fahrzeug rufen', taste: 'H', touch: 'Knopf mit dem Lenkrad, erscheint weit weg vom Fahrzeug' },
+  { id: 'rufen', name: 'Zu sich rufen', taste: 'H', touch: 'Knopf mit dem Lenkrad, erscheint weit weg vom Fahrzeug' },
 ];
 const BILD = {
   hand: '<circle cx="12" cy="12" r="6.5"/><path d="M12 8.5v4M12 15.3v.2M4 6a10 10 0 0 0 0 12M20 6a10 10 0 0 1 0 12"/>', sicht: '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/>', licht: '<path d="M11 5c-5 0-8 3-8 7s3 7 8 7z"/><path d="M14 7l7-2M14 12h7M14 17l7 2"/>',
@@ -81,7 +81,7 @@ export async function einrichten(spiel) {
   function aufsteigen(d) {
     if (am || !d?.m || !d.eigen || !offen()) return false; ruft = null; am = d; phase = 'auf'; uhr = 0; hand = handKnopf = false; frageWeg(); von.copy(kamera.position); vonQ.copy(kamera.quaternion);
     waffenWeg = !!spiel.waffen?.versteckt; if (spiel.waffen) spiel.waffen.versteckt = true; Object.assign(helmAlt, { intensity: helm.intensity, distance: helm.distance, angle: helm.angle, penumbra: helm.penumbra });
-    ton.aufsitzen(d.art === 'jeep'); ich.vx = ich.vz = 0; ich.fahrer = fahren; dreh0 = ich.drehung; sichtDreh = d.f.drehung; ruhig = 9; if (licht === null) d.licht = dunkel(); return true;
+    ton.aufsitzen(d.art === 'jeep'); ich.vx = ich.vz = 0; ich.fahrer = fahren; ich.drehung = dreh0 = sichtDreh = d.f.drehung; ich.neigung = -.04; ruhig = 9; if (licht === null) d.licht = dunkel(); return true;
   }
   /** Im Fahren bremst das Fahrzeug erst und hält dann an */
   function absteigen(sofort) {
@@ -118,7 +118,7 @@ export async function einrichten(spiel) {
   function schnee(d, dt) {
     const f = d.f, g = Math.hypot(f.v, f.q); d.spur.takt(f.x, f.z, f.drehung, f.luft > .05 || g < .2 && !f.rutscht ? 0 : f.grund === 'schnee' ? 1 : f.grund === 'eis' ? .25 : 0, spiel.raum.boden); if (f.luft > .05 || f.grund === 'fels' || f.grund === 'platte') return;
     const s = Math.sin(f.drehung), c = Math.cos(f.drehung), vx = -s * f.v + c * f.q, vz = -c * f.v - s * f.q, viel = (f.grund === 'schnee' ? 1 : .45) * (Math.min(1, g / 14) * .8 + f.rutscht * 1.2 + (f.gas > .6 && g < 7 ? .8 : 0)) * (leicht ? .45 : 1); d.wurf = (d.wurf || 0) + viel * dt * 95; const e = f.W.radstand / 2;
-    while (d.wurf > 1) { d.wurf--; const seite = f.W.spur ? (Math.random() < .5 ? -1 : 1) * f.W.spur / 2 : 0, x = f.x + seite * c + e * s, z = f.z - seite * s + e * c, r = f.rutscht * Math.sign(f.q || 1) * 2.2; staub.wirf(x, spiel.raum.boden(x, z) + .08, z, vx * .42 + s * 1.6 + c * r, 1.1 + viel * 1.5, vz * .42 + c * 1.6 - s * r, .7, .12 + .10 * viel, .75 + .3 * Math.random()); }
+    while (d.wurf > 1) { d.wurf--; const seite = f.W.spur ? (Math.random() < .5 ? -1 : 1) * f.W.spur / 2 : 0, x = f.x + seite * c + e * s, z = f.z - seite * s + e * c, r = f.rutscht * Math.sign(f.q || 1) * 2.2; const zw = Math.random() * dt; staub.wirf(x - vx * zw, spiel.raum.boden(x, z) + .08, z - vz * zw, vx * .42 + s * 1.6 + c * r, 1.1 + viel * 1.5, vz * .42 + c * 1.6 - s * r, .7, .20 + .16 * viel, .8 + .4 * Math.random()); }
   }
   function rammen(d, dt) {
     ramm -= dt; const f = d.f, g = Math.abs(f.v); if (g < 5 || ramm > 0 || !spiel.waffen?.ziele) return; const r = Math.sign(f.v), [vx, vz] = f.vorn(), nase = d.art === 'jeep' ? 1.7 : .7; v.set(f.x + vx * nase * r, f.y + .8, f.z + vz * nase * r); w.set(vx * r, 0, vz * r); let n = 0;
@@ -133,14 +133,14 @@ export async function einrichten(spiel) {
     if (phase === 'faehrt') { gas = Math.abs(vor) < .04 ? 0 : klemme(vor * 1.35, -1, 1); lenk = klemme(r, -1, 1); bremse = hand || handKnopf; if (ich.gesperrt) { bremse = Math.abs(f.v) > .1; } } else if (phase === 'haelt') bremse = true;
     const vorher = f.drehung, erg = f.takt(dt, { gas, lenk, hand: bremse }, R), k = Math.abs(f.v) / f.spitze(R); if (phase === 'haelt' && Math.abs(f.v) <= 1.2 && f.luft < .05 || phase === 'haelt' && uhr > 9) { f.v *= .2; phase = 'faehrt'; absteigen(); }
     if (erg.landung > 2) { ton.landung(erg.landung); ruckeln = Math.max(ruckeln, erg.landung / 9); for (let i = 0; i < (leicht ? 8 : 20); i++) staub.wirf(f.x, f.y + .1, f.z, f.vorn()[0] * f.v * .3, 1.6, f.vorn()[1] * f.v * .3, 2.4, .3, 1.1); }
-    if (erg.aufprall > 2.5) { ton.aufprall(erg.aufprall); ruckeln = Math.max(ruckeln, erg.aufprall / 10); } const weh = Math.max(0, erg.aufprall - 9) * 2.6 + Math.max(0, erg.landung - 11) * 3; if (weh > 1) spiel.leben?.schaden(Math.min(45, weh), null, 'Der Aufprall war zu hart.'); if (am !== d) return;
+    if (erg.aufprall > 2.5) { ton.aufprall(erg.aufprall); ruckeln = Math.max(ruckeln, erg.aufprall / 10); } const weh = Math.max(0, erg.aufprall - 11) * 2.2 + Math.max(0, erg.landung - 11) * 3; if (weh > 1) spiel.leben?.schaden(Math.min(45, weh), null, 'Der Aufprall war zu hart.'); if (am !== d) return;
     // Umschauen ist frei, beim Fahren dreht sich der Blick mit und kehrt nach einer Weile nach vorn zurück
     const win = f.drehung - vorher; if (Math.abs(ich.drehung - dreh0) > 1e-5) ruhig = 0; else ruhig += dt; ich.drehung += win; let ab = kurz(ich.drehung - f.drehung); if (ruhig > 1.1 && Math.abs(f.v) > 2.5) ab *= Math.exp(-dt * 2.4 * Math.min(1, (ruhig - 1.1) * 1.5)); if (!aussen) ab = klemme(ab, -2.3, 2.3); ich.drehung = f.drehung + ab; dreh0 = ich.drehung;
     ich.x = f.x; ich.z = f.z; ich.hoehe = f.y; const si = Math.sin(f.drehung), co = Math.cos(f.drehung); ich.vx = -si * f.v + co * f.q; ich.vz = -co * f.v - si * f.q; d.war = [ich.x, ich.z];
     schnee(d, dt); rammen(d, dt); darstellen(d, dt); if (phase === 'auf' && uhr > STEIGEN * .55 && !d.innen) { d.innen = true; d.m.besetzt(true, !aussen); }
     ton.setze({ k, gas: Math.max(0, gas), rutscht: f.rutscht, grund: f.grund, luft: f.luft > .08 }, dt); kameraStellen(d, dt, kam);
     const kmh = Math.round(Math.abs(f.v) * 3.6), grad = (Math.round(-f.drehung * 180 / Math.PI) % 360 + 360) % 360; d.m.tafel.zeige(kmh, grad, phase !== 'ab', f.grund, k); tempo.firstChild.textContent = kmh;
-    if (phase === 'auf' && uhr >= STEIGEN) { phase = 'faehrt'; besitz.zuletzt = d.art; ton.an(d.art); knoepfe(); spiel.melde('aufgestiegen', d.art); if (!erklaert) { erklaert = true; spiel.hinweis(spiel.geraet.touch ? 'Der linke Daumen lenkt und gibt Gas, nach unten ziehen bremst.' : 'W Gas, S Bremse, A und D lenken, Leertaste Handbremse, C Ansicht, E absteigen', 7); } }
+    if (phase === 'auf' && uhr >= STEIGEN) { phase = 'faehrt'; besitz.zuletzt = d.art; ton.an(d.art); knoepfe(); spiel.melde('aufgestiegen', d.art); if (!erklaert) { erklaert = true; spiel.hinweis(spiel.geraet.touch ? 'Der linke Daumen lenkt und gibt Gas, nach unten ziehen bremst.' : 'W Gas, S Bremse, Leertaste Handbremse, C Ansicht, E absteigen', 7); } }
     if (phase === 'ab' && uhr >= STEIGEN) { d.innen = false; fertigAb(); e.setFromQuaternion(vonQ); ich.drehung = e.y; ich.neigung = e.x * .4; }
     if ((sicherUhr += dt) > 12) { sicherUhr = 0; sichern(); }
   }
@@ -152,7 +152,7 @@ export async function einrichten(spiel) {
       let a = l; const tr = spiel.welt?.strahl?.(v, w, l + .3); if (tr) a = Math.max(1.2, tr.abstand - .3); d.weit = d.weit ? d.weit + (a - d.weit) * (a < d.weit ? 1 : nach(dt, 3)) : a; kam.position.copy(v).addScaledVector(w, d.weit); kam.position.y += .22; const boden = R.boden(kam.position.x, kam.position.z) + .45; if (kam.position.y < boden) kam.position.y = boden; kam.position.y += wack; e.set(nei, sichtDreh, 0); kam.quaternion.setFromEuler(e);
     } else {
       v.copy(AUGE[d.art]); v.y += wack + Math.sin(t * 1.3) * .003; const ab = kurz(ich.drehung - f.drehung); v.x += (d.art === 'jeep' ? 0 : -ab * .05) + (f.W.neigen ? -f.roll * .10 : 0); m.federung.localToWorld(v); kam.position.copy(v); d.weit = 0;
-      const nick = f.nick * (.55 + .25 * B); e.set(klemme(ich.neigung + nick * Math.cos(ab) + (f.W.neigen ? 0 : f.roll * .5 * Math.sin(ab)), -1.45, 1.45), ich.drehung, (f.W.neigen ? f.roll * .42 : f.roll * .8) * B * Math.cos(ab) + wack * .3); kam.quaternion.setFromEuler(e);
+      const nick = f.nick * (.55 + .25 * B); e.set(klemme(ich.neigung - (d.art === 'jeep' ? .07 : 0) + nick * Math.cos(ab) + (f.W.neigen ? 0 : f.roll * .5 * Math.sin(ab)), -1.45, 1.45), ich.drehung, (f.W.neigen ? f.roll * .42 : f.roll * .8) * B * Math.cos(ab) + wack * .3); kam.quaternion.setFromEuler(e);
     }
     if (phase === 'auf' && uhr < STEIGEN) { const k = sanft(Math.min(1, uhr / STEIGEN)); w.copy(kam.position); q.copy(kam.quaternion); kam.position.lerpVectors(von, w, k); kam.position.y += Math.sin(k * Math.PI) * .16; kam.quaternion.slerpQuaternions(vonQ, q, k); }
     if (phase === 'ab') { const k = sanft(Math.min(1, uhr / STEIGEN)), p = d.platz; if (k > .4 && d.innen) { d.innen = false; m.besetzt(false, false); } w.set(p[0], R.boden(p[0], p[1]) + 1.68, p[1]); kam.position.lerpVectors(von, w, k); kam.position.y += Math.sin(k * Math.PI) * .18; e.setFromQuaternion(vonQ); e.x *= .4; e.z = 0; q2.setFromEuler(e); kam.quaternion.slerpQuaternions(vonQ, q2, k); }

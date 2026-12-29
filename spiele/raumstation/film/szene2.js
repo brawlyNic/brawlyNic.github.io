@@ -2,16 +2,16 @@
 import * as T from '../three.min.js';
 import { rampe } from './abspieler.js';
 import { allgemein } from '../material.js';
-import { DUESEN, KRAGEN, RING, RISS } from './draussen.js';
+import { BLINK, DUESEN, KRAGEN, POSITION, RING, RISS, STRAHLER } from './draussen.js';
 
 const v = new T.Vector3(), HAFEN = RING.aussen - .4 + 4.6;       // Vorderkante des Andockkragens an Hauptschleuse 2
 export function triebwerke(f, kraft, t) {
   const { lumen: s, lichter: l } = f.aussen, z = .93 + .07 * Math.sin(t * 57) * Math.sin(t * 23); s.updateMatrixWorld();
   for (const d of DUESEN) { if (kraft > .02) { v.set(d[0], d[1], d[2] - .1).applyMatrix4(s.matrixWorld); l.an(v, 1.1 * kraft * z, 3.0 * kraft * z, 6.4 * kraft * z, 1.0 + kraft * .8); for (let i = 1; i < 6; i++) { v.set(d[0], d[1], d[2] + i * .75 * kraft).applyMatrix4(s.matrixWorld); l.an(v, .12 * kraft * z / i, .42 * kraft * z / i, 1.2 * kraft * z / i, 1.0 - i * .1); } } }
-  for (const [x, r, g, b] of [[-1.95, 1.6, .06, .03], [1.95, .05, 1.5, .3]]) { v.set(x, .1, -4.6).applyMatrix4(s.matrixWorld); l.an(v, r, g, b, .55); }
-  if (Math.sin(t * 3.1) > .86) { v.set(.7, 3.24, 5).applyMatrix4(s.matrixWorld); l.an(v, 5, .35, .18, .7); }
+  for (const [i, r, g, b] of [[0, 1.6, .06, .03], [1, .05, 1.5, .3]]) { v.fromArray(POSITION[i]).applyMatrix4(s.matrixWorld); l.an(v, r, g, b, .55); }
+  if (Math.sin(t * 3.1) > .86) { v.fromArray(BLINK).applyMatrix4(s.matrixWorld); l.an(v, 5, .35, .18, .7); }
 }
-function scheinwerfer(f, i, kraft, reich = 60) { const s = f.aussen.lumen; for (const x of [-1.05, 1.05]) { v.set(x, -.98, -7.9).applyMatrix4(s.matrixWorld); f.aussen.lichter.an(v, 2.4 * kraft, 2.2 * kraft, 1.8 * kraft, 1.1); } v.set(0, -.6, -11).applyMatrix4(s.matrixWorld); f.aussen.lampe(i, v, reich, 150 * kraft, 138 * kraft, 112 * kraft); }
+function scheinwerfer(f, i, kraft, reich = 60) { const s = f.aussen.lumen; for (const p of STRAHLER) { v.fromArray(p).applyMatrix4(s.matrixWorld); f.aussen.lichter.an(v, 2.4 * kraft, 2.2 * kraft, 1.8 * kraft, 1.1); } v.set(0, -.6, -11).applyMatrix4(s.matrixWorld); f.aussen.lampe(i, v, reich, 150 * kraft, 138 * kraft, 112 * kraft); }
 function draussen(f, x, y, z, rot = [0, 0, 0]) { const w = f.aussen; w.leck = false; w.cockpit.gruppe.visible = false; w.lumen.visible = w.station.visible = w.truemmer.visible = true; w.tor.gruppe.visible = false; w.lumen.position.set(x, y, z); w.lumen.rotation.set(...rot); w.lumen.updateMatrixWorld(); }
 const NAH = HAFEN - KRAGEN, L = { ort: 'draussen', nah: .5 };       // Lumen-Ursprung, wenn die Kragen sich berühren
 const RAUM = { ort: 'raum' };

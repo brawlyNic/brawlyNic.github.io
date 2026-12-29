@@ -221,7 +221,7 @@ Was die Handlung von anderen Teilen erwartet. Fehlt etwas, spielt sie ohne weite
 `spiel.film.hat(id)`, `spiel.film.laeuft()`. Vorschau: `index.html?film=s02_anflug`, Standbild: `#standbild` und `erebos.film.zeige(id, sekunde)`, `erebos.zeichne()`.
 
 - `abspieler.js` Ablauf, Kamera, Untertitel, Überspringen. Der Kopf der Datei beschreibt, wie eine Szene aufgebaut ist. `szene1.js`, `szene2.js` sind Vorbilder.
-- `draussen.js` Station und Lumen in Metern, `optik.js` Tiefenschärfe, `filmton.js` Musik und Geräusche, `bau.js` Modellbaukasten.
+- `draussen.js` Station und Cockpit in Metern, `lumen.js` das Schiff Lumen von außen (nach Änderungen `lumenmodell.mjs` und `bauen.sh absturz` für das Wrack), `optik.js` Tiefenschärfe, `filmton.js` Musik und Geräusche, `bau.js` Modellbaukasten.
 - `texte.js` gesprochene Zeilen der Szenen. `werkzeug/raumstation/stimmen.py` erzeugt daraus `film/stimmen/*.mp3` (künstliche Stimmen, Supertonic 3).
 - `ort.js` Requisiten in einem Raum aufstellen, `leute.js` Figuren (Edda, Kaja), `requisiten.js` Tafel, Rekorder, Foto, Karte, beschriebene Scheibe, `schreiben.js` Handschrift.
 - 21 Szenen: `szene1.js` bis `szene21.js`. Ohne `aliens.js` laufen sie auch, dann ohne die Kreaturen.

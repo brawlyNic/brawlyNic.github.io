@@ -2,12 +2,14 @@
 // Modelle und Texturen: SATZ=planet python werkzeug/raumstation/waffen.py. Schnittstelle für die anderen Teile: SCHNITTSTELLEN.md, Abschnitt Waffen.
 import * as T from './three.min.js';
 import { flamme, druckwelle } from './waffen-effekte.js';
+import { WACHE, wachewaffen } from './waffen-wache.js';
 
 /** magazin und max: was in die Waffe und in die Tasche passt. mengen: Feldname in gib. hand: Haltegriff vorn. greif: wo die linke Hand beim Nachladen zufasst, dazu die Drehung um x. huefte, anschlag: Lage im Bild. */
 export const PLANET = {
   bolzen: { name: 'Bolzenwerfer', magazin: 4, max: 24, menge: 'bolzen', folge: .95, laden: 1.9, hand: [0, -.034, -.205], greif: [-.04, .006, -.05, 0], huefte: [.1, -.146, -.31], anschlag: [0, -.074, -.19], zoom: .6, streu: .004, schirm: [0, .033, .0782], muendung: [0, .046, -.4], knapp: 1 },
   brenner: { name: 'Schneidbrenner', magazin: 100, max: 300, menge: 'gas', folge: 0, laden: 2.1, hand: [0, -.034, -.2], greif: [-.05, .012, -.03, -.35], huefte: [.112, -.15, -.32], anschlag: [.066, -.132, -.29], zoom: .08, streu: .012, pult: [0, .0735, .0304], muendung: [0, .04, -.4], knapp: 25 },
   schall: { name: 'Schallwerfer', magazin: 3, max: 12, menge: 'zellen', folge: .8, laden: 1.8, hand: [0, -.044, -.118], greif: [-.044, .014, -.03, 0], huefte: [.12, -.155, -.32], anschlag: [.066, -.138, -.29], zoom: .1, streu: .012, pult: [0, .0795, .0184], muendung: [0, .04, -.27], knapp: 1 },
+  ...WACHE,
 };
 export const FLAMME = { weite: 6.5, winkel: .2, menge: 4.5, takt: .1, verbrauch: 13 };       // verbrauch: Prozent einer Flasche je Sekunde
 export const SCHALL = { weite: 11, winkel: .5, kurz: .3, voll: 1.35, menge: [30, 90] };
@@ -127,5 +129,5 @@ export function planetwaffen(g) {
     ladeweg: t => [-.03, -.002, -.03, sanft(t, .02, .22) * (1 - sanft(t, 1.3, 1.6))],
     ladestufen: [[.25, () => klang.magazinRaus()], [1.12, () => { klang.magazinRein(); g.nachfuellen(); }], [1.34, () => { klang.hochfahren(); puls = .5; }]],
   };
-  return { waffen: { bolzen, brenner, schall }, schmelzbar };
+  return { waffen: { bolzen, brenner, schall, ...wachewaffen({ ...g, bau, mitte, muendung }) }, schmelzbar };
 }

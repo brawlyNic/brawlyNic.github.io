@@ -4,7 +4,7 @@ import { LOGS, SZENEN, ORTE, KAPITEL, EINSAETZE } from './geschichte.js';
 
 const REICHWEITE = 1.9, NOTVORRAT = 24, KNAPP = 8, REDEZEIT = 25;
 const PEILUNG = .16, WARM = 5, FROST = 5;             // Peilung: erlaubte Abweichung im Bogenmaß. Wärme: Umkreis in Metern. Frost: Schaden je Sekunde
-const POSTEN = { bolzen: 'Bolzen', gas: 'Gas', zellen: 'Ladungen' };
+const POSTEN = { bolzen: 'Bolzen', gas: 'Gas', zellen: 'Ladungen', kerne: 'Impulskerne', spulen: 'Spulen' };
 const echtesFehlen = new Set();
 
 /** welt: { raeume, punkte, ich, blick() → [x, z], wechsle(raum, variante) → Promise, tuer(offen, zielraum) → true, wenn die Tür selbst weiterführt,

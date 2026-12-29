@@ -11,12 +11,12 @@ export const BELEGUNG = [
   { id: 'zielen', name: 'Zielen', taste: 'Rechte Maustaste halten', touch: 'Knopf mit dem Visier, antippen', knopf: 'w-zielen' },
   { id: 'laden', name: 'Nachladen', taste: 'R', touch: 'Knopf mit dem Magazin', knopf: 'w-laden' },
   { id: 'granate', name: 'Granate werfen', taste: 'G halten, loslassen wirft', touch: 'Granatenknopf halten, loslassen wirft', knopf: 'w-granate' },
-  { id: 'wechsel', name: 'Waffe wechseln', taste: '1 bis 4, Q oder Mausrad', touch: 'Knopf mit der nächsten Waffe, erscheint ab der zweiten', knopf: 'w-wechsel' },
+  { id: 'wechsel', name: 'Waffe wechseln', taste: '1 bis 6, Q oder Mausrad', touch: 'Knopf mit der nächsten Waffe, erscheint ab der zweiten', knopf: 'w-wechsel' },
 ];
 export const REIHE = ['pistole', ...Object.keys(PLANET)], NAMEN = { pistole: 'Pistole', ...Object.fromEntries(Object.entries(PLANET).map(([k, p]) => [k, p.name])) };
 /** Teile der Waffen zum Hinlegen, dazu Vorräte: 'pfeile' (ein Bolzen), 'flasche', 'zelle' */
-const MODELLE = { bolzen: ['bolzen', 'bo_koerper', 'bo_spanner', 'bo_halter', 'bo_abzug'], brenner: ['br_koerper', 'br_flasche', 'br_abzug'], schall: ['sc_koerper', 'sc_ring1', 'sc_ring2', 'sc_ring3', 'sc_abzug', 'sc_zelle'], pfeile: ['bolzen'], flasche: ['br_flasche'], zelle: ['sc_zelle'] };
-const LEER = { bolzen: 'Keine Bolzen mehr', brenner: 'Kein Gas mehr', schall: 'Keine Energiezellen mehr' };
+const MODELLE = { bolzen: ['bolzen', 'bo_koerper', 'bo_spanner', 'bo_halter', 'bo_abzug'], brenner: ['br_koerper', 'br_flasche', 'br_abzug'], schall: ['sc_koerper', 'sc_ring1', 'sc_ring2', 'sc_ring3', 'sc_abzug', 'sc_zelle'], pfeile: ['bolzen'], flasche: ['br_flasche'], zelle: ['sc_zelle'], salve: ['sa_koerper', 'sa_abzug', 'sa_schlitten', 'sa_block'], schiene: ['si_koerper', 'si_abzug', 'si_oben', 'si_unten', 'si_magazin'], kern: ['sa_block'], spule: ['si_magazin'] };
+const LEER = { bolzen: 'Keine Bolzen mehr', brenner: 'Kein Gas mehr', schall: 'Keine Energiezellen mehr', salve: 'Keine Impulskerne mehr', schiene: 'Keine Spulen mehr' };
 const MAGAZIN = 12, MAX_SCHUSS = 84, MAX_GRANATEN = 4, SCHADEN = 25, FOLGE = .14, ZUENDER = 2.6, RADIUS = 4.5, WUCHT = 160;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), zf = (a, b) => a + Math.random() * (b - a), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sanft = (x, a = 0, b = 1) => { const t = klemm((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const zieh = (ist, soll, tempo, dt) => ist + (soll - ist) * (1 - Math.exp(-tempo * dt));
@@ -38,9 +38,9 @@ async function modelle(spiel) {
   const hole = async n => { const a = await fetch('daten/' + n); if (!a.ok) throw new Error(n); return a.blob(); };
   const bild = async (n, farbe) => { const o = { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let b = await createImageBitmap(await hole(n), o); if (spiel.geraet.leicht && b.width > 1024) { const k = await createImageBitmap(b, { ...o, resizeWidth: b.width / 2, resizeHeight: b.height / 2, resizeQuality: 'medium' }); b.close(); b = k; }
     const t = new T.Texture(b); t.flipY = false; t.anisotropy = spiel.geraet.feinheit; if (farbe) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
-  const SAETZE = ['waffe', 'hand', 'planet'], holeNetze = n => hole(`waffen/${n}.bin`).then(d => new Response(d.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  const [erste, zweite, ...b] = await Promise.all([holeNetze('waffen'), holeNetze('planet'), ...SAETZE.flatMap(n => [bild(`waffen/${n}_f.webp`, true), bild(`waffen/${n}_m.webp`), bild(`waffen/${n}_n.webp`)])]), geo = {}, stoffVon = {};
-  for (const roh of [erste, zweite]) {
+  const SAETZE = ['waffe', 'hand', 'planet', 'wache'], holeNetze = n => hole(`waffen/${n}.bin`).then(d => new Response(d.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const [erste, zweite, dritte, ...b] = await Promise.all([holeNetze('waffen'), holeNetze('planet'), holeNetze('wache'), ...SAETZE.flatMap(n => [bild(`waffen/${n}_f.webp`, true), bild(`waffen/${n}_m.webp`), bild(`waffen/${n}_n.webp`)])]), geo = {}, stoffVon = {};
+  for (const roh of [erste, zweite, dritte]) {
     const l = new DataView(roh).getUint32(0, true), kopf = JSON.parse(new TextDecoder().decode(new Uint8Array(roh, 4, l))), ab = 4 + l;
     for (const t of kopf.teile) {
       const g = new T.BufferGeometry(), d = new Int32Array(roh, ab + t.index, t.anzahl), ix = new Uint16Array(d.length), p = new Int16Array(roh, ab + t.felder.position, t.ecken * 4), glut = new Uint8Array(t.ecken); for (let i = 0, s = 0; i < d.length; i++) ix[i] = s += d[i];
@@ -50,14 +50,14 @@ async function modelle(spiel) {
     }
   }
   // Waffe in der Hand: eigener Blickwinkel, und die Tiefe wird gestaucht, damit sie nicht in Wände ragt
-  const sicht = { zoomW: { value: 1 } }, ring = { value: 1 }, glut = { value: .05 }, kalt = { value: .4 };      // Leuchtteile: Granate, Düse des Brenners, Ringe des Schallwerfers
+  const sicht = { zoomW: { value: 1 } }, ring = { value: 1 }, glut = { value: .05 }, kalt = { value: .4 }, hitze = { value: .05 }, strom = { value: .4 };      // Leuchtteile: Granate, Düse des Brenners, Ringe des Schallwerfers
   const projektion = { kopf: 'uniform float zoomW;', ende: 'gl_Position.xy *= zoomW; gl_Position.z = (gl_Position.z + gl_Position.w) * .3 - gl_Position.w;' };
   const stoffe = {};
   SAETZE.forEach((n, i) => {
     for (const nah of [true, false]) {
       const m = new T.MeshStandardMaterial({ map: b[i * 3], roughnessMap: b[i * 3 + 1], metalnessMap: b[i * 3 + 1], aoMap: b[i * 3 + 1], normalMap: b[i * 3 + 2], roughness: 1, metalness: 1, aoMapIntensity: 1 }); m.normalScale.set(1, -1);
       m.onBeforeCompile = s => {
-        s.uniforms.ringGlut = n === 'planet' ? glut : ring; s.uniforms.kaltGlut = kalt; if (nah) s.uniforms.zoomW = sicht.zoomW;
+        s.uniforms.ringGlut = n === 'planet' ? glut : n === 'wache' ? hitze : ring; s.uniforms.kaltGlut = n === 'wache' ? strom : kalt; if (nah) s.uniforms.zoomW = sicht.zoomW;
         s.vertexShader = s.vertexShader.replace('#include <common>', `attribute float glut; varying float vGlut; ${nah ? projektion.kopf : ''}\n#include <common>`).replace('#include <project_vertex>', `#include <project_vertex>\nvGlut = glut; ${nah ? projektion.ende : ''}`);
         s.fragmentShader = s.fragmentShader.replace('#include <common>', 'varying float vGlut; uniform float ringGlut, kaltGlut;\n#include <common>')
           .replace('#include <emissivemap_fragment>', 'if (vGlut > .75) totalEmissiveRadiance = vec3(.12, 1.3, .55); else if (vGlut > .6) totalEmissiveRadiance = vec3(.16, 1.05, 1.9) * kaltGlut; else if (vGlut > .25) totalEmissiveRadiance = vec3(3.4, .42, .07) * ringGlut;');
@@ -69,7 +69,7 @@ async function modelle(spiel) {
   });
   const netz = (name, nah) => { const m = new T.Mesh(geo[name], stoffe[stoffVon[name] + nah]); m.scale.setScalar(.5); m.frustumCulled = !nah; m.name = name; return m; };
   const gruppe = (namen, nah) => { const g = new T.Group(); for (const n of namen) g.add(netz(n, nah)); return g; };
-  return { netz, gruppe, sicht, ring, glut, kalt, projektion };
+  return { netz, gruppe, sicht, ring, glut, kalt, hitze, strom, projektion };
 }
 
 // ---------- Anzeige und Knöpfe ----------
@@ -78,6 +78,7 @@ const ZEICHEN = {
   laden: '<path d="M8 3h8l-1 15H7zM6 19.500h10V22H6z"/>', granate: '<path d="M9 2h7l3 4v5h-1.500V7L15 4.500h-1V7H9zM7 8h9a6.500 6.500 0 0 1 1 7c-1 4-3 7-5.500 7S7 19 6 15a6.500 6.500 0 0 1 1-7z"/>',
   pistole: '<path d="M4 9h17v4h-8l-1 3h-3l-1 5H4l1-8H4z"/>', bolzen: '<path d="M2 11h13V8.500l7 3.500-7 3.500V13H9v2l-1 5H4l1-5H2z"/>',
   brenner: '<path d="M12 2c1 4 6 6.500 6 12a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5.500.3 1.500 1 2.300 1.800 2.500C10 8 10.500 5 12 2z"/>', schall: '<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.500a5 5 0 0 1 0 7M18 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  salve: '<path d="M2 8h14l2 2h4v3h-4l-1 1h-4l-1 6H9l-1-6H7l-1 4H3l1-5H2z"/>', schiene: '<path d="M1 8h22v2H1zM1 12h22v2h-9l-1 5h-3l-1-5H6l-1 4H2l1-4H1z"/>',
 };
 ZEICHEN.wechsel = ZEICHEN.pistole;
 const svg = n => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ZEICHEN[n]}</svg>`;
@@ -162,12 +163,12 @@ export async function einrichten(spiel) {
     return null;
   }
   const planet = planetwaffen({
-    spiel, mod, klang, b, funken, narben, draussen, stoss, blick, sichtbar, zielStrahl, umgebung, boden, leuchte, streuen, daumen, zeigeTreffer, melde, waffen: () => waffen, frei: () => frei(), zahlen: () => zahlen(), nachladen: () => nachladen(),
+    spiel, mod, klang, b, funken, narben, draussen, stoss, blick, sichtbar, zielStrahl, umgebung, boden, leuchte, streuen, daumen, zeigeTreffer, melde, waffen: () => waffen, frei: () => frei(), seit: () => seitSchuss, zahlen: () => zahlen(), nachladen: () => nachladen(),
     laerm: (o, w) => laerm(o, w), ruetteln: k => ruetteln(k), einschlag: (t, d) => einschlag(t, d), getroffen(t, art) { zeigeTreffer(); melde('treffer', { ort: t.treffer.punkt, ziel: t.ziel, art }); },
     geschossen(dauernd) { seitSchuss = 0; if (!dauernd) { warSchuss = true; gespannt = false; } },
     nachfuellen() { const k = b.aktiv, rein = Math.min(Math.ceil(PLANET[k].magazin - b[k + 'Magazin']), b[k + 'Vorrat']); b[k + 'Magazin'] = Math.min(PLANET[k].magazin, b[k + 'Magazin'] + rein); b[k + 'Vorrat'] -= rein; zahlen(); },
   });
-  const visierBolzen = visier([0, .074, -.003], .029, .025); planet.waffen.bolzen.gruppe.add(visierBolzen.mesh);
+  const visierBolzen = visier([0, .074, -.003], .029, .025); planet.waffen.bolzen.gruppe.add(visierBolzen.mesh); for (const k of ['salve', 'schiene']) { const v = visierBolzen.mesh.clone(); planet.waffen[k].gruppe.add(v); }
   for (const k in PLANET) { const w = planet.waffen[k], a = schirm.clone(); const { schirm: hinten, pult } = PLANET[k]; a.scale.setScalar(pult ? 1.15 : 1); a.position.set(...(pult || hinten)); if (pult) a.rotation.x = -Math.PI / 3; w.gruppe.add(a); waffe.add(w.gruppe); }
   const laerm = (ort, weite) => { for (const z of waffen.ziele) z.laerm?.(ort, weite); melde('laerm', { ort, reichweite: weite }); };
 
@@ -277,7 +278,7 @@ export async function einrichten(spiel) {
     P.x += Math.cos(w) * .009 * wi - traeg.x * -.22 * (1 - .7 * a) - quer * .0018 * (1 - a); P.y += -Math.abs(Math.sin(w)) * .010 * wi + atem * .0016 + traeg.y * .16 * (1 - .7 * a); R.y += traeg.x * .9 * (1 - .85 * a); R.x += -traeg.y * .8 * (1 - .85 * a) + atem * .003; R.z += -quer * .013 * (1 - .6 * a) + traeg.x * .6 * (1 - a) + Math.cos(w) * .012 * wi;
     const e = renn; P.x -= .035 * e; P.y -= .035 * e; P.z += .03 * e; R.y += .62 * e; R.x -= .2 * e; R.z += .16 * e;
     P.z += lage.z * (1 - .2 * a); P.y += lage.x * .03 * (1 - a); R.x += lage.x * (1 - .45 * a); R.z += lage.r * .5; R.y += lage.r * .25;
-    if (naechste) { senken = Math.min(1, senken + dt / .2); const k = senken * senken; P.y -= .3 * k; R.x -= .8 * k; R.z += .25 * k; if (senken >= 1) { zuvor = b.aktiv; b.aktiv = naechste; naechste = null; senken = 0; ziehen = 1; seitSchuss = schlag = 9; warSchuss = false; gespannt = true; ads = 0; if (b.aktiv === 'schall') klang.hochfahren(); else if (b.aktiv === 'brenner') klang.zuenden(); else klang.schlitten(); zahlen(); melde('wechsel', { waffe: b.aktiv }); } } else senken = 0;
+    if (naechste) { senken = Math.min(1, senken + dt / .2); const k = senken * senken; P.y -= .3 * k; R.x -= .8 * k; R.z += .25 * k; if (senken >= 1) { zuvor = b.aktiv; b.aktiv = naechste; naechste = null; senken = 0; ziehen = 1; seitSchuss = schlag = 9; warSchuss = false; gespannt = true; ads = 0; if (b.aktiv === 'schall' || PI()?.visier) klang.hochfahren(); else if (b.aktiv === 'brenner') klang.zuenden(); else klang.schlitten(); zahlen(); melde('wechsel', { waffe: b.aktiv }); } } else senken = 0;
     if (ziehen > 0) { ziehen = Math.max(0, ziehen - dt / .5); const k = ziehen * ziehen; P.y -= .26 * k; R.x -= 1. * k; R.z += .35 * k; }
     // Schlitten, Abzug
     const s = seitSchuss, f = schlag < 1 ? (s < .035 ? s / .035 : offen ? 1 : 1 - sanft(s, .05, .115)) : offen ? 1 : 0; n.schlitten.position.z = .034 * (offen && s > .035 ? .94 : f); n.abzug.position.z = .0045 * (s < .11 ? 1 - sanft(s, .05, .11) : 0);
@@ -314,7 +315,7 @@ export async function einrichten(spiel) {
     traum = Math.max(0, traum - dt * 1.15); const r = traum * traum; kamera.rotation.x += blick.x + r * .055 * Math.sin(zeit * 47); kamera.rotation.y += r * .045 * Math.sin(zeit * 39 + 2); kamera.rotation.z += r * .07 * Math.sin(zeit * 33 + 4); kamera.position.y += r * .03 * Math.sin(zeit * 51);
     const zo = 1 + (art ? art.zoom : .28) * a; if (Math.abs(kamera.zoom - zo) > 1e-4) { kamera.zoom = zo; kamera.updateProjectionMatrix(); } kamera.updateMatrixWorld();
     mod.sicht.zoomW.value = Math.min(1.85, kamera.aspect * 1.9) * (1 + .1 * a) / kamera.projectionMatrix.elements[5]; auge.value.copy(kamera.getWorldPosition(v1)); waffe.updateMatrixWorld(); waffe.worldToLocal(auge.value); visierBolzen.auge.value.copy(auge.value); auge.value.z -= n.schlitten.position.z;
-    hud.kreuz.style.setProperty('--s', (4 + streu * innerHeight * .62).toFixed(1) + 'px'); hud.kreuz.style.opacity = hat() ? klemm(1 - (art && b.aktiv !== 'bolzen' ? 0 : ads * 2) - renn) * (laden ? .25 : .9) : halt ? .8 : 0;
+    hud.kreuz.style.setProperty('--s', (4 + streu * innerHeight * .62).toFixed(1) + 'px'); hud.kreuz.style.opacity = hat() ? klemm(1 - (art && b.aktiv !== 'bolzen' && !art.visier ? 0 : ads * 2) - renn) * (laden ? .25 : .9) : halt ? .8 : 0;
   }
   function welttakt(dt) {
     funken.takt(dt); feuer.takt(dt); lichtAlt += dt; const l = klemm(1 - lichtAlt / lichtDauer); licht.intensity = lichtKraft * l * l;
@@ -336,7 +337,7 @@ export async function einrichten(spiel) {
     const film = !!spiel.kameraFuehrung, da = (hat() || b.granate) && !waffen.versteckt; halter.visible = da && !film && waffen.ablage < 1; halter.position.y = -.34 * waffen.ablage ** 1.5; halter.rotation.x = -.5 * waffen.ablage; hud.w.hidden = !da;
     if (film || ich.gesperrt || ich.beschaeftigt) { if (zielt) zielen(false); halt = null; wurfbahn.gruppe.visible = false; vormerk = 0; } if (film) { if (kamera.zoom !== 1) { kamera.zoom = 1; kamera.updateProjectionMatrix(); } ads = 0; ich.ruhe = 1; return; }
     if (vormerk > 0) { vormerk -= dt; if (frei() && seitSchuss >= (PI()?.folge ?? FOLGE) && !laden && !wurf && !halt && !naechste && ziehen <= 0 && (gedrueckt || b.aktiv === 'pistole' || b.aktiv === 'bolzen')) { const g = gedrueckt; abzug(true); gedrueckt = g; } }
-    if (gedrueckt && b.aktiv === 'brenner' && b.brennerMagazin > 0 && !planet.waffen.brenner.laeuft && !laden && !wurf && !halt && !naechste && ziehen <= 0 && frei()) planet.waffen.brenner.druecken(); bewegen(dt);
+    const dauer = b.aktiv === 'brenner' || b.aktiv === 'salve'; if (gedrueckt && dauer && b[b.aktiv + 'Magazin'] > 0 && !planet.waffen[b.aktiv].laeuft && !laden && !wurf && !halt && !naechste && ziehen <= 0 && frei()) planet.waffen[b.aktiv].druecken(); bewegen(dt);
   });
   spiel.an('raum', () => { for (const k in planet.waffen) planet.waffen[k].leeren(); narben.leeren(); funken.leeren(); for (const s of stuecke) s.o.visible = false; for (const g of granaten) { g.zeit = -1; g.o.visible = g.schatten.visible = false; } wurfbahn.gruppe.visible = false; halt = wurf = null; lichtAlt = 9; });
 
@@ -347,8 +348,8 @@ export async function einrichten(spiel) {
     hud.mu.querySelector('b').textContent = mag; hud.mu.querySelector('span').textContent = vor; hud.mu.classList.toggle('knapp', rot); hud.gr.querySelector('b').textContent = b.granaten; hud.mu.hidden = !da; hud.gr.hidden = !b.granate;
     for (const t of ['feuer', 'zielen', 'laden']) hud.knopf[t].hidden = !da || !touch; hud.knopf.granate.hidden = !b.granate || !touch; hud.knopf.wechsel.hidden = !touch || besitz().length < 2; hud.knopf.granate.classList.toggle('leer', !b.granaten); hud.knopf.laden.classList.toggle('leer', !vor); if (knopfBild !== (naechste || k) || zahlWaffen !== besitz().length) { zahlWaffen = besitz().length; knopfBild = naechste || k; const l = besitz(); hud.knopf.feuer.innerHTML = svg(knopfBild === 'pistole' ? 'feuer' : knopfBild); if (l.length > 1) hud.knopf.wechsel.innerHTML = svg(l[(l.indexOf(knopfBild) + 1) % l.length]); }
     // Bild auf der Rückplatte der Waffe
-    const g = stiftz, lad = k === 'schall' ? planet.waffen.schall.ladung : 0, f = rot && !lad ? '#ff4a22' : '#8fe9ff'; g.fillStyle = '#03080a'; g.fillRect(0, 0, 144, 112); g.fillStyle = f; g.font = '600 86px Saira, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(art ? String(mag) : String(mag).padStart(2, '0'), 72, 48);
-    const n = k === 'pistole' ? MAGAZIN : k === 'brenner' || lad ? 12 : voll, an = lad ? lad * n : mag / voll * n, w = 128.4 / n; for (let i = 0; i < n; i++) { g.globalAlpha = i < an ? 1 : .18; g.fillRect(9 + i * w, 93, w - 3.2, 11); } g.globalAlpha = 1; tafelBild.needsUpdate = true;
+    const g = stiftz, lad = planet.waffen[k]?.ladung || 0, f = rot && !lad ? '#ff4a22' : '#8fe9ff'; g.fillStyle = '#03080a'; g.fillRect(0, 0, 144, 112); g.fillStyle = f; g.font = '600 86px Saira, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(art ? String(mag) : String(mag).padStart(2, '0'), 72, 48);
+    const n = k === 'pistole' ? MAGAZIN : k === 'brenner' || lad ? 12 : k === 'salve' ? 15 : voll, an = lad ? lad * n : mag / voll * n, w = 128.4 / n; for (let i = 0; i < n; i++) { g.globalAlpha = i < an ? 1 : .18; g.fillRect(9 + i * w, 93, w - 3.2, 11); } g.globalAlpha = 1; tafelBild.needsUpdate = true;
   }
   /** Liste der Waffen kurz einblenden */
   function reiheZeigen() { hud.reihe.innerHTML = besitz().map(k => `<div class="${k === (naechste || b.aktiv) ? 'da' : ''}">${svg(k)}<span>${NAMEN[k]}</span><i>${REIHE.indexOf(k) + 1}</i></div>`).join(''); hud.reihe.classList.add('an'); reihenUhr = 2.2; }
@@ -386,7 +387,9 @@ export async function einrichten(spiel) {
     setzen(s) { b.pistole = !!s.pistole; b.granate = !!s.granate; b.magazin = ganz(s.magazin, MAGAZIN); b.schuss = ganz(s.schuss, MAX_SCHUSS); b.granaten = ganz(s.granaten, MAX_GRANATEN); for (const [k, p] of Object.entries(PLANET)) { b[k] = !!s[k]; b[k + 'Magazin'] = klemm(+s[k + 'Magazin'] || 0, 0, p.magazin); b[k + 'Vorrat'] = ganz(s[k + 'Vorrat'], p.max); }
       ruhen(); naechste = null; warSchuss = false; b.aktiv = b[s.aktiv] && REIHE.includes(s.aktiv) ? s.aktiv : besitz()[0] || 'pistole'; offen = b.magazin === 0; laden = halt = wurf = null; ziehen = 1; zahlen(); },
     /** Modell zum Hinlegen, bekommt das Licht des Raums */
-    modell(name) { const g = mod.gruppe(MODELLE[name] || (name === 'pistole' ? ['rahmen', 'schlitten', 'abzug', 'magazin'] : name === 'granate' ? ['granate', 'buegel', 'stift'] : [name]), false); if (name === 'bolzen') g.children[0].position.set(0, .046, -.262); if (name === 'magazin') g.children[0].position.set(0, .068, -.029); g.userData.lichtAus = spiel.beleuchte(g, { hoehe: .08 }); return g; },
+    modell(name) { const g = mod.gruppe(MODELLE[name] || (name === 'pistole' ? ['rahmen', 'schlitten', 'abzug', 'magazin'] : name === 'granate' ? ['granate', 'buegel', 'stift'] : [name]), false); if (name === 'bolzen') g.children[0].position.set(0, .046, -.262); if (name === 'kern') g.children[0].position.set(0, .072, .12); if (name === 'spule') g.children[0].position.set(.024, -.017, .06); if (name === 'magazin') g.children[0].position.set(0, .068, -.029); g.userData.lichtAus = spiel.beleuchte(g, { hoehe: .08 }); return g; },
+    /** Ganze Waffe für eine Vitrine */
+    schaustueck(name) { return MODELLE[name] ? waffen.modell(name) : null; },
     get gesperrt() { return gesperrt; }, set gesperrt(v) { gesperrt = !!v; if (v) abbrechen(); },
     schiessen: () => abzug(true), nachladen, zielen, halten, loslassen,
   };

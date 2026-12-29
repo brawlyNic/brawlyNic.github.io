@@ -10,7 +10,7 @@ import { rudel } from './leben.js';
 const REIHE = ['werkstatt', 'bohrlager', 'wrack', 'kern', 'mine', 'kraftwerk', 'sternwarte', 'depot', 'bunker', 'hafen'], SEHEN = 85, sanft = k => k * k * (3 - 2 * k);
 
 export function leitung(spiel) {
-  const { ich, merker } = spiel; let h = null, hin = null, uhr = 0, sicher = 0, alt = null, hatRudel = null; const zeiger = kompass(spiel);
+  const { ich, merker } = spiel; let h = null, hin = null, drin = false, uhr = 0, sicher = 0, alt = null, hatRudel = null; const zeiger = kompass(spiel);
   const lies = () => merker.lies('welt') || {}, da = () => spiel.raum?.name === 'welt' ? spiel.raum : null, offen = () => !!da() && !!h?.imHub() && h.laeuft;
   const entdeckt = () => lies().entdeckt || ['absturz', 'nyx1'];
   function merke(neu = {}) { const r = da(), s = { ...lies(), ...neu }; if (r) Object.assign(s, { x: +modulo(ich.x).toFixed(1), z: +modulo(ich.z).toFixed(1), blick: Math.round(ich.drehung * 180 / Math.PI) % 360, uhr: +r.uhr.toFixed(4) }); merker.setze('welt', s); }
@@ -31,7 +31,7 @@ export function leitung(spiel) {
       const r = da(), o = ORTE[werk]; if (!r) { fertig(); return; } const [wx, wz] = r.nah(o.x, o.z), m = r.mast(werk), a = Math.atan2(ich.x - m[0], ich.z - m[2]), weite = 62; let t = 0, los = false; const von = new T.Vector3(), ziel = new T.Vector3(), blitz = new T.PointLight('#9fe6ff', 0, 160, 1.4); blitz.position.set(m[0], m[1] + 3, m[2]); r.gruppe.add(blitz);
       spiel.kameraFuehrung = (dt, kam) => {
         t += dt; const k = sanft(Math.min(1, t / 7.5)), w = a + .5 - k * .34, x = m[0] + Math.sin(w) * (weite + k * 10), z = m[2] + Math.cos(w) * (weite + k * 10); von.set(x, Math.max(r.boden(x, z) + 3, o.y + 7 + k * 7), z); ziel.set(m[0], m[1] + 4 + k * k * 46, m[2]);
-        const wumm = t > 1.5 ? Math.exp(-(t - 1.5) * 1.3) : 0, B = ich.bewegung; kam.position.copy(von); kam.position.x += Math.sin(t * 41) * wumm * .35 * B; kam.position.y += Math.sin(t * 53) * wumm * .3 * B; kam.lookAt(ziel); blitz.intensity = t < 1.5 ? t * t * 260 : wumm * 9000;
+        const wumm = t > 1.5 ? Math.exp(-(t - 1.5) * 1.3) : 0, B = ich.bewegung; kam.position.copy(von); kam.position.x += Math.sin(t * 41) * wumm * .35 * B; kam.position.y += Math.sin(t * 53) * wumm * .3 * B; kam.lookAt(ziel); blitz.intensity = t < 1.5 ? t * t * 160 : wumm * 2200;
         if (!los && t > 1.5) { los = true; werkeStand(false); spiel.aliens?.ton?.spiele?.('explosion', new T.Vector3(...m), { laut: 2.6, weit: 60 }); spiel.klang?.stoss?.(70, 'lowpass', 1.2, .9, .01, 2.6); for (let i = 0; i < 3; i++) spiel.waffen?.funken?.(blitz.position); }
         if (t > 7.5) { spiel.kameraFuehrung = null; r.gruppe.remove(blitz); blitz.dispose(); spiel.blende(1, .5); fertig(); } else if (t > 7) spiel.post.blende = Math.max(0, 1 - (t - 7) / .5);
       };
@@ -42,17 +42,17 @@ export function leitung(spiel) {
     entdeckt, verfolgt, weit, get offen() { return offen(); },
     verbinden(handlung) {
       h = handlung; spiel.an('takt', dt => { if (spiel.laeuft) takt(dt); }); hatRudel = rudel(spiel, { offen, weit });
-      spiel.an('verlassen', r => { if (r.name === 'welt') { zeiger.aus(); alt = null; } }); spiel.an('pause', () => { if (offen()) merke(); });
+      spiel.an('verlassen', r => { if (r.name === 'welt') { drin = false; zeiger.aus(); alt = null; } }); spiel.an('pause', () => { if (offen()) merke(); });
     },
     // ---------- für ablauf.js ----------
     tuerort: id => da()?.haus.ort(id, 'tuer'),
     draussen(_, woher) {
       const e = woher?.von && EINSAETZE.find(q => q.id === woher.von);
-      hin = e ? { bei: e.zurueck || e.ort } : woher?.laden ? da() ? { bei: zuflucht() } : null : woher?.start ? { bei: 'absturz' } : da() ? { bei: zuflucht() } : null;
+      hin = e ? { bei: e.zurueck || e.ort } : woher?.laden ? da() && drin ? { bei: zuflucht() } : null : woher?.start ? { bei: 'absturz' } : da() ? { bei: zuflucht() } : null;
     },
     stand() { const s = lies(); return { ...'x' in s ? { x: s.x, z: s.z, blick: s.blick } : {}, uhr: s.uhr ?? .30, ...hin }; },
     async zurueck(_, woher) {
-      const war = hin; hin = null; const e = woher?.von && EINSAETZE.find(q => q.id === woher.von), neu = woher?.neu && e; if (woher?.laden && war?.bei) await stellen(war.bei); if (!da()) return;
+      const war = hin; hin = null; drin = true; const e = woher?.von && EINSAETZE.find(q => q.id === woher.von), neu = woher?.neu && e; if (woher?.laden && war?.bei) await stellen(war.bei); if (!da()) return;
       // Fahrzeuge aus erledigten Einsätzen gehören dem Spieler, auch wenn ein alter Stand geladen wird
       for (const q of EINSAETZE) if (q.gibt && h.zustand(q) === 'fertig' && !spiel.fahrzeuge?.hat(q.gibt)) { const r = da(); await r.haus.sofort(ORTE[q.ort].x, ORTE[q.ort].z).catch(() => {}); const p = r.haus.ort(q.ort, 'fahrzeug') || r.haus.ort(q.ort, 'tuer'); spiel.fahrzeuge?.geben(q.gibt, { x: p[0], z: p[2], drehung: ORTE[q.ort].dreh * Math.PI / 180 }); spiel.melde('fahrzeugneu', q.gibt); if (!da()) return; r.haus.takt(ich.x, ich.z); }
       merke({ entdeckt: [...new Set([...entdeckt(), ...e ? [e.ort] : []])], ...neu && lies().verfolgt === e.id ? { verfolgt: null } : {} }); werkeStand(true, neu && e.werk); zeigeZiel();
@@ -72,7 +72,7 @@ export function leitung(spiel) {
 
   function takt(dt) {
     if (!offen() || spiel.kameraFuehrung) { zeiger.aus(); alt = null; return; }
-    const e = verfolgt(); zeiger.takt(da(), { entdeckt: entdeckt(), ziel: e?.ort, einsaetze: EINSAETZE.map(q => ({ ort: q.ort, art: q.art, zustand: h.zustand(q) })) }); hatRudel(dt);
+    const e = verfolgt(); zeiger.takt(da(), { entdeckt: entdeckt(), ziel: e?.ort, wo: l.verfolgter(), einsaetze: EINSAETZE.map(q => ({ ort: q.ort, art: q.art, zustand: h.zustand(q) })) }); hatRudel(dt);
     if ((uhr += dt) > .5) {
       uhr = 0; for (const id in ORTE) if (!entdeckt().includes(id) && weit(id) < ORTE[id].platz + SEHEN) { merke({ entdeckt: [...entdeckt(), id] }); spiel.hinweis(`Entdeckt: ${ORTE[id].name}`, 4.5); spiel.klang.erledigt?.(); spiel.melde('entdeckt', id, entdeckt().length, Object.keys(ORTE).length); }
       // Einmal um den Planeten: Es zählt der Weg in eine Richtung, wer umkehrt, verliert ihn wieder

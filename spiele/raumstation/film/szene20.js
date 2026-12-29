@@ -1,4 +1,4 @@
-// s20_koloss: Vor der Kapsel steht der Koloss vom Grat. Er hat nie einen Laut gegeben. 45 Sekunden, vor dem letzten Kampf.
+// s20_koloss: Vor der Schiffshalle steht der Koloss vom Grat. Er hat nie einen Laut gegeben. 45 Sekunden, vor dem letzten Kampf.
 import * as T from '../three.min.js';
 import { rampe } from './abspieler.js';
 import { einmal } from './szene3.js';

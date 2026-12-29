@@ -69,7 +69,7 @@ export const TEXTE = {
   s20_1: ['chor', 'Ist da jemand? Bitte öffnen. Lass die Tür offen.', 'chor'],
   s20_2: ['falkecho', 'Setz dich trotzdem.', 'echo'],
   s20_3: ['chor', 'Geh zum Hangar. Da wartet dein Schiff.', 'chor'],
-  s21_1: ['halden', 'Kapsel Nyx-1, hier Halden. Wir empfangen einundvierzig Stimmen. Alle bitten um Hilfe.', 'sprechfunk', 'Kapsel Nyx eins, hier Halden. Wir empfangen einundvierzig Stimmen. Alle bitten um Hilfe.'],
+  s21_1: ['halden', 'Fähre Nyx, hier Halden. Wir empfangen einundvierzig Stimmen. Alle bitten um Hilfe.', 'sprechfunk', 'Fähre Nyx, hier Halden. Wir empfangen einundvierzig Stimmen. Alle bitten um Hilfe.'],
   s21_2: ['halden', 'Ihr eigener Notruf sagt, wir sollen keiner davon trauen. Ich kann Sie nicht an Bord lassen.', 'sprechfunk'],
   s21_3: ['lotse', 'Halden, ich bin nur ein Bordrechner. Mir glauben Sie auch nicht. Das ist vernünftig.'],
   s21_4: ['halden', 'Dann sagt etwas, das auf keinem Band ist. Irgendetwas.', 'sprechfunk'],

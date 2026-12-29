@@ -14,7 +14,7 @@ import { wegstangen } from './wege.js';
 
 export const WERKE = ['nyx1', 'kraftwerk', 'mine', 'wrack', 'sternwarte'];
 /** Gebäude, deren Außenansicht es gibt (daten/aussen_<id>) */
-export const AUSSEN = ['werkstatt', 'nyx1', 'kraftwerk', 'mine', 'bunker', 'sternwarte', 'depot'];
+export const AUSSEN = ['werkstatt', 'nyx1', 'kraftwerk', 'mine', 'bunker', 'sternwarte', 'depot', 'wrack', 'absturz', 'hafen'];
 const NAH = 95, leerbild = () => { const t = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; };
 
 /** l: { bilder, stoffe, bauwerk(name), leicht } aus raum.js, stand: { x, z, blick, uhr } wo es weitergeht */

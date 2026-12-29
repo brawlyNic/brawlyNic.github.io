@@ -6,7 +6,7 @@ import { zeichen, artVon, FARBE } from './kompass.js';
 
 const N = 512, STIL = `
 #w-karte{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,1fr);gap:22px;align-items:start}
-#w-karte canvas{display:block;width:100%;aspect-ratio:1;max-height:calc(100vh - 130px);max-height:calc(100dvh - 130px);touch-action:none;cursor:grab;background:#0d161b}
+#w-karte canvas{position:static;display:block;width:min(100%,calc(100dvh - 130px));height:auto;aspect-ratio:1;touch-action:none;cursor:grab;background:#0d161b}
 #w-karte .bild{position:sticky;top:96px}
 #w-karte .zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}#w-karte .zoom button{width:46px;height:46px;font-size:26px;line-height:1;background:#0a1216e0;color:#fff}
 #w-karte .auftrag{display:block;width:100%;padding:12px 14px;margin:0 0 8px;background:#ffffff0f;color:#b9c7c8;text-align:left;font-size:17px;line-height:1.3;border-left:4px solid #0000}
@@ -15,7 +15,7 @@ const N = 512, STIL = `
 #w-karte .auftrag.fertig b{color:#a9b9ba;text-decoration:line-through}#w-karte .auftrag.zu{opacity:.62}
 #w-karte .tat{display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 14px}#w-karte .tat button{align-self:auto;margin:0}
 @media(max-width:760px){#w-karte{grid-template-columns:minmax(0,1fr)}#w-karte .bild{position:relative;top:0}}
-@media(max-height:480px) and (min-width:600px){#w-karte .bild{top:80px}#w-karte canvas{max-height:calc(100dvh - 92px)}}`;
+@media(max-height:480px) and (min-width:600px){#w-karte .bild{top:80px}#w-karte canvas{width:min(100%,calc(100dvh - 92px))}}`;
 let grund = null, gebaut = false;
 /** Schattiertes Bild des ganzen Planeten, einmal berechnet */
 function relief() {

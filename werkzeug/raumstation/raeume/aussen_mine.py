@@ -100,6 +100,7 @@ def kleber_an(n):
     for s, w in ((2.71, '+z'),):
         with lage(wandrahmen(0, s, w)):
             kleber('last', 0, 9.2, 3.4, .85, .002)
+    PUNKTE['mast'] = [16, 14, 13]
 
 
 gemeinsam(globals())

@@ -8,7 +8,7 @@ const PLANET = {
   lager: { generator: (r, o, k) => r.generator(k), schall: (r, o, k) => r.nimmSchall(k) },
   wrack: { zelle: (r, o, k) => r.nimm(o, k), navigation: (r, o, k) => r.nimm(o, k) },
   hoehle: { nest: (r, o, k, s) => { if (s.art === 'nutze') r.nest(nummer(o), k); else if (s.art === 'folge') r.zuender(nummer(o), k); }, rekorder: (r, o, k) => r.stelleRekorder(k) },
-  rampe: { energie: (r, o, k) => r.zelle(nummer(o), k), tank: (r, o, k, s) => { if (s.art === 'nutze') r.frost(k); }, kapsel: (r, o, k, s) => { if (s.art === 'nutze') r.navigation(k); } },
+  hafen: { hallentor: (r, o, k, s, spiel) => r.hallentor(k, k === 1 && !spiel.handlung?.laeuft), kiste: (r, o, k) => r.kistendeckel(k), energie: (r, o, k) => r.zelle(nummer(o), k), tank: (r, o, k, s) => { if (s.art === 'nutze') r.frost(k); } },
   schlucht: { seil: (r, o, k) => r.seil(k), sonde: (r, o, k) => r.klappe(k), brenner: (r, o, k) => { r.beweglich.brenner.visible = k < 1; }, eiswand: (r, o, k) => r.schmelzen(k) },
 };
 const WERK = { klemme: (r, o, k) => r.kernwerk.klemme(nummer(o), k), sicherung: (r, o, k) => r.sicherung?.(k) };

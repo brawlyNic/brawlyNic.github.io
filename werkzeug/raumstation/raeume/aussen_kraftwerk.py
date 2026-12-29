@@ -70,6 +70,7 @@ def dreh_isol(x, y):
         for k in range(5):
             dreh([(.08, k * .2), (.2, k * .2 + .05), (.08, k * .2 + .12)], 12, 40, **dict(kind='lack', farbe='#6b2f1c', rau=.25))
         schlauch([(0, 0, 0), (0, 1.25, 0)], .06, 8, **STAHL)
+    PUNKTE['mast'] = [3, 19, -19]
 
 
 gemeinsam(globals())

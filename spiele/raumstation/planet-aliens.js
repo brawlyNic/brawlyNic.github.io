@@ -11,7 +11,7 @@ export const TIERE = {
   speier: { tier: true, leben: 160, radius: .60, gehen: 1.2, laufen: 2.7, wenden: 3.2, ohr: 0, sicht: 34, hoch: 1.75, stoss: .5, taumel: 75, lache: 2.2, stimme: .9, feuer: 1.2, schall: 1, tod: 'Die Kälte kam von innen.' },
   graeber: { tier: true, leben: 320, radius: .50, gehen: 2.4, laufen: 5.4, wenden: 6, ohr: 0, sicht: 40, hoch: 1.7, stoss: .35, taumel: 170, lache: 2.8, stimme: .75, feuer: .7, schall: 1.4, tod: 'Der Schnee hat sich unter dir geöffnet.' },
   koloss: { tier: true, gross: true, panzer: true, leben: 2600, radius: 1.25, gehen: 1.7, laufen: 9.5, wenden: 1.5, ohr: 0, sicht: 45, hoch: 2.2, stoss: .06, taumel: 1e9, lache: 6.5, stimme: .5, feuer: .8, schall: 1.2, tod: 'Es hat dich nicht einmal bemerkt.' },
-  koloss_befallen: { tier: true, gross: true, panzer: true, leben: 3200, radius: 1.25, gehen: 1.8, laufen: 9.5, wenden: 1.6, ohr: 1.7, sicht: 10, hoch: 2.2, stoss: .06, taumel: 1e9, lache: 7, stimme: .48, feuer: 1.1, schall: 1.2, tod: 'Es sprach mit deiner Stimme weiter.' },
+  koloss_befallen: { tier: true, gross: true, panzer: true, leben: 2600, radius: 1.25, gehen: 1.8, laufen: 9.5, wenden: 1.6, ohr: 1.7, sicht: 10, hoch: 2.2, stoss: .06, taumel: 1e9, lache: 7, stimme: .48, feuer: 1.1, schall: 1.2, tod: 'Es sprach mit deiner Stimme weiter.' },
 };
 export const KERN_LEBEN = { koloss: 340, koloss_befallen: 420 };
 /** Welche Tiere in einem Raum vorkommen, damit sie vor dem ersten Auftritt geladen sind */

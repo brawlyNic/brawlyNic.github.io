@@ -3,11 +3,20 @@
 import * as T from '../three.min.js';
 import { EINSAETZE, DANACH, WERKFUNK } from '../geschichte-welt.js';
 import { ORTE, UMFANG } from './orte.js';
-import { spanne, modulo } from './gelaende.js';
+import { spanne, modulo, hoehe, piste } from './gelaende.js';
 import { kompass } from './kompass.js';
 import { rudel } from './leben.js';
 
 const REIHE = ['werkstatt', 'bohrlager', 'wrack', 'kern', 'mine', 'kraftwerk', 'sternwarte', 'depot', 'bunker', 'hafen'], SEHEN = 85, sanft = k => k * k * (3 - 2 * k);
+
+/** Richtung für ein abgestelltes Fahrzeug: flacher Weg hinaus, am liebsten zur Piste, nie auf ein Gebäude oder einen Hang zu */
+function ausfahrt(raum, x, z) {
+  let best = 1e9, dreh = 0;
+  for (let i = 0; i < 24; i++) { const w = i * Math.PI / 12, dx = -Math.sin(w), dz = -Math.cos(w); let m = 0, h0 = hoehe(x, z), nah = 30;
+    for (let d = 4; d <= 84; d += 4) { const px = x + dx * d, pz = z + dz * d, h1 = hoehe(px, pz); m += Math.max(0, Math.abs(h1 - h0) - .5) * 3; h0 = h1; if (d > 12) nah = Math.min(nah, piste(px, pz)); if (d < 60 && raum.kollision.some(k => k[6] !== false && Math.hypot(k[0] - px, k[1] - pz) < Math.max(k[2], k[3]) + 1.4)) m += 14 - d * .15; }
+    m += nah * .4; if (m < best) { best = m; dreh = w; } }
+  return dreh;
+}
 
 export function leitung(spiel) {
   const { ich, merker } = spiel; let h = null, hin = null, drin = false, uhr = 0, sicher = 0, alt = null, hatRudel = null; const zeiger = kompass(spiel);
@@ -54,7 +63,7 @@ export function leitung(spiel) {
     async zurueck(_, woher) {
       const war = hin; hin = null; drin = true; const e = woher?.von && EINSAETZE.find(q => q.id === woher.von), neu = woher?.neu && e; if (woher?.laden && war?.bei) await stellen(war.bei); if (!da()) return;
       // Fahrzeuge aus erledigten Einsätzen gehören dem Spieler, auch wenn ein alter Stand geladen wird
-      for (const q of EINSAETZE) if (q.gibt && h.zustand(q) === 'fertig' && !spiel.fahrzeuge?.hat(q.gibt)) { const r = da(); await r.haus.sofort(ORTE[q.ort].x, ORTE[q.ort].z).catch(() => {}); const p = r.haus.ort(q.ort, 'fahrzeug') || r.haus.ort(q.ort, 'tuer'); spiel.fahrzeuge?.geben(q.gibt, { x: p[0], z: p[2], drehung: ORTE[q.ort].dreh * Math.PI / 180 }); spiel.melde('fahrzeugneu', q.gibt); if (!da()) return; r.haus.takt(ich.x, ich.z); }
+      for (const q of EINSAETZE) if (q.gibt && h.zustand(q) === 'fertig' && !spiel.fahrzeuge?.hat(q.gibt)) { const r = da(); await r.haus.sofort(ORTE[q.ort].x, ORTE[q.ort].z).catch(() => {}); const p = r.haus.ort(q.ort, 'fahrzeug') || r.haus.ort(q.ort, 'tuer'); spiel.fahrzeuge?.geben(q.gibt, { x: p[0], z: p[2], drehung: ausfahrt(r, p[0], p[2]) }); spiel.melde('fahrzeugneu', q.gibt); if (!da()) return; r.haus.takt(ich.x, ich.z); }
       merke({ entdeckt: [...new Set([...entdeckt(), ...e ? [e.ort] : []])], ...neu && lies().verfolgt === e.id ? { verfolgt: null } : {} }); werkeStand(true, neu && e.werk); zeigeZiel();
       if (neu) { spiel.melde('einsatz', e.id); if (e.werk) { await new Promise(f => setTimeout(f, 700)); if (da()) await ausfall(e.werk); } if (!da()) return; h.text.funk(DANACH[e.id] || []); if (e.werk) h.text.funk(WERKFUNK[h.werke().length] || []); }
       else if (woher?.start) h.text.funk(DANACH.start);
@@ -67,7 +76,7 @@ export function leitung(spiel) {
     verfolge(id) { merke({ verfolgt: id }); zeigeZiel(); },
     werke: () => h?.werke() || [], zustand: e => h ? h.zustand(e) : 'gesperrt', unterbrochen: id => !!h?.unterbrochen[id],
     kannReisen: id => offen() && entdeckt().includes(id) && weit(id) > ORTE[id].platz + 20 && !(spiel.aliens?.wesen || []).some(w => w.zustand === 'jagt' && Math.hypot(w.ort.x - ich.x, w.ort.z - ich.z) < 60),
-    async reise(id) { if (!l.kannReisen(id)) return; ich.gesperrt = true; try { await spiel.blende(0, .5); const min = weit(id) / 20 / 60; spiel.aliens?.leeren(); await stellen(id); da().uhr = (da().uhr + min / 48) % 1; for (const a of ['motorrad', 'jeep']) if (spiel.fahrzeuge?.hat(a)) { const r = da(), p = r.haus.ort(id, 'fahrzeug') || r.freierPlatz(ich.x, ich.z, a === 'jeep' ? 9 : 6); if (a === (spiel.fahrzeuge.zuletzt || a)) await spiel.fahrzeuge.geben(a, { x: p[0], z: p[2] ?? p[1], drehung: ORTE[id].dreh * Math.PI / 180 }); } merke(); spiel.melde('reise', id); } finally { await spiel.blende(1, .7); ich.gesperrt = false; } },
+    async reise(id) { if (!l.kannReisen(id)) return; ich.gesperrt = true; try { await spiel.blende(0, .5); const min = weit(id) / 20 / 60; spiel.aliens?.leeren(); await stellen(id); da().uhr = (da().uhr + min / 48) % 1; for (const a of ['motorrad', 'jeep']) if (spiel.fahrzeuge?.hat(a)) { const r = da(), p = r.haus.ort(id, 'fahrzeug') || r.freierPlatz(ich.x, ich.z, a === 'jeep' ? 9 : 6); if (a === (spiel.fahrzeuge.zuletzt || a)) await spiel.fahrzeuge.geben(a, { x: p[0], z: p[2] ?? p[1], drehung: ausfahrt(r, p[0], p[2] ?? p[1]) }); } merke(); spiel.melde('reise', id); } finally { await spiel.blende(1, .7); ich.gesperrt = false; } },
   };
 
   function takt(dt) {

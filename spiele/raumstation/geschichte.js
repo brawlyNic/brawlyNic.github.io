@@ -652,7 +652,7 @@ export const KAPITEL = [
 
   ...KAPITEL_WELT,
 
-  { id: 'heim', teil: 2, titel: 'Nach Hause', raum: 'hafen', ort: 'Weltraumhafen Nyx', kaelte: 190, waerme: ['schiff', 'tank'], funde: [
+  { id: 'heim', teil: 2, titel: 'Nach Hause', raum: 'hafen', ort: 'Weltraumhafen Nyx', kaelte: 260, waerme: ['schiff', 'tank', 'kiste'], funde: [
     { ort: 'kiste', knopf: 'Notvorrat nehmen', griff: 'klappe', gib: { bolzen: 10, gas: 80, zellen: 3, munition: 36, granaten: 3, kerne: 60, spulen: 4 } },
   ], ereignisse: [
     { ort: 'turm', weite: 8, funk: [['lotse', 'Der Tower meldet: Ankunft Flug Nyx 7, verspätet. Seit neun Wochen verspätet.']] },
@@ -662,16 +662,16 @@ export const KAPITEL = [
     { art: 'nutze', orte: ['schiff'], ziel: 'Setz das Navigationsmodul in die Fähre ein', knopf: 'Modul einsetzen', griff: 'einsetzen', halten: 5, danach: { funk: [['lotse', 'Ah. Jetzt weiß ich wieder, wo oben ist.']], neu: [['laeufer', 2, 'brut1', 'jagt']] } },
     { art: 'nutze', orte: ['tank'], ziel: 'Tau die Tankleitung auf', knopf: 'Leitung auftauen', griff: 'rad', halten: 7, danach: { neu: [['laeufer', 3, 'brut1', 'jagt'], ['graeber', 1, 'brut2', 'jagt']] } },
     { art: 'nutze', orte: ['energie1', 'energie2', 'energie3'], ziel: 'Setz die drei Energiezellen ein', knopf: 'Zelle einsetzen', griff: 'einsetzen', halten: 5, je: [
-      { neu: [['laeufer', 4, 'brut3', 'jagt']], gib: { bolzen: 6 } },
-      { neu: [['speier', 2, 'brut4', 'jagt'], ['laeufer', 2, 'brut1', 'jagt']], gib: { gas: 50, munition: 24 } },
-      { neu: [['laeufer', 3, 'brut2', 'jagt'], ['graeber', 1, 'brut3', 'jagt']], gib: { bolzen: 6, zellen: 1 } } ] },
-    { art: 'halte', sekunden: 180, alle: 36, ziel: 'Beschütze die Fähre, bis sie betankt ist', wellen: [[['laeufer', 4, 'brut1', 'jagt']], [['speier', 2, 'brut3', 'jagt']], [['laeufer', 4, 'brut4', 'jagt'], ['graeber', 1, 'brut2', 'jagt']], [['speier', 1, 'brut1', 'jagt'], ['laeufer', 3, 'brut3', 'jagt']], [['laeufer', 5, 'brut2', 'jagt']]], danach: { gib: { bolzen: 8, gas: 60, zellen: 2, munition: 36, granaten: 2, kerne: 40, spulen: 3 }, funk: [['lotse', 'Betankt. Merkwürdig. Die Tiere laufen weg. Alle auf einmal.']] } },
+      { neu: [['laeufer', 2, 'brut3', 'jagt']], gib: { bolzen: 6, munition: 24 } },
+      { neu: [['speier', 1, 'brut4', 'jagt'], ['laeufer', 1, 'brut1', 'jagt']], gib: { gas: 50, munition: 24 } },
+      { neu: [['laeufer', 2, 'brut2', 'jagt'], ['graeber', 1, 'brut3', 'jagt']], gib: { bolzen: 6, zellen: 2, kerne: 30 } } ] },
+    { art: 'halte', sekunden: 180, alle: 36, ziel: 'Beschütze die Fähre, bis sie betankt ist', wellen: [[['laeufer', 2, 'brut1', 'jagt']], [['speier', 1, 'brut3', 'jagt'], ['laeufer', 1, 'brut4', 'jagt']], [['laeufer', 2, 'brut4', 'jagt'], ['graeber', 1, 'brut2', 'jagt']], [['speier', 1, 'brut1', 'jagt'], ['laeufer', 2, 'brut3', 'jagt']], [['laeufer', 4, 'brut2', 'jagt']]], danach: { gib: { bolzen: 8, gas: 60, zellen: 2, munition: 36, granaten: 2, kerne: 40, spulen: 3 }, funk: [['lotse', 'Betankt. Merkwürdig. Die Tiere laufen weg. Alle auf einmal.']] } },
     { art: 'nutze', orte: ['funk'], ziel: 'Ruf die Halden', knopf: 'Funkpult einschalten', griff: 'schalter', halten: 3, danach: { funk: [['falkecho', ['Kaffee ist alle.', 'Setz dich trotzdem.']], ['falkecho', ['Stehen bleiben.']], ['edda', 'DER KERN IST TOT. ES HAT SICH VORHER EINEN KÖRPER GEHOLT.']] } },
     { art: 'wahl', ziel: 'Falks Stimme bittet darum, die Fähre zu öffnen. Was tust du?', optionen: [
       { text: 'Die Fähre öffnen, vielleicht lebt er', funk: [['falkecho', ['Setz dich trotzdem.']], ['lotse', 'Das hat er schon einmal gesagt. Die Tür bleibt zu.']], neu: [['laeufer', 2, 'brut1', 'jagt']] },
       { text: 'Die Fähre verriegeln', richtig: true, funk: [['lotse', 'Verriegelt. Es tut mir leid um ihn. Ich mochte seine Bohnen.']] } ] },
     { art: 'szene', id: 's20_koloss' },
-    { art: 'kampf', ziel: 'Besiege den Koloss', start: { funk: [['edda', 'DREI KERNE, OBEN AUF DEM RÜCKEN. LASS IHN GEGEN DEN FELS RENNEN, DANN KLAPPT DER PANZER AUF.']] }, wellen: [[['koloss_befallen', 1, 'brut1', 'jagt']]], danach: { gib: { bolzen: 6, gas: 40 }, funk: [['edda', 'JETZT IST ES STILL.']] } },
+    { art: 'kampf', ziel: 'Besiege den Koloss', start: { gib: { bolzen: 8, zellen: 3, gas: 60, munition: 36, granaten: 2, kerne: 60, spulen: 4 }, funk: [['edda', 'DREI KERNE, OBEN AUF DEM RÜCKEN. LASS IHN GEGEN DEN FELS RENNEN, DANN KLAPPT DER PANZER AUF.']] }, wellen: [[['koloss_befallen', 1, 'brut1', 'jagt']]], danach: { gib: { bolzen: 6, gas: 40 }, funk: [['edda', 'JETZT IST ES STILL.']] } },
     { art: 'nutze', orte: ['energie2', 'funk'], frist: 180, zuspaet: 'Die Halden ist vorbeigezogen.', ziel: 'Gib den Start frei', knopf: 'Startfreigabe', griff: 'schalter', halten: 5, je: [
       { funk: [['lotse', 'Zündung vorbereitet. Drei Minuten im Fenster, dann ist die Halden vorbei.']] }, { funk: [['lotse', 'Alles bereit. Es fehlt nur noch einer.']] } ] },
     { art: 'geh', ort: 'schiff', frist: 90, zuspaet: 'Die Halden ist vorbeigezogen.', ziel: 'Steig in die Fähre' },

@@ -103,7 +103,7 @@ def aufbauen():
     # Einschusslöcher und Hülsen
     for _ in range(60):
         with lage(verschiebe(random.gauss(-1, 1.6), .012, random.gauss(5, 2.0)), drehe('y', random.uniform(0, 360))): schlauch([(0, 0, 0), (.045, 0, 0)], .009, 6, enden=True, **KUPFER)
-    schutt(40, (-HB + .8, HB - .8, 0, LZ - .8), .06); streulicht(0, 3.4, 5, 10, 10, 120); streulicht(0, 3.4, -7, 10, 8, 110); punkt(-4.0, 1.9, 7.2, 40, (1, .4, .3)); PUNKTE.update(waffe1=v1, waffe2=v2, vitrine1=p(-2.15, -7.2), vitrine2=p(2.15, -7.2))
+    schutt(40, (-HB + .8, HB - .8, 0, LZ - .8), .06); streulicht(0, 3.4, 5, 10, 10, 190); streulicht(0, 3.4, -7, 10, 8, 160); punkt(-4.0, 1.9, 7.2, 40, (1, .4, .3)); PUNKTE.update(waffe1=v1, waffe2=v2, vitrine1=p(-2.15, -7.2), vitrine2=p(2.15, -7.2))
 
 
 PUNKTE = dict(start=[0, 0, 10.0], blick=0, ausgang=p(0, 11.2), sicherung=p(-5.0, 11.3), pult=p(-4.0, 7.2), marke1=p(-5.6, 4.1), marke2=p(5.6, 9.1), marke3=p(-1.4, 3.6), tresor=p(1.6, -1.8), stand=p(3.6, 5.9), schublade=p(-6.6, -1.4),

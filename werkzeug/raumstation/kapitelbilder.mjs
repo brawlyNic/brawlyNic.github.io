@@ -17,7 +17,10 @@ try {
   for (const r of liste) {
     const s = await b.newPage({ viewport: { width: 960, height: 540 } }); await s.goto(`http://127.0.0.1:${server.address().port}/spiele/raumstation/index.html?raum=${r}#standbild`);
     await s.waitForFunction(() => window.erebos?.handlung, null, { timeout: 120000 });
-    const bild = await s.evaluate(() => { const e = window.erebos; if (e.waffen) e.waffen.versteckt = true; for (let i = 0; i < 20; i++) e.takt(.05); e.zeichne(); return document.getElementById('c').toDataURL('image/webp', .75); });
+    const bild = await s.evaluate(async () => { const e = window.erebos, R = e.raum;
+      // Offene Welt: Blick auf Nyx-1 in der Dämmerung statt auf den leeren Schnee am Startplatz
+      if (R.name === 'welt') { const h = R.haus.alle.find(q => q.id === 'nyx1'), w = h.w + .3, x = h.x + Math.sin(w) * 46, z = h.z + Math.cos(w) * 46; await R.haus.sofort(x, z); R.vorort?.(x, z); Object.assign(e.ich, { x, z, drehung: h.dreh * Math.PI / 180 + .3, neigung: .12, hoehe: R.boden(x, z) }); R.uhr = ((.8 - x / 12288) % 1 + 1) % 1; await new Promise(f => setTimeout(f, 300)); }
+      if (e.waffen) e.waffen.versteckt = true; for (let i = 0; i < 20; i++) e.takt(.05); e.zeichne(); return document.getElementById('c').toDataURL('image/webp', .75); });
     fs.writeFileSync(path.join(ziel, r + '.webp'), Buffer.from(bild.split(',')[1], 'base64')); console.log(r); await s.close();
   }
 } finally { await b.close(); server.close(); }

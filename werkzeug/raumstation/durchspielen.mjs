@@ -98,7 +98,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, KETTE, letztes }) {
   let kapitelZahl = 0; while (erg.zeit < SEK * KETTE) {
     for (let n = 0; n < 45; n++) {
       const los = [$('h-schluss')].find(s => s && !s.hidden);
-      if (los) { const t = los.querySelector('h2').textContent; if (/Verloren/.test(t)) { erg.tode++; if (erg.tode > 25) { erg.wo = 'zu viele Tode, ' + wo(); return erg; } los.querySelector('button').click(); pfad = null; gegner = null; break; } erg.fertig = /verglüht|Fortsetzung|still auf Nyx/.test(t); erg.wo = t; return erg; }
+      if (los) { const t = los.querySelector('h2').textContent; if (/Verloren/.test(t)) { erg.tode++; erg.schritte.push('Tod: ' + (los.querySelector('p')?.textContent || '').slice(0, 90) + ' ' + wo() + ' ' + erg.zeit.toFixed(0) + ' s'); if (erg.tode > 25) { erg.wo = 'zu viele Tode, ' + wo(); return erg; } los.querySelector('button').click(); pfad = null; gegner = null; break; } erg.fertig = /verglüht|Fortsetzung|still auf Nyx/.test(t); erg.wo = t; return erg; }
       if (ich.gesperrt) { ['KeyW', 'KeyE', 'ShiftLeft', 'KeyS', 'KeyA', 'KeyD'].forEach(c => halte(c, false)); e.takt(DT); erg.zeit += DT; await schlaf(12); netz = null; continue; }
       if (UNSTERBLICH && e.leben) e.leben.unverwundbar = true;
       const s = e.merker.lies('handlung'), jetzt = s ? s.kapitel + '/' + s.schritt : '';

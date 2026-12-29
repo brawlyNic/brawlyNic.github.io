@@ -69,7 +69,7 @@ FEST = []
 
 def gemeinsam(modul):
     """Angaben, die für alle Außenansichten gleich sind"""
-    modul.update(TAFEL='eis', HIMMEL=[(-1, (.55, .55, .55)), (-.05, (.6, .6, .6)), (.05, (1, 1, 1)), (1, (1, 1, 1))], SCHNEE=.62, WEITE=60, LICHTER=lampen, BODEN=BODEN, INNEN=None, SONDE=[0, 30, 0])
+    modul.update(TAFEL='eis', PROBENRASTER=[20, 12, 20], HIMMEL=[(-1, (.55, .55, .55)), (-.05, (.6, .6, .6)), (.05, (1, 1, 1)), (1, (1, 1, 1))], SCHNEE=.62, WEITE=60, LICHTER=lampen, BODEN=BODEN, INNEN=None, SONDE=[0, 30, 0])
 
 
 def punktlicht(x, y, z, kraft=300, farbe=(1, .72, .42), r=.12):

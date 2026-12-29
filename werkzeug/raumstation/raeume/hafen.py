@@ -436,6 +436,6 @@ def orte():
 
 
 GRENZEN = [-28.6, 28.6, -28.4, 28.6]
-TAFEL = 'eis'; SPIEGEL = [[-29, 0, -30], [29, 9, 29]]; SONDE = [5, 3, 2]; LEITLICHT = [float(v) for v in SONNE * .5 + [0, .5, 0]]; DUNST = [.10, .115, .165, .012]; BELICHTUNG = 2.1; WEITE = 90; SCHNEE = .5
+TAFEL = 'eis'; PROBENRASTER = [1.6, 2., 1.6]; SPIEGEL = [[-29, 0, -30], [29, 9, 29]]; SONDE = [5, 3, 2]; LEITLICHT = [float(v) for v in SONNE * .5 + [0, .5, 0]]; DUNST = [.10, .115, .165, .012]; BELICHTUNG = 2.1; WEITE = 90; SCHNEE = .5
 HIMMEL = [(-1, (.012, .018, .028)), (0, (.17, .16, .20)), (.10, (.12, .14, .21)), (.45, (.055, .085, .16)), (1, (.03, .055, .12))]
 LICHTER = [dict(art='SUN', ort=tuple(SONNE * 50), ziel=(0, 0, 0), energy=1.9, angle=.05, color=(1, .52, .30))]

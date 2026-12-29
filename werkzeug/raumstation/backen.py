@@ -117,7 +117,7 @@ t = time.time(); x0, x1, z0, z1 = raum.GRENZEN; hoch = raum.SPIEGEL[1][1]
 if hg:
     hg.inputs[1].default_value = top
 von = np.array([x0 + .3, .35, z0 + .3]); bis = np.array([x1 - .3, max(1.6, hoch - .5), z1 - .3])
-zahl = np.maximum(2, np.round((bis - von) / [1.5, 1.15, 1.5]).astype(int) + 1); schritt = (bis - von) / (zahl - 1)
+zahl = np.maximum(2, np.round((bis - von) / getattr(raum, 'PROBENRASTER', [1.5, 1.15, 1.5])).astype(int) + 1); schritt = (bis - von) / (zahl - 1)
 gz, gy, gx = np.meshgrid(*[np.arange(zahl[i]) for i in (2, 1, 0)], indexing='ij')
 mitte = von + np.stack([gx, gy, gz], -1).reshape(-1, 3) * schritt; N = len(mitte); S = 4; reihe = int(np.ceil(np.sqrt(N * 6))); PG = reihe * S
 P = []; U = []; r = .02

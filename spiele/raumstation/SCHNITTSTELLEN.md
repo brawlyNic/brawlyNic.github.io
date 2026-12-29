@@ -75,7 +75,7 @@ Neue Lampen kosten in allen Shadern Zeit. Es gibt Helmlampe und Warnlampe, dazu 
 | --- | --- |
 | `waffen.ziele.add(ziel)` / `.delete(ziel)` | Trefferziel anmelden. `strahl(ursprung, richtung, weite)` liefert `null` oder `{ abstand, punkt, normale, ... }`; `schaden(treffer, menge, richtung)`, `explosion(ort, radius, menge)` und `laerm(ort, reichweite)` ruft die Waffe auf. Pistole 25, Granate 160 bei 4,5 m Radius, ohne Abfall und ohne Wände gerechnet |
 | `kugelZiel(mitte, radius, treffer)` | fertiges Übungsziel (Export), `treffer(punkt, art, schaden)` |
-| `geben(name)`, `nehmen(name)` | `'pistole'`, `'granate'`, `'bolzen'`, `'brenner'`, `'schall'` freischalten oder sperren. Neue Waffen von Nyx kommen geladen und gleich in die Hand |
+| `geben(name)`, `nehmen(name)` | `'pistole'`, `'granate'`, `'bolzen'`, `'brenner'`, `'schall'`, `'salve'`, `'schiene'` freischalten oder sperren. Neue Waffen von Nyx kommen geladen und gleich in die Hand |
 | `aktiv`, `wechseln(name)`, `weiter(±1)` | Waffe in der Hand lesen, wechseln, durchschalten |
 | `abzug(true / false)` | Abzug drücken und loslassen |
 | `vorrat(schuss, granaten)` | Vorrat setzen |
@@ -105,6 +105,10 @@ Ein Trefferziel kann dafür zusätzlich `kegel(ort, richtung, weite, halberWinke
 `wirkung`: `{ art: 'bolzen' | 'feuer' | 'schall', durchschlag, brand, stoss, taub }`, bei der Pistole fehlt es. Werte stehen oben in `waffen-planet.js`.
 Bei Aliens ruft `kegel` für jedes getroffene Wesen `gestoert?.(art)` auf und setzt `taub` in Sekunden. Wer mit `w.brand` > 0 brennt, bekommt Flammen gezeichnet.
 Modelle und Texturen: `SATZ=planet python werkzeug/raumstation/waffen.py spiele/raumstation/daten/waffen`.
+
+### Waffen der Wache (`waffen-wache.js`)
+
+`salve` (Impulsgewehr, Dauerfeuer, Vorrat `kerne`) und `schiene` (Schienengewehr, lädt beim Halten kurz auf und schlägt durch bis zu fünf Ziele, Vorrat `spulen`) kommen aus dem Tresor im `bunker`. Sie hängen über `PLANET` an denselben Stellen wie die übrigen. `waffen.schaustueck('salve')` liefert die ganze Waffe für eine Vitrine. Modelle: `SATZ=wache python werkzeug/raumstation/waffen.py ...` (`waffen_wache_modell.py`).
 
 ## Kreaturen (`aliens.js`, `leben.js`)
 
@@ -222,7 +226,7 @@ Schrittarten stehen in `geschichte.js` über `KAPITEL`. Neu für Teil 2:
 - `schmelze`: Der Raum bietet `raum.eis = { ortsname: … }` an, die Waffe meldet `spiel.melde('geschmolzen', ortsname)`. Fehlt der Brenner oder das Eis, wird daraus ein gehaltener Griff.
 - `kaelte` im Kapitel: Der Spieler kühlt in so vielen Sekunden aus und wärmt sich im Umkreis von 5 m um die Orte in `waerme` auf. Ein Raum kann weitere Stellen als `punkte.waerme = [[x, z], ...]` liefern.
 - `ereignisse` im Kapitel: einmalige Wirkung beim ersten Näherkommen.
-- `gib` kennt `waffe`, `bolzen`, `gas`, `zellen` und geht als dritter Wert an `waffen.sammeln(schuss, granaten, gib)`.
+- `gib` kennt `waffe`, `bolzen`, `gas`, `zellen`, `kerne`, `spulen` und geht als dritter Wert an `waffen.sammeln(schuss, granaten, gib)`.
 - `aliens.neu('koloss', { zustand: 'zieht' })` läuft nur vorbei und zählt nicht in `anzahl()`.
 - Varianten: `variante('absturz')` für das Deck, `variante('nacht')` für die Absturzstelle, `variante('sturm')` für das Lager.
 
@@ -236,6 +240,26 @@ Was die Handlung von anderen Teilen erwartet. Fehlt etwas, spielt sie ohne weite
   bis das Kapitel geschafft ist.
 
 `handgriffe.js` bewegt dazu Schotts, Kran, Ventile, Klappen, Stäbe und Klammern. Nach einer Niederlage geht ein Kampf bei der letzten Welle weiter.
+
+## Offene Eiswelt (`eiswelt/`, `geschichte-welt.js`, `raeume/welt.js`)
+
+Nach der Absturzstelle führt die Handlung in den Raum `welt`. Er ist 12 288 m breit und lang und schließt an allen Rändern an sich selbst an: `gelaende.js` rechnet Höhen auf dem Ring, `spanne(a, b)` liefert den kürzesten Abstand. Gezeichnet wird immer die Kopie, die dem Spieler am nächsten ist.
+
+| Datei | Aufgabe |
+|---|---|
+| `orte.js` | Lage, Drehung, ebener Platz und Name aller Gebäude, dazu die Pisten |
+| `gelaende.js`, `boden.js`, `streu.js`, `wege.js` | Höhen, gezeichneter Boden, Felsen und Eis, Wegstangen |
+| `bauten.js`, `licht.js` | Außenansichten `daten/aussen_<ort>` nachladen, Kollision und Sonnenlicht dafür |
+| `schild.js` | Schildkuppel und die fünf Strahlen, `soll` 0 bis 1 |
+| `leitung.js` | Einsätze, Entdecken, Rückkehr vor die Tür, Ausfall eines Werks, Belohnungen, Kälte, Schnellreise, Runden |
+| `kompass.js`, `karte.js` | Kompass oben, Karte mit Auftragsliste (Taste M) |
+| `leben.js` | Rudel und Kolosse zwischen den Gebäuden |
+
+`EINSAETZE` in `geschichte-welt.js` nennt je Gebäude Art (`haupt`, `neben`, `flucht`), Kapitel und Bedingungen. Ein Kapitel mit `hub: true` ist die Welt selbst. Betritt man ein Gebäude, läuft dessen Kapitel wie gewohnt, danach geht es zurück in die Welt. Abgebrochene Einsätze stehen in `h.unterbrochen`, fertige in `h.fertig`.
+
+Auszeichnungen stehen in `erfolge.js` (`ERFOLGE`), vergeben mit `spiel.erfolge.geben(id)` oder über Ereignisse.
+
+Neues Gebäude: Eintrag in `orte.js` und `EINSAETZE`, `werkzeug/raumstation/raeume/aussen_<ort>.py` (Baukasten `aussen.py`, `PUNKTE['tuer']` ist die Stelle vor der Tür, `PUNKTE['mast']` die Spitze des Schildmasts) und `AUSSEN` in `eiswelt/welt.js`. Alle Gebäude teilen sich die Tafel `eis`.
 
 ## Handbewegungen (`aktion.js`, `griffe.js`, `moebel.js`)
 

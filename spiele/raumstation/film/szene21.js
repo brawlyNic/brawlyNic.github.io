@@ -13,7 +13,7 @@ function duese(f, k, hub = 0) { const w = f.aussen, M = f.kapsel.matrixWorld; if
 // Start aus der Halle: das vorberechnete Schiff schwebt aus dem Tor, hebt die Nase und zieht über die Kamera weg
 function start(f, t) {
   const r = f.spiel.raum, s = r.beweglich?.faehre; if (!s) return; r.hallentor?.(1, true); const vor = 15 * rampe(t, .4, 4.6) + 34 * Math.max(0, (t - 3.6) / 3.9) ** 2, hoch = .7 * rampe(t, .1, 1.6) + 17 * Math.max(0, (t - 4.2) / 3.3) ** 2, nick = -.24 * rampe(t, 4, 6.4), [x0, y0, z0] = r.punkte.schiffsort;
-  s.position.set(0, hoch, vor); s.userData.dreh.rotation.set(nick, 0, .025 * Math.sin(t * 1.9)); s.updateMatrixWorld(true);
+  s.position.set(0, hoch, vor); s.userData.dreh.rotation.set(-nick, 0, .025 * Math.sin(t * 1.9)); s.updateMatrixWorld(true);
   if (!f.glut) { f.glut = new T.Group(); const m = new T.MeshBasicMaterial({ color: new T.Color(5, 8, 13) }), g = new T.CircleGeometry(.62, 32), k = new T.CircleGeometry(.32, 24); for (const [x, y, z] of FDUESEN) { const d = new T.Mesh(g, m); d.position.set(-x, y, -z - .02); d.rotation.y = Math.PI; f.glut.add(d); } for (const [x, y, z] of HUB) { const d = new T.Mesh(k, m); d.position.set(-x, y - .14, -z); d.rotation.x = Math.PI / 2; f.glut.add(d); } f.schub = new T.PointLight(0x9cc8ff, 0, 26, 1.6); f.schub.position.set(0, .7, -1); f.glut.add(f.schub); r.gruppe.add(f.glut); }
   f.glut.position.set(x0, y0 + hoch, z0 + vor); f.glut.rotation.x = nick; f.schub.intensity = 60 * (.8 + .2 * Math.sin(t * 47)); f.glut.visible = true;
 }
@@ -43,7 +43,7 @@ export const s21 = {
   async ende(f) { startEnde(f); for (const o of [f.innen, f.kapsel, f.halden.gruppe]) { o.removeFromParent(); o.traverse(q => q.geometry?.dispose()); } },
   einstellungen: [
     // Die Fähre schwebt aus der Halle und zieht über uns hinweg
-    { ort: 'raum', dauer: 7.4, mm: 24, blende: .003, wackeln: .5, kam: [[0, [-7.6, 1.3, 9.4], [-.4, 3.2, -9], { fokus: 14 }], [.55, [-7.0, 1.25, 9.0], [-.2, 3.6, -3], { fokus: 11 }], [1, [-6.4, 1.3, 8.6], [-.2, 15, 6], { fokus: 14 }]], bild(f, t) { start(f, t); f.stoss = .10 + .5 * rampe(t, 4.2, 6); f.schwarz = rampe(t, 0, 1.2); } },
+    { ort: 'raum', dauer: 7.4, mm: 24, blende: .003, wackeln: .5, kam: [[0, [-6.2, 1.3, 5.0], [-.2, 3.0, -9], { fokus: 14 }], [.55, [-6.0, 1.2, 5.4], [-.2, 3.5, -4], { fokus: 11 }], [1, [-5.8, 1.25, 5.6], [-.2, 14, 7], { fokus: 14 }]], bild(f, t) { start(f, t); f.stoss = .10 + .5 * rampe(t, 4.2, 6); f.schwarz = rampe(t, 0, 1.2); } },
     // Sie steigt aus dem Sturm, unter ihr wird Nyx IV weiß und still
     { ...L, dauer: 7.6, mm: 28, wackeln: .18, kam: [[0, [15, 922, 2232], [1, 903, 2199], { rolle: .05 }], [1, [6, 914, 2228], [7, 916, 2186], { rolle: -.03 }]],
       bild(f, t) { const w = aussen(f), s = f.kapsel; startEnde(f); f.halden.gruppe.visible = false; w.himmel(1033, -404, 5104, 40); w.ring.visible = false; s.position.set(2 + t * .75, 896 + t * 2.2, 2202 - t * 2.4); s.rotation.set(.62 - .02 * t, -.5, -.16 + .03 * t, 'YXZ'); s.updateMatrixWorld(); w.schatten(s.position, 11); duese(f, .75 + .25 * Math.sin(t * 29)); f.stoss = .22 * (1 - rampe(t, 3, 6)); } },

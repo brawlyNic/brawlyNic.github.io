@@ -40,7 +40,7 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
     }
   }
   function finden(id, stumm) {
-    if (!h.logs.includes(id)) h.logs.push(id);
+    if (!h.logs.includes(id)) { h.logs.push(id); welt.gefunden?.(h.logs.length); }
     const l = LOGS[id]; anzeige.archiv(h.logs);
     if (!stumm) anzeige.funk(l.text.map(t => [l.wer, t]), `${l.titel} · Tag ${l.tag}`);
   }

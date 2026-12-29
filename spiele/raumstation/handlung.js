@@ -14,7 +14,7 @@ export async function einrichten(spiel) {
     raeume: spiel.raeume, ich, get punkte() { return spiel.raum.punkte; }, get aliens() { return spiel.aliens; }, get vorrat() { return spiel.waffen; },
     blick: () => [-Math.sin(ich.drehung), -Math.cos(ich.drehung)],
     lies: () => merker.lies('handlung'), setze: d => merker.setze('handlung', d),
-    licht: v => { allgemein.strom.value = strom = v; }, bewege: griffe.bewege, fortschritt: griffe.fortschritt,
+    licht: v => { allgemein.strom.value = strom = v; }, bewege: griffe.bewege, gefunden: n => spiel.erfolge?.logs(n), fortschritt: griffe.fortschritt,
     get hand() { return spiel.aktion; },
     schaden: (menge, satz) => spiel.leben?.schaden(menge, null, satz),
     schmelzbar: name => !!spiel.raum.eis?.[name] && !!spiel.waffen?.bestand?.().brenner,      // Raum: eis = { ortsname: … }, Waffen: spiel.melde('geschmolzen', ortsname)

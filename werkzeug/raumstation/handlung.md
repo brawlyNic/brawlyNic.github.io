@@ -15,7 +15,7 @@ Der alte Schluss bleibt als Wendung kurz davor: „Sprachzugang bestätigt. Will
 (Eddas Stimme hat der Schwarm, weil sie beim Gießen gesungen hat.)
 
 **Teil 2, Nyx IV.** Das Geflecht stammt aus der Tiefe unter Nyx-1 und schlief, weil auf Nyx nichts je einen Laut gibt: Die Tiere dort sind stumm. Der Einschlag von Erebos war
-das lauteste Geräusch in der Geschichte des Planeten, und der blinde Passagier hat ihm 41 Stimmen gebracht. Es will die Rückkehrkapsel. In der Umlaufbahn nähert sich das
+das lauteste Geräusch in der Geschichte des Planeten, und der blinde Passagier hat ihm 41 Stimmen gebracht. Es will die Fähre. In der Umlaufbahn nähert sich das
 Rettungsschiff *Halden*, das Lotses Notruf gehört hat. In Nyx-1 lebt noch ein Mensch, Bohrmeister Henrik Falk. Dass er echt ist, erkennt man daran, dass er **neue** Sätze sagt.
 Er stirbt in Kapitel 17. Danach hört man ihn wieder, aber nur mit Sätzen, die man schon kennt.
 
@@ -52,12 +52,28 @@ Edda zum ersten Mal im Spiel, einen Satz, den es in keiner Aufnahme gibt. Die Sc
 | 16 | Der blinde Passagier | `absturz`, `nacht` | 13 | Edda und Lotses Kern holen, etwas ist im Schiff | Jäger, Läufer | Dunkelheit, Verfolgung |
 | 17 | Sturm | `lager`, `sturm` | 20 | Lager halten, Bohrturm starten, Falk | alles von Nyx, Koloss zieht vorbei | Belagerung, Verlust |
 | 18 | Die Stimme darunter | `hoehle` | 19 | Hinab, drei Nester, Rekorder am Kern zurücklassen | Kriecher, Jäger, Speier | beide Regeln zugleich |
-| 19 | Nach Hause | `rampe` | 28 | Kapsel laden, Energie, Startfreigabe | **befallener Koloss** | Endgegner, Start |
+| 19 | Nach Hause | `hafen` | 31 | Hallentor, Navigationsmodul, Tanken, Energie, Startfreigabe | **befallener Koloss** | Endgegner, Start |
 
 Teil 1 etwa 147, Teil 2 etwa 143, zusammen rund 290 Minuten samt 21 Minuten Zwischenszenen (`pruefen.mjs`, geschätzt).
 `durchlauf.mjs` spielt alles ohne 3D durch: Wer jeden Weg kennt, nie sucht und nie stirbt, braucht rund 124 Minuten. Der frühere Stand kam im echten Spiel mit einem Skript auf 41 Minuten.
 
-Türen: `labor` → `schacht` → `zentrale` → `reaktor` → `deck` → `hangar`, dann `absturz` → `schlucht` → `lager` → `wrack` → `absturz` → `lager` (Fahrt mit Falks Raupe) → `hoehle` → `rampe`.
+Türen: `labor` → `schacht` → `zentrale` → `reaktor` → `deck` → `hangar`, dann `absturz` → `schlucht` → `lager` → `wrack` → `absturz` → `lager` (Fahrt mit Falks Raupe) → `hoehle`. In der offenen Eiswelt ist die Reihenfolge frei, siehe unten.
+
+## Offene Eiswelt
+
+Ab Kapitel 12 liegt alles in einer runden, offenen Eiswelt. Die Kapitel 13 bis 18 gehören zu Gebäuden, dazu kommen neue. Gezählt wird nicht mehr nach Reihenfolge, sondern nach Einsätzen (`spiele/raumstation/geschichte-welt.js`).
+
+| Einsatz | Ort | Art | Belohnung |
+|---|---|---|---|
+| Bohrlager Nyx-1 mit Schlucht und der Stimme darunter | `nyx1` | Schildwerk | |
+| Schildwerk unter dem Wrack | `wrack` | Schildwerk | |
+| Mine Tiefenrausch (verlassen) | `mine` | Schildwerk | |
+| Erdwärmewerk | `kraftwerk` | Schildwerk | |
+| Sternwarte Nordkamm | `sternwarte` | Schildwerk | |
+| Werkstatt Talstation | `werkstatt` | Nebenauftrag | Motorrad |
+| Fahrzeughalle Süd | `depot` | Nebenauftrag | Jeep |
+| Waffenlager der Wache | `bunker` | Nebenauftrag | Impulsgewehr und Schienengewehr |
+| Weltraumhafen Nyx | `hafen` | Flucht, erst wenn alle fünf Werke aus sind | Ende |
 
 ## Orte, die dazukommen
 
@@ -79,7 +95,7 @@ Türen: `labor` → `schacht` → `zentrale` → `reaktor` → `deck` → `hanga
 | `lager` | wie vorgeschlagen, als Zuflucht warm und hell gegen draußen | dazu `falk` (verriegelter Raum), `heizung`, `raupe` |
 | `wrack` | Stück des Ringes schräg im Eis: Quartiere und verkohlte Gärten, aus Bauteilen der Station | `zelle1` `zelle2` `zelle3` `navigation` `kabine` `beet` |
 | `hoehle` | wie vorgeschlagen | dazu `rekorder` (Stelle am Kern) |
-| `rampe` | wie vorgeschlagen | |
+| `hafen` | Landefeld mit Halle, Fähre Nyx 7, Tower und Abfertigung | `hallentor` `schiff` `tank` `energie1` bis `energie3` `funk` `turm` `kiste` |
 
 ## Waffen
 
@@ -89,6 +105,7 @@ Türen: `labor` → `schacht` → `zentrale` → `reaktor` → `deck` → `hanga
 | `bolzen` Bolzenwerfer | Kapitel 12, `absturz.bolzen` | leise und stark, gut gegen einzelne Läufer, in `wrack` und `hoehle` gegen Hörende |
 | `brenner` Schneidbrenner | Kapitel 13, `schlucht.brenner` | schmilzt Eiswände, hält Rudel ab, das Feuer blendet und lockt Wärmesehende |
 | `schall` Schallwerfer | Kapitel 17, `lager.schall` | stößt alles zurück, macht Geflecht kurz taub, lockt es danach an |
+| `salve` Impulsgewehr, `schiene` Schienengewehr | Nebenauftrag im Waffenlager (`bunker`) | Dauerfeuer gegen Rudel, Durchschlag gegen Panzer und Kolosse |
 
 ## Zwischenszenen
 

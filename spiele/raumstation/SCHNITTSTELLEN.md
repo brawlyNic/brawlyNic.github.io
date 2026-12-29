@@ -147,6 +147,28 @@ Sie sind stumm und hören keine Schritte, sie sehen Wärme. Deckung hilft, Still
 Modelle: `werkzeug/raumstation/aliens/formen.py` beschreibt die Körper, `python backen.py <art> ../../../spiele/raumstation/daten/aliens` backt sie
 (Python 3.13, `pip install numpy scipy numba scikit-image fast-simplification xatlas pillow`), `ansicht.py` zeigt sie als Lehmmodell (dazu `bpy`).
 
+## Fahrzeuge (`fahrzeuge.js`, `fahrphysik.js`, `fahrzeug-modelle.js`, `fahrzeug-ton.js`, `fahrzeug-effekte.js`)
+
+`spiel.fahrzeuge` gibt es, sobald der Teil Fahrzeuge eingerichtet ist. Gefahren wird nur in Räumen mit `raum.umfang` (offene Welt). Orte sind `{ x, z, drehung }`, Drehung im Bogenmaß.
+
+| Aufruf | Wirkung |
+| --- | --- |
+| `geben('motorrad' oder 'jeep', ort?)` | Fahrzeug freischalten und speichern. Ohne `ort` bleibt es dort, wo `zeigen` es hingestellt hat, sonst steht es vor dem Spieler |
+| `zeigen(art, ort)` | als Kulisse hinstellen, noch nicht fahrbar |
+| `hat(art)`, `faehrt`, `ort(art)` | freigeschaltet? Art des gefahrenen Fahrzeugs oder `null`. Ort oder `null` (für die Karte) |
+| `aufsteigen(art)`, `absteigen(sofort?)`, `rufen()` | wie die Knöpfe. `rufen` lässt das zuletzt gefahrene Fahrzeug selbst zum Spieler kommen, ab 45 m Abstand |
+| `bestand()`, `setzen(bestand)` | lesen und wiederherstellen. Gespeichert wird von selbst im Merker `fahrzeuge`, Orte modulo Umfang |
+| `BEDIENUNG` | Tasten und Knöpfe als Liste |
+
+Ereignisse: `aufgestiegen(art)`, `abgestiegen(art)`, `fahrzeuge(api)`. Beim Fahren stehen `ich.x`, `z`, `hoehe`, `drehung`, `vx`, `vz` wie zu Fuß, Orte und Aufgaben laufen weiter. Wird `ich` versetzt, bleibt das Fahrzeug stehen und der Spieler steigt ab.
+`ich.fahrer = fn(dt, kamera, quer, vor)` übernimmt Bewegung und Kamera (Haken in `steuerung.js`). Waffen sind beim Fahren weggesteckt, Tiere werden gerammt (`kegel` der Trefferziele).
+
+- Tempo: Das Motorrad fährt auf Schnee mit Vollgas `raum.umfang / 600` m/s, eine Runde geradeaus dauert also 10 Minuten. Der Jeep schafft 75 % davon. Werte je Fahrzeug und Untergrund stehen oben in `fahrphysik.js`.
+- Der Raum liefert `boden(x, z)`, `untergrund(x, z)`, `kollision`, `umfang` und wahlweise `nah(x, z)`, die nächste Kopie einer Stelle.
+- Licht: Am Steuer wird die Helmlampe zum Scheinwerfer, eine eigene Lampe gibt es nicht.
+- Modelle: `node werkzeug/raumstation/fahrzeuge.mjs [motorrad] [jeep] [person]` baut `daten/fahrzeuge/*.bin`, mit `STRAHLEN=10` schnell zur Vorschau.
+- Prüfen: `node --test werkzeug/raumstation/fahrzeuge.test.mjs`.
+
 ## Neuer Raum
 
 1. `werkzeug/raumstation/raeume/<name>.py`: `aufbauen()`, `PUNKTE`, `GRENZEN`, wahlweise `BODEN`, `SPIEGEL`, `SONDE`, `LEITLICHT`, `DUNST`, `STRAHLEN`, `LICHTER`.

@@ -333,8 +333,8 @@ export async function einrichten(spiel) {
   }
   spiel.an('takt', dt => {
     zeit += dt; seitSchuss += dt; welttakt(dt); for (const k in planet.waffen) planet.waffen[k].takt(dt, k === b.aktiv && b[k] && !naechste); if (reihenUhr > 0 && (reihenUhr -= dt) <= 0) hud.reihe.classList.remove('an');
-    const film = !!spiel.kameraFuehrung, da = (hat() || b.granate) && !waffen.versteckt; halter.visible = da && !film; hud.w.hidden = !da;
-    if (film || ich.gesperrt) { if (zielt) zielen(false); halt = null; wurfbahn.gruppe.visible = false; vormerk = 0; } if (film) { if (kamera.zoom !== 1) { kamera.zoom = 1; kamera.updateProjectionMatrix(); } ads = 0; ich.ruhe = 1; return; }
+    const film = !!spiel.kameraFuehrung, da = (hat() || b.granate) && !waffen.versteckt; halter.visible = da && !film && waffen.ablage < 1; halter.position.y = -.34 * waffen.ablage ** 1.5; halter.rotation.x = -.5 * waffen.ablage; hud.w.hidden = !da;
+    if (film || ich.gesperrt || ich.beschaeftigt) { if (zielt) zielen(false); halt = null; wurfbahn.gruppe.visible = false; vormerk = 0; } if (film) { if (kamera.zoom !== 1) { kamera.zoom = 1; kamera.updateProjectionMatrix(); } ads = 0; ich.ruhe = 1; return; }
     if (vormerk > 0) { vormerk -= dt; if (frei() && seitSchuss >= (PI()?.folge ?? FOLGE) && !laden && !wurf && !halt && !naechste && ziehen <= 0 && (gedrueckt || b.aktiv === 'pistole' || b.aktiv === 'bolzen')) { const g = gedrueckt; abzug(true); gedrueckt = g; } }
     if (gedrueckt && b.aktiv === 'brenner' && b.brennerMagazin > 0 && !planet.waffen.brenner.laeuft && !laden && !wurf && !halt && !naechste && ziehen <= 0 && frei()) planet.waffen.brenner.druecken(); bewegen(dt);
   });
@@ -353,7 +353,7 @@ export async function einrichten(spiel) {
   /** Liste der Waffen kurz einblenden */
   function reiheZeigen() { hud.reihe.innerHTML = besitz().map(k => `<div class="${k === (naechste || b.aktiv) ? 'da' : ''}">${svg(k)}<span>${NAMEN[k]}</span><i>${REIHE.indexOf(k) + 1}</i></div>`).join(''); hud.reihe.classList.add('an'); reihenUhr = 2.2; }
   document.fonts?.load('600 80px Saira').then(zahlen).catch(() => {});
-  const frei = () => spiel.laeuft && !spiel.kameraFuehrung && !gesperrt && !ich.gesperrt && !waffen.versteckt, TUN = { wechsel: () => weiter(1), feuer: () => abzug(true), zielen: () => zielen(!zielt), laden: nachladen, granate: halten };
+  const frei = () => spiel.laeuft && !spiel.kameraFuehrung && !gesperrt && !ich.gesperrt && !ich.beschaeftigt && !waffen.versteckt, TUN = { wechsel: () => weiter(1), feuer: () => abzug(true), zielen: () => zielen(!zielt), laden: nachladen, granate: halten };
   spiel.canvas ??= spiel.renderer.domElement; const c = spiel.canvas, gefangen = () => document.pointerLockElement === c;
   addEventListener('mousedown', e => { if (!gefangen() || !frei()) return; if (e.button === 0) abzug(true); else if (e.button === 2) zielen(true); });
   addEventListener('mouseup', e => { if (e.button === 2) zielen(false); else if (e.button === 0 && gedrueckt) abzug(false); });
@@ -372,7 +372,7 @@ export async function einrichten(spiel) {
   // ---------- Für die anderen Teile ----------
   const ganz = (x, max) => klemm(Math.round(+x || 0), 0, max);
   const waffen = spiel.waffen = {
-    ziele: new Set(), BELEGUNG, versteckt: false, sprengen, ruetteln,
+    ziele: new Set(), BELEGUNG, versteckt: false, /** 0 bis 1: Waffe nach unten weggesteckt, solange die Hände etwas tun */ ablage: 0, sprengen, ruetteln,
     auf(name, f) { (horcher[name] ||= new Set()).add(f); return () => horcher[name].delete(f); },
     /** Neue Waffen des Planeten kommen geladen und gleich in die Hand */
     geben(name) { if (!REIHE.includes(name) && name !== 'granate' || b[name] === true) return; const leer = !hat(); b[name] = true; if (name in PLANET) { b[name + 'Magazin'] = PLANET[name].magazin; if (leer) { b.aktiv = name; ziehen = 1; } else wechseln(name); } else if (name === 'pistole' && leer) b.aktiv = name; if (name === 'pistole') { ziehen = 1; klang.schlitten(); } zahlen(); },

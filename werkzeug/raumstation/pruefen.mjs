@@ -2,7 +2,9 @@
 // 1. Die falsche Kaja benutzt nur Schnipsel aus echten Aufnahmen. 2. Alle Verweise stimmen. 3. Fertige Räume haben alle benannten Orte.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { SPRECHER, LOGS, SZENEN, ORTE, KAPITEL } from '../../spiele/raumstation/geschichte.js';
+import { SPRECHER, LOGS, SZENEN, ORTE, KAPITEL, EINSAETZE } from '../../spiele/raumstation/geschichte.js';
+import { DANACH, WERKFUNK } from '../../spiele/raumstation/geschichte-welt.js';
+import { ORTE as WELTORTE } from '../../spiele/raumstation/eiswelt/orte.js';
 
 const fehler = [], glatt = s => ' ' + s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
 const archiv = Object.values(LOGS).filter(l => l.wer === 'kaja').map(l => glatt(l.text.join(' ')));
@@ -37,16 +39,20 @@ for (const k of KAPITEL) {
     if (s.art === 'wahl' && s.optionen.filter(q => q.richtig).length !== 1) fehler.push(`${wo}: genau eine Antwort muss richtig sein`);
     for (const w of [s.start, s.danach, ...(s.je || []), ...(s.optionen || [])]) { wirkung(wo, w); (w?.neu || []).forEach(n => o.add(n[2])); }
     for (const w of s.wellen || []) { brut(wo, w); w.forEach(n => o.add(n[2])); }
-    if (!['szene', 'funk'].includes(s.art) && !s.ziel) fehler.push(`${wo}: Ziel fehlt`);
+    if (!['szene', 'funk', 'frei'].includes(s.art) && !s.ziel) fehler.push(`${wo}: Ziel fehlt`);
   });
 }
+// Die offene Eiswelt: Jeder Einsatz hat ein Gebäude und Kapitel, und jedes Kapitel dahinter gehört zu genau einem Einsatz
+for (const [id, z] of Object.entries({ ...DANACH, ...WERKFUNK })) (z || []).forEach(q => zeile(`Funk nach ${id}`, q));
+for (const e of EINSAETZE) { if (!WELTORTE[e.ort]) fehler.push(`Einsatz ${e.id}: Ort ${e.ort} fehlt`); for (const n of e.kapitel) if (!KAPITEL.some(k => k.id === n)) fehler.push(`Einsatz ${e.id}: Kapitel ${n} fehlt`); for (const b of e.braucht || []) if (!EINSAETZE.some(q => q.id === b)) fehler.push(`Einsatz ${e.id}: ${b} fehlt`); }
+for (const k of KAPITEL.slice(KAPITEL.findIndex(k => k.hub) + 1)) if (EINSAETZE.filter(e => e.kapitel.includes(k.id)).length !== 1) fehler.push(`Kapitel ${k.id} gehört nicht zu genau einem Einsatz`);
 for (const id of Object.keys(LOGS)) if (!benutzt.has(id)) fehler.push(`Logbuch ${id} wird nie gefunden`);
 for (const id of Object.keys(SZENEN)) if (!gespielt.has(id)) fehler.push(`Szene ${id} wird nie gespielt`);
 
 const daten = new URL('../../spiele/raumstation/daten/', import.meta.url);
 const datei = r => [`${r}/raum.bin`, `${r}.bin`, ...(r === 'deck' ? ['raum.bin'] : [])].map(n => new URL(n, daten)).find(u => fs.existsSync(u));
 for (const [r, o] of Object.entries(orte)) {
-  const u = datei(r); if (!u) { console.log(`${r}: noch kein Raum`); continue; }
+  if (r === 'welt') continue; const u = datei(r); if (!u) { console.log(`${r}: noch kein Raum`); continue; }
   const p = zlib.gunzipSync(fs.readFileSync(u)), k = JSON.parse(p.subarray(4, 4 + p.readUInt32LE(0)).toString());
   const fehlt = [...o].filter(n => !k.punkte[n] && !k.punkte.ziele?.[n] && !ORTE[r]?.[n]); console.log(`${r}: ${fehlt.length ? 'es fehlen ' + fehlt.join(', ') : 'alle Orte da'}`);
 }
@@ -54,7 +60,8 @@ for (const [r, o] of Object.entries(orte)) {
 // dazu ein Fünftel der Kampfzeit für verlorene Kämpfe.
 const WEGE = { 1: 26, 2: 36 }, KAMPF = { kriecher: 6, jaeger: 25, brutmutter: 240, laeufer: 14, speier: 22, graeber: 45, koloss: 0, koloss_befallen: 300 }, lesen = z => z.reduce((a, [, t]) => a + 1.5 + String(t).length * .062, 0);
 const dauer = k => {
-  const WEG = WEGE[k.teil]; let t = k.id === 'probelauf' ? 360 : 40, kampf = 0;            // 40 s zum Umsehen, das Training rechnet mit 6 Minuten
+  if (k.hub) return 45;                          // Wege zwischen den zehn Orten, vieles davon mit Motorrad oder Jeep
+  const WEG = k.raum in { mine: 1, kraftwerk: 1, sternwarte: 1, werkstatt: 1, depot: 1, bunker: 1 } ? 26 : WEGE[k.teil]; let t = k.id === 'probelauf' ? 360 : 40, kampf = 0;            // 40 s zum Umsehen, das Training rechnet mit 6 Minuten
   const da = l => (l || []).reduce((a, [art, n]) => a + KAMPF[art] * n, 0);
   const w = x => { if (!x) return; if (x.log && !x.stumm) t += lesen(LOGS[x.log].text.map(z => ['', z])); if (x.funk) t += lesen(x.funk) * .5; kampf += da(x.neu); };   // Funk läuft halb nebenbei
   for (const f of k.funde || []) { t += WEG * .6; w(f); }

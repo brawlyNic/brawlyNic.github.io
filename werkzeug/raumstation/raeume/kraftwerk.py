@@ -83,7 +83,7 @@ def aufbauen():
     halle(HB, LZ, H,
           [feld_spinde, feld_rohre, feld_tanks, feld_rohre, feld_server, feld_rohre, feld_offen, feld_rohre, feld_tanks, feld_rohre, feld_glatt][::-1],
           [feld_offen, feld_server, feld_glatt, ventilfeld(3, '#2f6fa8', 'b3'), feld_rohre, ventilfeld(2, '#c89a1e', 'b2'), feld_rohre, ventilfeld(1, '#b3301e', 'b1'), feld_tanks, feld_konsole, feld_kisten],
-          [(0, 12.6, 1), (0, 5.2, 2), (-1, -2, 1), (4.6, -5.4, 1), (-7.6, -11, 0), (6, 2.0, 0)], stuetzlicht=((-1, 3), (1, 6)))
+          [(0, 12.6, 1), (0, 5.2, 2), (-1, -2, 1), (4.6, -5.4, 1), (-7.6, -11, 0), (6, 2.0, 0)], stuetzlicht=((-1, 3), (1, 6)), boden_=lambda: bodenplatten(-HB, HB, -LZ, LZ, 1.4, farbe=dict(PLATTE, farbe='#5f6668'), aus=lambda x, z: abs(x - GRUBE[0]) < 2.2 and abs(z - GRUBE[1]) < 2.8))
     stirn(HB, LZ, '-z', H, 'waerme', felder=((-5.6, lambda: schalttafel('sicherung')), (5.4, lambda: pinnwand('zettel1', 'schicht', 'zettel2')), (-8.4, feld_tanks), (8.6, feld_glatt)))
     stirn(HB, -LZ, '+z', H, tor=False, felder=((-9, feld_server), (-6, feld_rohre), (-3, feld_offen), (0, feld_server), (3, feld_offen), (6, feld_rohre), (9, feld_server)))
     for k, (x, z) in enumerate(TURBINEN): turbine(k + 1, x, z)

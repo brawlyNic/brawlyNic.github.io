@@ -68,13 +68,23 @@ export async function weltraum(l, stand = {}) {
   }
   Object.assign(r, {
     vorort(x, z) { grund.sofort(x, z); steine.takt(x, z); },
-    async vorbereiten() { await haus.sofort(st.x, st.z); grund.sofort(st.x, st.z); steine.takt(st.x, st.z); stangen.takt(st.x, st.z); kollision(st.x, st.z); },
+    /** Platz vor der Tür eines Gebäudes, Blick vom Haus weg: { ort: [x, y, z], blick (Grad) } */
+    async vorTuer(id) {
+      const o = ORTE[id]; let [x, z] = r.nah(o.x, o.z); await haus.sofort(x, z); const p = haus.ort(id, 'tuer'); if (!p || !haus.hat(id)) { const [a, b] = [x + 14, z - 20]; return { ort: [a, 0, b], blick: 0 }; }
+      const k = haus.kaesten(p[0], p[2], 9, []); let best = -1, w = 0; for (let i = 0; i < 32; i++) { const a = i / 32 * 6.2832, qx = p[0] + Math.sin(a) * 2.2, qz = p[2] + Math.cos(a) * 2.2, d = Math.min(9, ...k.map(q => { const c = Math.cos(q[4]), s = Math.sin(q[4]), dx = qx - q[0], dz = qz - q[1]; return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - q[2]), Math.max(0, Math.abs(dx * s + dz * c) - q[3])); })); if (d > best) { best = d; w = a; } }
+      return { ort: [p[0] + Math.sin(w) * 1.6, 0, p[2] + Math.cos(w) * 1.6], blick: (w + Math.PI) * 180 / Math.PI };
+    },
+    /** Freie Stelle im Umkreis, zum Beispiel für ein Fahrzeug: [x, z] */
+    freierPlatz(x, z, weit) { const l = haus.kaesten(x, z, weit + 8, steine.hindernisse(x, z, weit + 8, [])); let best = null, gut = -1; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832, qx = x + Math.sin(a) * weit, qz = z + Math.cos(a) * weit, d = Math.min(8, ...l.map(q => Math.hypot(q[0] - qx, q[1] - qz) - Math.hypot(q[2], q[3]))) - Math.abs(r.boden(qx, qz) - r.boden(x, z)); if (d > gut || !best) { gut = d; best = [qx, qz]; } } return best; },
+    /** Spitze des Schildmasts eines Werks */
+    mast(id) { const o = ORTE[id], p = haus.ort(id, 'mast'); if (p && haus.hat(id) && haus.punkt(id, 'mast')) return p; const [x, z] = r.nah(o.x, o.z); return [x, o.y + 12, z]; },
+    async vorbereiten() { if (st.bei) { r.auge.x = ORTE[st.bei].x; r.auge.z = ORTE[st.bei].z; const p = await r.vorTuer(st.bei); st.x = r.auge.x = p.ort[0]; st.z = r.auge.z = p.ort[2]; r.punkte.start = p.ort; r.punkte.blick = p.blick; } await haus.sofort(st.x, st.z); grund.sofort(st.x, st.z); steine.takt(st.x, st.z); stangen.takt(st.x, st.z); kollision(st.x, st.z); },
     beginnen(spiel) { spiel.renderer.shadowMap.enabled = true; spiel.renderer.shadowMap.type = T.PCFShadowMap; spiel.kamera.far = 2600; spiel.kamera.updateProjectionMatrix(); r.auge.x = st.x; r.auge.z = st.z; r.takt(.001, spiel); hell0 = r.jetzt; },
     enden(spiel) { spiel.renderer.shadowMap.enabled = false; spiel.kamera.far = 900; spiel.kamera.updateProjectionMatrix(); allgemein.draussen.value = 0; tag.value = 1; },
     takt(dt, spiel) {
       const x = spiel.laeuft || spiel.raum === r ? spiel.ich.x : st.x, z = spiel.raum === r ? spiel.ich.z : st.z; r.auge.x = x; r.auge.z = z; r.uhr = (r.uhr + dt / (TAG * 60)) % 1;
       const w = Math.max(0, Math.min(1, (rausch(modulo(x + spiel.zeit * 9), z, 3072, 40) * .8 + rausch(modulo(x + spiel.zeit * 14), z, 1024, 41) * .5 - .34) * 3)); r.sturm += ((r.sturmSoll ?? w) - r.sturm) * Math.min(1, dt * .12);
-      grund.takt(x, z, leicht ? 4 : 3); steine.takt(x, z); stangen.takt(x, z); haus.takt(x, z); kollision(x, z); S.takt(dt, r.nah); beleuchten(spiel); H.takt(spiel.zeit, dt);
+      grund.takt(x, z, leicht ? 4 : 3); steine.takt(x, z); stangen.takt(x, z); haus.takt(x, z); kollision(x, z); S.takt(dt, r.mast); beleuchten(spiel); H.takt(spiel.zeit, dt);
       schnee.uniforms.staerke.value = .10 + .75 * r.sturm; schnee.wind.set(-1.6 - 2 * r.sturm, -.9); schnee.takt(dt); mitte.x = x; mitte.z = z; wehen.mesh.position.set(x, 0, z); wehen.uniforms.dichte.value = .10 + .22 * r.sturm; wehen.wind[0] = -1.8 - 6 * r.sturm; wehen.wind[1] = -1; wehen.takt(dt); spiel.klang.umgebung?.('draussen', .9 + 2 * r.sturm);
       // Spiegelungen: Helligkeit mitführen, selten neu aufnehmen
       spiegelUhr += dt; const v = r.jetzt / hell0; allgemein.spiegel.value = Math.min(2.5, v); if (spiegelUhr > 45 && (v < .45 || v > 2.2)) { spiegelUhr = 0; allgemein.sondenOrt.value.set(x, (spiel.ich.hoehe || 0) + 5, z); spiel.spiegeln(); hell0 = r.jetzt; }

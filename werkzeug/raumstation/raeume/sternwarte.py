@@ -79,8 +79,6 @@ def kuppel():
         r, y = prof[h]; schlauch([(r * .98 * math.cos(a), y - .06, r * .98 * math.sin(a)) for a in np.linspace(math.pi / 2 + .24, math.pi * 2.5 - .24, 41)], .06, 6, **dict(ORANGE if h == 2 else DUNKEL, dichte=.4))
     for i in range(N):                          # Laufschiene der Kuppel
         with lage(drehe('y', i * 360 / N), verschiebe(0, H0, R - .15)): kasten((0, .05, 0), (3.2, .3, .4), .03, **EISEN)
-    with lage(drehe('y', 0)):                    # Himmel im Spalt
-        flaeche((-3.2, H0 + .5, R * 1.15), (3.2, H0 + .5, R * 1.15), (3.2, KH + 4, 0), (-3.2, KH + 4, 0), **LICHT('#2c4a86', .35))
 
 
 def teleskop():
@@ -142,9 +140,9 @@ def aufbauen():
             a, r = random.uniform(0, 6.28), random.uniform(3, 10); kleber(random.choice(['zettel1', 'zettel2']), r * math.cos(a), r * math.sin(a), .22, .29, .004 + random.random() * .002, random.uniform(0, 360))
         kleber('russ', -5, 5, 3, 3, .003, 0, .6); kleber('blut', 5.8, -6.6, 1.7, 1.7, .003, 30, .9, True); kleber('krallen', 3.2, 5.4, 1, 1, .003, 50)
     with lage(drehe('y', 205), verschiebe(0, 5.4, R - 1.0), drehe('y', 180)): harzfleck(0, 0, 1.6, 10, 5)
-    lampen.append(dict(art='SPOT', ort=(0, KH + 6, 10), ziel=(0, 0, -1.5), energy=26000, spot_size=.62, spot_blend=.4, shadow_soft_size=.6, color=(.42, .62, 1), grp=0))
-    for a in (25, 80, 135, 225, 280, 335): w = math.radians(a); punkt(10.2 * math.sin(w), 2.9, 10.2 * math.cos(w), 85, (1, .45, .28), 0, .2)
-    punkt(3.9, 2.2, 2.9, 70, (.55, .8, 1)); punkt(-8.6, 2.2, 7.2, 50); punkt(0, 3.4, 10.4, 70); streulicht(0, 5.2, 0, 14, 14, 260, auf=True)
+    lampen.append(dict(art='SPOT', ort=(0, KH + 6, 10), ziel=(0, 0, -1.5), energy=52000, spot_size=.62, spot_blend=.4, shadow_soft_size=.6, color=(.42, .62, 1), grp=0))
+    for a in (25, 80, 135, 225, 280, 335): w = math.radians(a); punkt(10.2 * math.sin(w), 2.9, 10.2 * math.cos(w), 190, (1, .45, .28), 0, .2)
+    punkt(3.9, 2.2, 2.9, 130, (.55, .8, 1)); punkt(-8.6, 2.2, 7.2, 50); punkt(0, 3.4, 10.0, 150); streulicht(0, 5.2, 0, 14, 14, 620, auf=True); streulicht(0, 7.6, 0, 16, 16, 420)
     PUNKTE.update(klemme1=g[0], klemme2=g[1], klemme3=g[2], kern=m)
 
 

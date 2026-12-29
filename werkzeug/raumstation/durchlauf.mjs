@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { ablauf } from '../../spiele/raumstation/ablauf.js';
-import { ORTE, KAPITEL, SZENEN } from '../../spiele/raumstation/geschichte.js';
+import { ORTE, KAPITEL, SZENEN, EINSAETZE } from '../../spiele/raumstation/geschichte.js';
 
 const TEMPO = 3, UMWEG = 1.35, DT = .1, LEBEN = { kriecher: 4, jaeger: 14, brutmutter: 150, laeufer: 7, speier: 10, graeber: 25, koloss_befallen: 180 };   // Laufweg in m/s und Sekunden je Wesen, geschätzt
 const daten = new URL('../../spiele/raumstation/daten/', import.meta.url), nur = process.argv[2];
@@ -27,10 +27,10 @@ const welt = {
   vorrat: { sammeln: (s, g) => { vorrat.schuss += s; vorrat.granaten += g; return { schuss: s, granaten: g }; }, bestand: () => ({ ...vorrat, magazin: 12 }), setzen() {} },
 };
 const h = ablauf(welt, anzeige), warte = () => new Promise(f => setImmediate(f));
-let letzter = '', seit = 0, haenger = 0, richtig = 0; const zeiten = {};
+let letzter = '', seit = 0, haenger = 0, richtig = 0, verlassen = 0; const zeiten = {};
 // Erst jeden Speicherpunkt einmal laden: Danach muss die Handlung laufen, und das Ziel muss erreichbar sein
 for (const k of KAPITEL) for (let i = 0; i < k.schritte.length; i++) {
-  stand = { kapitel: k.id, schritt: i, logs: [], funde: [], welle: 1, stelle: 1, zeit: 0 }; h.laden(); await warte();
+  stand = { kapitel: k.id, schritt: i, logs: [], funde: [], welle: 1, stelle: 1, zeit: 0, fertig: k.id === 'heim' ? EINSAETZE.slice(0, -1).map(e => e.id) : [] }; h.laden(); await warte();
   if (!h.laeuft) { console.error(`${k.id}/${i + 1} lädt nicht`); process.exit(1); }
   const erwartet = i; h.takt(DT); if (h.kap !== KAPITEL.indexOf(k) || h.schritt < erwartet) { console.error(`${k.id}/${i + 1} landet bei ${h.kap}/${h.schritt + 1}`); process.exit(1); }
   if (/nutze|folge|bringe|geh|weg|schmelze|ausgang/.test(k.schritte[i].art) && !h.ziele.length && h.schritt === i) { console.error(`${k.id}/${i + 1} hat kein Ziel`); process.exit(1); }
@@ -43,8 +43,13 @@ while (!aus) {
   if (!h.laeuft) { await warte(); if (!h.laeuft && ++haenger > 50) { console.error('steht still bei', stand?.kapitel, stand?.schritt); process.exit(1); } continue; } haenger = 0;
   const k = KAPITEL[h.kap], s = k.schritte[h.schritt], hier = `${k.id}/${h.schritt + 1}`;
   if (hier !== letzter) { letzter = hier; seit = 0; richtig = 0; } else if ((seit += DT) > 900) { console.error(`${hier} (${s.art}) hängt`); process.exit(1); }
-  if (nur && k.id !== nur) break;
+  if (nur && k.id !== nur && !k.hub) break; if (nur && k.hub && nur !== 'welt') break;
   if (s.art === 'signal') h.melde(s.name);
+  if (s.art === 'frei') {                              // Einsätze in der Reihenfolge der Daten. Einen davon unterwegs verlassen, er muss an derselben Stelle weitergehen
+    const e = EINSAETZE.find(q => h.zustand(q) === 'offen'); if (!e) { console.error('Kein Einsatz ist offen, fertig sind', h.fertig); process.exit(1); } h.beginnen(e.id); await warte(); uhr += 240;
+    if (e.id === 'mine' && !verlassen) { verlassen = 1; h.takt(DT); h.abbrechen(); await warte(); if (!h.imHub()) { console.error('Verlassen führt nicht zurück in die Eiswelt'); process.exit(1); } h.beginnen('mine'); await warte(); if (KAPITEL[h.kap].id !== 'mine') { console.error('Unterbrochener Einsatz geht nicht weiter'); process.exit(1); } }
+    if (h.imHub()) { console.error(`Einsatz ${e.id} beginnt nicht`); process.exit(1); } continue;
+  }
   if (frage) { const f = frage; f.fn(s.optionen.findIndex(o => richtig++ ? o.richtig : !o.richtig)); }              // erst eine falsche Antwort, dann die richtige
   if (da.length) { if ((da[0] -= DT) <= 0) da.shift(); h.nutzen = false; }
   else {
@@ -57,7 +62,7 @@ while (!aus) {
       if (d > 1) { const w = Math.min(d, TEMPO / UMWEG * DT); ich.x += dx / d * w; ich.z += dz / d * w; } if (d > .05) blick = [dx / d, dz / d];
       h.nutzen = d < 1.6;
     }
-    if (s.art === 'peile') { const w = (seit * .4) % (2 * Math.PI); drehe(s, w); }
+    if (s.art === 'peile' && Math.hypot(ziel[0] - ich.x, ziel[2] - ich.z) < 1.1) { const w = (seit * .4) % (2 * Math.PI); drehe(s, w); }
   }
   rede = Math.max(0, rede - DT); h.takt(DT); uhr += DT; zeiten[k.id] = (zeiten[k.id] || 0) + DT;
   if (tote.length) { console.error(hier, 'verloren:', tote[0]); process.exit(1); }

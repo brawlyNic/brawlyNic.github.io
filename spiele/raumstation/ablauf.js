@@ -1,6 +1,6 @@
 // Spielt geschichte.js ab: Ziele, Funk, Logbücher, Begegnungen und Speicherpunkte. Kennt weder 3D noch HTML, das liefern
 // welt (Raum, Spieler, Aliens, Vorrat, gebaut in handlung.js) und anzeige (Text auf dem Schirm).
-import { LOGS, SZENEN, ORTE, KAPITEL } from './geschichte.js';
+import { LOGS, SZENEN, ORTE, KAPITEL, EINSAETZE } from './geschichte.js';
 
 const REICHWEITE = 1.9, NOTVORRAT = 24, KNAPP = 8, REDEZEIT = 25;
 const PEILUNG = .16, WARM = 5, FROST = 5;             // Peilung: erlaubte Abweichung im Bogenmaß. Wärme: Umkreis in Metern. Frost: Schaden je Sekunde
@@ -9,13 +9,18 @@ const echtesFehlen = new Set();
 
 /** welt: { raeume, punkte, ich, blick() → [x, z], wechsle(raum, variante) → Promise, tuer(offen, zielraum) → true, wenn die Tür selbst weiterführt,
  *  licht(0..1), bewege?(schritt, ort, 0..1), fortschritt?(0..1), heile?(punkte), schone?(Anteil des Schadens), szene(id) → Promise<true, wenn gezeigt>, aliens?: { neu, anzahl, leeren }, vorrat?: { sammeln, bestand, setzen }, lies(), setze(stand),
+ *  tuerort?(gebaeude) → Tür in der offenen Welt, verfolgter?() → Ort der Wegmarke dort, draussen?(h, woher) vor und zurueck?(h, woher) nach dem Betreten der offenen Welt. woher: { von: Einsatz, neu: gerade geschafft } | { start } | { laden }, kalt?() → 0 bis 1, warm?() → true am warmen Fleck der Welt,
  *  schaden?(menge, satz), schmelzbar?(ort) → true, wenn dort Eis zum Wegbrennen ist } */
+// Die Eiswelt (Kapitel mit hub) ist offen: Von dort beginnen die Einsätze in beliebiger Folge, jeder läuft über seine Kapitel und endet wieder draußen.
+export const einsatzVon = id => EINSAETZE.find(e => e.kapitel.includes(id));
+/** Welche Einsätze ein alter Spielstand hinter sich hat: Früher liefen die Kapitel in fester Folge */
+export const FRUEHER = { schlucht: [], lager: [], wrack: ['bohrlager'], passagier: ['bohrlager'], sturm: ['bohrlager', 'wrack'], tiefe: ['bohrlager', 'wrack'], heim: ['bohrlager', 'wrack', 'kern'] };
 export function ablauf(welt, anzeige, kapitel = KAPITEL) {
-  const h = { kap: 0, schritt: 0, logs: [], funde: new Set(), zeit: 0, laeuft: false, nutzen: false, druck: false, ziele: [] };
+  const h = { kap: 0, schritt: 0, logs: [], funde: new Set(), zeit: 0, laeuft: false, nutzen: false, druck: false, ziele: [], fertig: [], unterbrochen: {} };      // fertig: abgeschlossene Einsätze, unterbrochen: { Einsatz: { kapitel, schritt } }
   const gemeldet = new Set(), eigene = new Set();       // eigene: Griffe, die ein Raum selbst anmeldet
   let s = null, offen = [], stelle = 0, uhr = 0, frist = 0, welle = 0, naechste = 0, nachschub = 0, halten = 0, ziel = null, traegt = null, durchgang = 0, selbst = false, greift = null, leer = true, waerme = 1, peilt = 0, pech = 0;      // pech: Niederlagen im selben Schritt
 
-  const K = () => kapitel[h.kap];
+  const K = () => kapitel[h.kap], HUB = kapitel.findIndex(k => k.hub), nummer = id => kapitel.findIndex(k => k.id === id);
   const ort = name => {
     const p = welt.punkte[name] || welt.punkte.ziele?.[name] || ORTE[K().raum]?.[name];
     if (!p && !echtesFehlen.has(K().raum + name)) { echtesFehlen.add(K().raum + name); console.warn(`Handlung: Ort ${name} fehlt in ${K().raum}`); }
@@ -55,35 +60,53 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
 
   // ---------- Speichern ----------
   function speichern() {
-    welt.setze({ kapitel: K().id, schritt: h.schritt, logs: h.logs, funde: [...h.funde], welle: Math.max(0, welle - 1), stelle: s?.art === 'weg' ? stelle : 0, zeit: Math.round(h.zeit), vorrat: welt.vorrat?.bestand() });
+    welt.setze({ kapitel: K().id, schritt: h.schritt, logs: h.logs, funde: [...h.funde], welle: Math.max(0, welle - 1), stelle: s?.art === 'weg' ? stelle : 0, fertig: [...h.fertig], unterbrochen: { ...h.unterbrochen }, zeit: Math.round(h.zeit), vorrat: welt.vorrat?.bestand() });
   }
+  h.sichern = () => { if (h.laeuft && s) speichern(); };
   const gibtEs = kap => kap < kapitel.length && welt.raeume.includes(kapitel[kap].raum);
   h.stand = () => { const d = welt.lies(), kap = kapitel.findIndex(k => k.id === d?.kapitel); return kap >= 0 && gibtEs(kap) && d.schritt < kapitel[kap].schritte.length ? { ...d, kap } : null; };
 
+  // ---------- Einsätze der offenen Welt ----------
+  const erledigt = id => h.fertig.includes(id);
+  /** 'fertig' | 'offen' | 'gesperrt' */
+  h.zustand = e => erledigt(e.id) ? 'fertig' : e.kapitel.every(k => gibtEs(nummer(k))) && (e.braucht || []).every(erledigt) ? 'offen' : 'gesperrt';
+  h.werke = () => EINSAETZE.filter(e => e.werk && erledigt(e.id)).map(e => e.werk);
+  h.imHub = () => !!K()?.hub; h.einsatz = () => HUB >= 0 ? einsatzVon(K()?.id) : null;
+  /** Kapitel, das auf dieses folgt */
+  function folge(kap = h.kap) { const e = HUB >= 0 && einsatzVon(kapitel[kap]?.id); if (!e) return kap + 1; const i = e.kapitel.indexOf(kapitel[kap].id); return i + 1 < e.kapitel.length ? nummer(e.kapitel[i + 1]) : e.art === 'flucht' ? kapitel.length : HUB; }
+  h.beginnen = id => { const e = EINSAETZE.find(q => q.id === id); if (!e || h.zustand(e) !== 'offen') return; const u = h.unterbrochen[id]; delete h.unterbrochen[id]; anzeige.stille(); return betreten(nummer(u?.kapitel || e.kapitel[0]), u?.schritt || 0); };
+  /** Einsatz verlassen und später dort weitermachen */
+  h.abbrechen = () => { const e = h.einsatz(); if (!e || !h.laeuft) return; h.unterbrochen[e.id] = { kapitel: K().id, schritt: h.schritt }; anzeige.stille(); return betreten(HUB, 0, 0, 0, { von: e.id }); };
+
   // ---------- Ablauf ----------
-  async function betreten(kap, schritt, abWelle = 0, abStelle = 0) {
+  async function betreten(kap, schritt, abWelle = 0, abStelle = 0, woher = null) {
     const d = ++durchgang; h.laeuft = false; s = null; ziel = null; waerme = 1; anzeige.ziel(null); anzeige.griff(null); anzeige.wahl?.(null); anzeige.pegel?.(null); anzeige.frost?.(0);
     if (!gibtEs(kap)) {
       welt.setze(null); anzeige.ende(kap >= kapitel.length, h.zeit); return;
     }
     h.kap = kap; h.schritt = Math.min(schritt, K().schritte.length - 1); let hell = K().licht ?? 1;
     for (const alt of K().schritte.slice(0, h.schritt)) hell = alt.danach?.licht ?? hell; eigene.clear(); welt.aliens?.leeren();
+    if (K().hub) welt.draussen?.(h, woher);
     await welt.wechsle(K().raum, K().variante); if (d !== durchgang) return;
     welt.licht(hell); welt.tuer(false); K().schritte.forEach((q, i) => { for (const o of q.orte || []) welt.bewege?.(q, o, i < h.schritt ? 1 : 0); });
     anzeige.kapitel(K().titel, K().ort); h.laeuft = true;
-    beginnen(abWelle, abStelle);
+    beginnen(abWelle, abStelle); if (K().hub) welt.zurueck?.(h, woher);
   }
   /** abWelle: nach einer Niederlage geht ein langer Kampf bei der letzten Welle weiter, nicht von vorn */
   function beginnen(abWelle = 0, abStelle = 0) {
     const k = K();
-    if (h.schritt >= k.schritte.length) { betreten(h.kap + 1, 0); return; }
+    if (h.schritt >= k.schritte.length) {
+      const e = h.einsatz(), n = folge(); if (!e || n !== HUB) { betreten(n, 0, 0, 0, n === HUB ? { start: true } : null); return; }
+      if (!erledigt(e.id)) h.fertig.push(e.id); betreten(HUB, 0, 0, 0, { von: e.id, neu: true }); return;
+    }
     s = k.schritte[h.schritt]; peilt = stelle = uhr = welle = naechste = nachschub = halten = 0; traegt = null; frist = s.frist || 0;
     offen = (s.orte || []).map((name, i) => ({ name, i })).filter(o => ort(o.name));
     if (abWelle && s.wellen) { welle = Math.min(abWelle, s.wellen.length - 1); uhr = welle * (s.alle || 0); if (!s.alle) naechste = 3; }
     if (s.art === 'weg') { stelle = Math.min(abStelle, s.orte.length - 1); while (stelle < s.orte.length && !ort(s.orte[stelle])) stelle++; }
     leer = true; speichern(); welt.fortschritt?.(h.schritt / Math.max(1, k.schritte.length - 1)); anzeige.ziel(s.ziel || null);
     if (s.start) wirken(s.start);
-    if (s.art === 'ausgang') { selbst = gibtEs(h.kap + 1) && welt.tuer(true, kapitel[h.kap + 1].raum); return; }
+    if (s.art === 'frei') return;
+    if (s.art === 'ausgang') { const n = folge(); selbst = gibtEs(n) && welt.tuer(true, kapitel[n].raum); return; }
     if (s.art === 'szene') return;            // beginnt in takt, sobald der laufende Funkspruch zu Ende ist
     if (s.art === 'funk') { anzeige.funk(s.zeilen); weiter(); }
     else if (s.art === 'wahl') { if (anzeige.wahl) naechste = .1; else weiter(); }
@@ -127,6 +150,8 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
   // Was sich gerade benutzen lässt: Ziele des Schritts und freiwillige Funde
   function griffe() {
     const l = [];
+    if (s.art === 'frei') for (const e of EINSAETZE) { const p = h.zustand(e) !== 'gesperrt' && welt.tuerort?.(e.ort); if (p && !erledigt(e.id)) l.push({ p, text: h.unterbrochen[e.id] ? e.tuer + ' (weiter)' : e.tuer, dauer: .4, fund: true, weit: 2.6, tun: () => h.beginnen(e.id) }); }
+    else if (s.art !== 'ausgang' && !frist && h.einsatz()?.kapitel.length === 1 && h.einsatz().art !== 'flucht') l.push({ p: ort('ausgang'), text: 'Zurück in die Eiswelt', dauer: 1.2, fund: true, tun: h.abbrechen });
     if (s.orte && s.art !== 'weg') {
       if (traegt) l.push({ p: ort(s.zu), text: s.knopfZu, dauer: s.halten, ort: s.zu, tun: () => erreicht(traegt) });
       else for (const o of offen) l.push({ p: ort(o.name), text: s.knopf, dauer: s.halten, ort: o.name, tun: () => erreicht(o) });
@@ -161,9 +186,10 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
     });
 
     // Kälte: Draußen kühlt man aus, an warmen Stellen wärmt man sich in wenigen Sekunden wieder auf
-    if (K().kaelte) {
-      const warm = [...(K().waerme || []).map(ort).filter(Boolean), ...(welt.punkte.waerme || [])].some(p => abstand(p.length === 2 ? [p[0], 0, p[1]] : p) < WARM);
-      const vor = waerme; waerme = Math.max(0, Math.min(1, waerme + (warm ? dt / 6 : -dt / K().kaelte)));
+    const kalt = K().hub ? welt.kalt?.() || 0 : 1, frostet = K().kaelte || K().hub && 210;
+    if (frostet) {
+      const warm = K().hub && (kalt < .05 || welt.warm?.()) || [...(K().waerme || []).map(ort).filter(Boolean), ...(welt.punkte.waerme || [])].some(p => abstand(p.length === 2 ? [p[0], 0, p[1]] : p) < WARM);
+      const vor = waerme; waerme = Math.max(0, Math.min(1, waerme + (warm ? dt / 6 : -dt * kalt / frostet)));
       if (vor >= .3 && waerme < .3) anzeige.meldung('Du frierst. Such eine warme Stelle.');
       anzeige.frost?.(Math.max(0, 1 - waerme / .45)); if (!waerme) welt.schaden?.(FROST * dt, 'Du bist erfroren.'); if (!h.laeuft) return;
     }
@@ -173,7 +199,7 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
 
     const l = griffe(), [bx, bz] = welt.blick(); let nah = null, wert = -Infinity;
     for (const g of l) {
-      const d = abstand(g.p); if (d > REICHWEITE) continue;
+      const d = abstand(g.p); if (d > (g.weit || REICHWEITE)) continue;
       const v = d < .35 ? 1 : ((g.p[0] - welt.ich.x) * bx + (g.p[2] - welt.ich.z) * bz) / d;
       if (v > .45 && v - d * .15 > wert) { nah = g; wert = v - d * .15; }
     }
@@ -186,7 +212,7 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
 
     const marken = l.filter(g => !g.fund).map(g => g.p);
     if (/geh|peile/.test(s.art) || s.art === 'schmelze' && welt.schmelzbar?.(s.ort)) marken.push(ort(s.ort));
-    if (s.art === 'weg') marken.push(ort(s.orte[stelle]));
+    if (s.art === 'weg') marken.push(ort(s.orte[stelle])); if (s.art === 'frei') { const p = welt.verfolgter?.(); if (p) marken.push(p); }
     if (s.art === 'ausgang' && selbst && ort('ausgang')) marken.push(ort('ausgang'));
     h.ziele = marken; anzeige.marken(marken); anzeige.uhr(frist || (s.art === 'halte' ? Math.max(0, s.sekunden - uhr) : null), !!frist);
 
@@ -216,13 +242,15 @@ export function ablauf(welt, anzeige, kapitel = KAPITEL) {
   h.melde = name => { if (h.laeuft && (s?.art === 'signal' && s.name === name || s?.art === 'schmelze' && 'geschmolzen/' + s.ort === name)) weiter(); else gemeldet.add(name); };
   h.verloren = grund => { if (!h.laeuft) return; h.laeuft = false; h.nutzen = false; pech++; welt.schone?.(Math.max(.4, 1 - pech * .15)); anzeige.stille(); anzeige.verloren(grund || 'Es hat dich gehört.'); };
   /** Der Spieler ist durch eine Tür in einen anderen Raum gegangen */
-  h.angekommen = raum => { if (h.laeuft && s?.art === 'ausgang' && kapitel[h.kap + 1]?.raum === raum) weiter(); };
-  h.neu = (kap = Math.max(0, kapitel.findIndex((k, i) => gibtEs(i)))) => { h.logs = []; h.funde.clear(); gemeldet.clear(); h.zeit = 0;  anzeige.stille(); anzeige.archiv([]); return betreten(kap, 0); };
+  h.angekommen = raum => { if (h.laeuft && s?.art === 'ausgang' && kapitel[folge()]?.raum === raum) weiter(); };
+  h.neu = (kap = Math.max(0, kapitel.findIndex((k, i) => gibtEs(i)))) => { h.logs = []; h.fertig = []; h.unterbrochen = {}; h.funde.clear(); gemeldet.clear(); h.zeit = 0;  anzeige.stille(); anzeige.archiv([]); return betreten(kap, 0); };
   h.laden = () => {
     const d = h.stand(); if (!d) return h.neu();
-    h.logs = d.logs.filter(id => LOGS[id]); h.funde = new Set(d.funde); h.zeit = d.zeit; anzeige.stille(); anzeige.archiv(h.logs);
+    h.logs = d.logs.filter(id => LOGS[id]); h.funde = new Set(d.funde); h.zeit = d.zeit; h.fertig = (d.fertig || FRUEHER[d.kapitel] || []).filter(id => EINSAETZE.some(e => e.id === id)); h.unterbrochen = { ...d.unterbrochen };
+    // Wer in einer älteren Fassung schon auf der Startrampe stand, muss erst die übrigen Schildwerke ausschalten
+    if (!d.fertig && d.kapitel === 'heim' && HUB >= 0) { d.kap = HUB; d.schritt = 0; d.welle = d.stelle = 0; } anzeige.stille(); anzeige.archiv(h.logs);
     if (d.vorrat && welt.vorrat) { welt.vorrat.setzen(d.vorrat); if ((d.vorrat.schuss || 0) < NOTVORRAT) welt.vorrat.sammeln(NOTVORRAT - (d.vorrat.schuss || 0), 0); }
-    return betreten(d.kap, d.schritt, d.welle || 0, d.stelle || 0);
+    return betreten(d.kap, d.schritt, d.welle || 0, d.stelle || 0, kapitel[d.kap].hub ? { laden: true } : null);
   };
   return h;
 }

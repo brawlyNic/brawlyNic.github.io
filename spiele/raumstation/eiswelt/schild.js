@@ -29,6 +29,6 @@ export function schild(orte) {              // orte: [{ id, x, y, z }]
     gruppe, kraft, saeulen, stoss,
     /** aus: Menge der zerstörten Werke, sofort: ohne Übergang */
     stand(aus, sofort) { for (const id in saeulen) { saeulen[id].soll = aus.has(id) ? 0 : 1; if (sofort) saeulen[id].u.an.value = saeulen[id].soll; } this.soll = 1 - aus.size / orte.length; if (sofort) kraft.value = this.soll; else stoss.value = 1; }, soll: 1,
-    takt(dt, nah) { stoss.value *= Math.exp(-dt * .5); kraft.value += (this.soll - kraft.value) * Math.min(1, dt * .8); kuppel.visible = kraft.value > .01; for (const id in saeulen) { const s = saeulen[id]; s.u.an.value += (s.soll - s.u.an.value) * Math.min(1, dt * 1.2); s.netz.visible = s.u.an.value > .01; const [x, z] = nah(s.o.x, s.o.z); s.u.mitte.value.set(x, s.o.y, z); } },
+    takt(dt, mast) { stoss.value *= Math.exp(-dt * .5); kraft.value += (this.soll - kraft.value) * Math.min(1, dt * .8); kuppel.visible = kraft.value > .01; for (const id in saeulen) { const s = saeulen[id]; s.u.an.value += (s.soll - s.u.an.value) * Math.min(1, dt * 1.2); s.netz.visible = s.u.an.value > .01; s.u.mitte.value.fromArray(mast(id)); } },
   };
 }

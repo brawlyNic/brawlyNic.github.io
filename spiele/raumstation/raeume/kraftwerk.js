@@ -17,7 +17,7 @@ export default {
     raum.ueberdruck = k => { druck = k; };
   },
   takt(dt, spiel, raum) {
-    zeit += dt; K.takt(dt); const s = allgemein.strom.value; for (const n of [1, 2, 3]) raum.beweglich['rotor' + n].userData.dreh.rotation.y += dt * lauf[n - 1] * 5 * (K.aus ? .15 : 1) * (.2 + .8 * s);
+    zeit += dt; K.takt(dt); const s = allgemein.strom.value; for (const n of [1, 2, 3]) raum.beweglich['rotor' + n].userData.dreh.rotation.z += dt * lauf[n - 1] * 5 * (K.aus ? .15 : 1) * (.2 + .8 * s);
     const w = Math.max(druck, (lauf[0] + lauf[1] + lauf[2] - 3) / 10.5 * .6); lecks[2].userData.kraft.value = w; lecks[3].userData.kraft.value = Math.max(0, w * 1.4 - .4); allgemein.flackern.value = K.licht;
     warn.intensity = w > .3 || K.aus ? 60 : 0; warn.target.position.set(Math.sin(zeit * 3) * 7, 1, -7.5 + Math.cos(zeit * 3) * 7); warn.target.updateMatrixWorld();
   },

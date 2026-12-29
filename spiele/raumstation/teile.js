@@ -4,6 +4,7 @@ import * as aliens from './aliens.js';
 import * as fahrzeuge from './fahrzeuge.js';
 import * as film from './film/film.js';
 import * as handlung from './handlung.js';
+import * as erfolge from './erfolge.js';
 
 export const TEILE = [
   waffen,
@@ -11,4 +12,5 @@ export const TEILE = [
   fahrzeuge,
   film,
   handlung,
+  erfolge,
 ];

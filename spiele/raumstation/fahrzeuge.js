@@ -122,7 +122,7 @@ export async function einrichten(spiel) {
   }
   function rammen(d, dt) {
     ramm -= dt; const f = d.f, g = Math.abs(f.v); if (g < 5 || ramm > 0 || !spiel.waffen?.ziele) return; const r = Math.sign(f.v), [vx, vz] = f.vorn(), nase = d.art === 'jeep' ? 1.7 : .7; v.set(f.x + vx * nase * r, f.y + .8, f.z + vz * nase * r); w.set(vx * r, 0, vz * r); let n = 0;
-    for (const z of spiel.waffen.ziele) n += z.kegel?.(v, w, d.art === 'jeep' ? 1.3 : 1, .85, f.W.stoss * g / 15, { art: 'stoss', stoss: 1.1 }) || 0; if (n) { ramm = .35; f.v *= d.art === 'jeep' ? .93 : .8; ruckeln = Math.max(ruckeln, .5); ton.aufprall(5); }
+    for (const z of spiel.waffen.ziele) n += z.kegel?.(v, w, d.art === 'jeep' ? 1.3 : 1, .85, f.W.stoss * g / 15, { art: 'stoss', stoss: 1.1, gerammt: true }) || 0; if (n) { ramm = .35; f.v *= d.art === 'jeep' ? .93 : .8; ruckeln = Math.max(ruckeln, .5); ton.aufprall(5); }
   }
   /** Ersetzt die Bewegung zu Fuß (Haken in steuerung.js). r, vor: Eingabe quer und längs, -1 bis 1 */
   function fahren(dt, kam, r, vor) {

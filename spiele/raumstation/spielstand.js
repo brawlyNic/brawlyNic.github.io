@@ -5,6 +5,7 @@
 //   _schwere   'leicht' | 'normal' | 'schwer'          _zuletzt  Zeitstempel der letzten Speicherung
 //   _kapitel   { Kapitel: Merker am Kapitelanfang }    _weit     Merker an der weitesten Stelle
 //   _durch     { kapitel, zeit }, sobald die Geschichte zu Ende gespielt ist. Kommen später Kapitel dazu, geht es dahinter weiter
+import { EINSAETZE } from './geschichte-welt.js';
 export const PLAETZE = [1, 2, 3];
 export const SCHWERE = {          // schaden: Anteil des Schadens, den der Spieler einsteckt
   leicht: { name: 'Geschichte', satz: 'Du steckst viel weg. Für alle, die vor allem die Handlung erleben wollen.', schaden: .55 },
@@ -22,6 +23,9 @@ export function spielstaende(speicher, kapitel, gibtEs = () => true) {
   function lesen(p) { try { const o = JSON.parse(speicher.lies(schluessel(p))); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } }
   const sichern = () => { if (!probe) speicher.setze(schluessel(platz), JSON.stringify(s)); };
   s = lesen(platz);
+  // Ab der Eiswelt (Kapitel mit hub) gibt es keine feste Reihenfolge mehr, dort zählt die Zahl der erledigten Einsätze
+  const HUB = kapitel.findIndex(k => k.hub), offen = n => HUB >= 0 && n >= HUB, ALT = ['schlucht', 'lager', 'wrack', 'passagier', 'sturm', 'tiefe', 'heim'], getan = h => h.fertig?.length ?? Math.floor(Math.max(0, ALT.indexOf(h.kapitel)) / 2);
+  const rang = h => { const n = nummer(h?.kapitel); return n < 0 ? -1 : (offen(n) ? HUB + getan(h) + (n > HUB ? .5 : 0) : n) * 100 + (n === HUB ? 0 : h.schritt); };
 
   /** Wo es weitergeht: { kap, schritt } oder null. Verträgt Stände aus älteren Fassungen der Geschichte. */
   function stelle(o) {
@@ -41,7 +45,7 @@ export function spielstaende(speicher, kapitel, gibtEs = () => true) {
         const alt = s.handlung; s.handlung = v; s._zuletzt = Date.now();
         if (v) {
           if (alt?.kapitel !== v.kapitel || !s._kapitel?.[v.kapitel]) if (v.schritt === 0) (s._kapitel ||= {})[v.kapitel] = kopie(merker(s));
-          const w = s._weit?.handlung, a = nummer(v.kapitel), b = nummer(w?.kapitel); if (a > b || a === b && v.schritt >= w.schritt) s._weit = kopie(merker(s));
+          if (rang(v) >= rang(s._weit?.handlung)) s._weit = kopie(merker(s));
         } else if (alt && nummer(alt.kapitel) >= nummer(s._durch?.kapitel)) s._durch = { kapitel: alt.kapitel, zeit: alt.zeit };
       } else s[k] = v;
       sichern();
@@ -56,16 +60,19 @@ export function spielstaende(speicher, kapitel, gibtEs = () => true) {
       const o = p === platz ? s : lesen(p); if (leer(merker(o)) && !o._kapitel) return null;
       const wo = stelle(o), k = wo && kapitel[wo.kap], h = o.handlung || o._weit?.handlung; let n = 0; if (k) for (let i = wo.schritt; i < k.schritte.length && !n; i++) if (k.schritte[i].ziel) n = i + 1;
       if (!k && geschafft(o) < 0) return null;
-      return { platz: p, kapitel: k, nummer: wo ? wo.kap + 1 : 0, ziel: n ? k.schritte[n - 1].ziel : '', zeit: h?.zeit || o._durch?.zeit || 0, zuletzt: o._zuletzt || 0, durch: geschafft(o) >= 0, schwere: SCHWERE[o._schwere] ? o._schwere : 'normal', logs: h?.logs || [] };
+      return { platz: p, kapitel: k, nummer: wo ? wo.kap + 1 : 0, offen: !!wo && offen(wo.kap), werke: (h?.fertig || []).filter(id => EINSAETZE.some(e => e.id === id && e.werk)).length, ziel: n ? k.schritte[n - 1].ziel : '', zeit: h?.zeit || o._durch?.zeit || 0, zuletzt: o._zuletzt || 0, durch: geschafft(o) >= 0, schwere: SCHWERE[o._schwere] ? o._schwere : 'normal', logs: h?.logs || [] };
     },
     /** Platz mit dem jüngsten Spiel ist der, auf dem zuletzt gespielt wurde */
     waehle(p) { platz = p; s = lesen(p); speicher.setze('platz', p); },
     neu(p, schwere) { platz = p; s = { _schwere: schwere }; speicher.setze('platz', p); sichern(); },
     loesche(p) { speicher.setze(schluessel(p), '{}'); if (p === platz) s = {}; },
     /** Erreichte Kapitel des Platzes: [{ kapitel, nummer, hier }] */
-    kapitel() { const n = weiteste(s), wo = stelle(s); return kapitel.slice(0, n + 1).map((k, i) => ({ kapitel: k, nummer: i + 1, hier: wo?.kap === i })).filter(k => gibtEs(k.kapitel.raum)); },
+    kapitel() {
+      const n = weiteste(s), wo = stelle(s), alt = Math.max(...[s.handlung, s._weit?.handlung].map(h => h && !h.fertig ? ALT.indexOf(h.kapitel) : -1), s._durch?.kapitel === 'heim' ? 9 : -1);
+      return kapitel.map((k, i) => ({ kapitel: k, nummer: offen(i) ? 0 : i + 1, hier: wo?.kap === i })).filter((k, i) => (i <= n && !offen(i) || offen(i) && (k.hier || s._kapitel?.[k.kapitel.id] || ALT.includes(k.kapitel.id) && ALT.indexOf(k.kapitel.id) <= alt)) && gibtEs(k.kapitel.raum));
+    },
     /** Weiteste Stelle, falls man gerade ein früheres Kapitel noch einmal spielt */
-    get weit() { const a = stelle(s), w = s._weit && stelle(s._weit); return a && w && (w.kap > a.kap || w.kap === a.kap && w.schritt > a.schritt) ? kapitel[w.kap] : null; },
+    get weit() { const a = stelle(s), w = s._weit && stelle(s._weit); return a && w && rang(s._weit.handlung) > rang(s.handlung) ? kapitel[w.kap] : null; },
     zurueck() { s = { ...eigenes(), ...kopie(s._weit) }; sichern(); },
     /** Macht den Stand spielbar und liefert den Raum, in dem es weitergeht */
     vorbereiten() {

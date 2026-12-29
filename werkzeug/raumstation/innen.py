@@ -59,7 +59,7 @@ def halle(HB, LZ, H, links, rechts, lichter=(), putz='#2a3036', stil=GRAU, stuet
         with lage(verschiebe(x, H - .7, z)):
             hallenlampe({0: 0, 1: 28, 2: 28}[an], 1 if an == 2 else 0, .9, schief=8 if an == 2 else 0)
         if an: strahler(x, H - 1.95, z, 1500 + H * 380, 1 if an == 2 else 0)
-    (boden_ or (lambda: bodenplatten(-HB, HB, -LZ, LZ, 1.5)))()
+    (boden_ or (lambda: bodenplatten(-HB, HB, -LZ, LZ, 1.5, farbe=dict(PLATTE, farbe='#646b6d'))))()
 
 
 def stirn(HB, z, nach, H, schild=None, tor=True, felder=(), name='eingang', b=2.4, h=2.75, licht=BERNSTEIN, mitte=0.):

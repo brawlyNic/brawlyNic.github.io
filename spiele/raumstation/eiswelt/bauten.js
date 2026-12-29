@@ -30,6 +30,7 @@ export function bauten(holen, vorhanden, eben) {
     untergrund(x, z) { for (const b of alle) { if (!b.platte || Math.abs(x - b.wx) > b.platz + 60 || Math.abs(z - b.wz) > b.platz + 60) continue; const [lx, lz] = lokal(b, x, z); for (const [x0, x1, z0, z1, art] of b.platte) if (lx >= x0 && lx <= x1 && lz >= z0 && lz <= z1) return art || 'platte'; } return null; },
     /** Strahlnetze der nahen Gebäude für welt.strahl */
     netze(x, z) { const l = []; for (const b of alle) if (b.bau && b.fern < 170) { b.netz ||= raster(b.bau.meshes.filter(m => m.name !== 'kleber').map(mesh => ({ mesh, stoff: mesh.name })), b.bau.gruppe); l.push(b.netz); } return l; },
+    hat: id => !!alle.find(q => q.id === id)?.bau, punkt: (id, name) => alle.find(q => q.id === id)?.bau?.kopf.punkte[name],
     ort(id, name) { const b = alle.find(q => q.id === id), p = b?.bau?.kopf.punkte[name]; if (!p) return b && [b.wx, b.y + 1.2, b.wz]; const [x, z] = welt(b, p[0], p[2]); return [x, b.y + p[1], z]; },
   };
 }

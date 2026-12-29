@@ -32,7 +32,7 @@ export function streu(stoff, frei, { menge = 1 } = {}) {
     for (let q = 0; q < n; q++) {
       const s = e => z01(a * 31 + q, b * 17 + q * 7, e), x = (i + s(2)) * ZELLE, z = (j + s(3)) * ZELLE, h = hoehe(x, z), N = normale(x, z, 1.2); if (piste(x, z) < 7 || !frei(x, z)) continue; const eis = h < SEE + .4;
       let art, r; if (eis) { art = s(4) < .55 ? 5 : 3 + (s(5) * 2 | 0); r = art === 5 ? .6 + 2.6 * s(6) ** 2 : 1.4 + 5.5 * s(6) ** 3; } else if (feld > .25 && s(4) < .5) { art = 3 + (s(5) * 2 | 0); r = 1.2 + 6.5 * s(6) ** 2.5; } else { const gross = s(6); art = gross > .9 ? 2 : s(5) * 2 | 0; r = .28 + 1.5 * gross ** 3 + (gross > .9 ? 1.2 + 4 * (gross - .9) * 10 * (.4 + berg) : 0); }
-      if (N[1] < .55 && r < 1) continue; l.push({ a: art, x, z, y: h - r * (art === 3 || art === 4 ? .05 : .18), r, w: s(7) * 6.283, k: [N[2] * .5 + (s(8) - .5) * .3, -N[0] * .5 + (s(9) - .5) * .3], hoch: .8 + .5 * s(10) });
+      if (N[1] < .84 && (r > .9 || N[1] < .62)) continue; l.push({ a: art, x, z, y: h - r * (art === 3 || art === 4 ? .05 : .18), r, w: s(7) * 6.283, k: [N[2] * .5 + (s(8) - .5) * .3, -N[0] * .5 + (s(9) - .5) * .3], hoch: .8 + .5 * s(10) });
     } zellen.set(k, l); return l;
   }
   function neu(x, z) {

@@ -11,7 +11,7 @@ const NATUR = { fels: 'nyx/fels.webp', schnee: 'nyx/schnee.webp', eis: 'nyx/eis.
 const KACHEL = { lack: 1.6, metall: 1.1, boden: .62, weich: .5 }, STAERKE = { lack: .9, metall: .7, boden: 1, weich: .8 };
 
 export function lader(renderer, feinheit) {
-  const geholt = new Map(), bilder = {}, stoffe = {}; let spiegelbild = null;
+  const geholt = new Map(), bilder = {}, stoffe = {}, geteilt = {}; let spiegelbild = null;
   let fertig = 0, gesamt = 0, melde = () => {};
   async function hole(pfad) {
     const a = await fetch('daten/' + pfad); if (!a.ok) throw new Error(pfad);
@@ -61,7 +61,7 @@ export function lader(renderer, feinheit) {
     const r = { name, kopf, punkte: kopf.punkte, gruppe: new T.Group(), meshes: [], kollision: kopf.kollision, grenzen: kopf.grenzen, licht0, licht1, lichtMax: kopf.lichtMax, tueren: {}, beweglich: {}, kasten: {}, tafeln: {}, umgebung: null };
     if (kopf.teile.some(t => t.name === 'natur')) await naturLaden();
     for (const [n, i] of Object.entries(kopf.kasten || {})) r.kasten[n] = kopf.kollision[i];
-    for (const n of kopf.tafeln || []) r.tafeln[n] = await textur(await hole(`${name}/${n}.webp`));
+    for (const n of kopf.tafeln || []) r.tafeln[n] = kopf.tafelort ? await (geteilt[kopf.tafelort + n] ||= hole(`${kopf.tafelort}/${n}.webp`).then(b => textur(b))) : await textur(await hole(`${name}/${n}.webp`));
     const st = draussen ? aussenstoffe(kopf, licht0, licht1, r.tafeln.kleber) : stoffe;
     for (const [n, schub] of Object.entries(kopf.beweglich || {})) {
       // lage stellt die Achsen des Bauteils her, kern nimmt sie wieder zurück: dreh.rotation gilt so an jeder Wand gleich
@@ -82,7 +82,7 @@ export function lader(renderer, feinheit) {
     r.untergrund = (x, z) => { for (const [x0, x1, z0, z1, art] of kopf.punkte.fest || []) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return art || 'platte'; return feld ? feld.art(x, z) : 'platte'; }; r.probe = lichtproben(kopf.proben);
     r.entsorgen = () => {
       r.gruppe.traverse(o => { o.geometry?.dispose(); if (o.material && !Object.values(stoffe).includes(o.material)) for (const m of [o.material].flat()) { m.map?.dispose(); m.dispose(); } });
-      r.gruppe.removeFromParent(); licht0.dispose(); licht1.dispose(); Object.values(r.tafeln).forEach(t => t.dispose()); r.spiegelZiel?.dispose();
+      r.gruppe.removeFromParent(); licht0.dispose(); licht1.dispose(); if (!kopf.tafelort) Object.values(r.tafeln).forEach(t => t.dispose()); r.spiegelZiel?.dispose();
     };
     return r;
   }

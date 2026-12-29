@@ -14,7 +14,7 @@ import { wegstangen } from './wege.js';
 
 export const WERKE = ['nyx1', 'kraftwerk', 'mine', 'wrack', 'sternwarte'];
 /** Gebäude, deren Außenansicht es gibt (daten/aussen_<id>) */
-export const AUSSEN = [];
+export const AUSSEN = ['werkstatt', 'nyx1', 'kraftwerk', 'mine', 'bunker', 'sternwarte', 'depot'];
 const NAH = 95, leerbild = () => { const t = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; };
 
 /** l: { bilder, stoffe, bauwerk(name), leicht } aus raum.js, stand: { x, z, blick, uhr } wo es weitergeht */
@@ -67,6 +67,7 @@ export async function weltraum(l, stand = {}) {
     if (Math.hypot(x - wegWo[0], z - wegWo[1]) > 22) { wegWo = [x, z]; r.wegBereich = [x - 62, x + 62, z - 62, z + 62]; r.wegStand++; }
   }
   Object.assign(r, {
+    vorort(x, z) { grund.sofort(x, z); steine.takt(x, z); },
     async vorbereiten() { await haus.sofort(st.x, st.z); grund.sofort(st.x, st.z); steine.takt(st.x, st.z); stangen.takt(st.x, st.z); kollision(st.x, st.z); },
     beginnen(spiel) { spiel.renderer.shadowMap.enabled = true; spiel.renderer.shadowMap.type = T.PCFShadowMap; spiel.kamera.far = 2600; spiel.kamera.updateProjectionMatrix(); r.auge.x = st.x; r.auge.z = st.z; r.takt(.001, spiel); hell0 = r.jetzt; },
     enden(spiel) { spiel.renderer.shadowMap.enabled = false; spiel.kamera.far = 900; spiel.kamera.updateProjectionMatrix(); allgemein.draussen.value = 0; tag.value = 1; },

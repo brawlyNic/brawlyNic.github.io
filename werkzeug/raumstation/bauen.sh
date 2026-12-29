@@ -5,6 +5,7 @@
 # NUR_PROBEN=1  dazu die Lichtproben für bewegliche Dinge
 # BILDER=1      auch die gemeinsamen Texturen, Aufkleber und Bildschirme (braucht Node mit playwright)
 # Eigene Tafel je Raum: raeume/<Raum>.atlas.json (Aufbau wie atlas.json) und raeume/<Raum>.bilder.js mit Object.assign(K, {...}) und Object.assign(S, {...})
+# Gebäude der Eiswelt (TAFEL = 'eis') teilen sich eine Tafel: node bilder.js ../../spiele/raumstation/daten/eis eis
 # Braucht Python 3.13 mit "pip install bpy pillow scipy" (Pfad in PY).
 set -e
 export OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-1}

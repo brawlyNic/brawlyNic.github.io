@@ -12,6 +12,8 @@ from raumwahl import raum
 
 AUS = sys.argv[2]; GR = int(sys.argv[3]) if len(sys.argv) > 3 else 3072; SAMPLES = int(sys.argv[4]) if len(sys.argv) > 4 else 28
 raum.aufbauen()
+for k in geo.karten:                            # sonst bricht erst export.py nach dem langen Backen ab
+    assert k['st'].max() < 23.9, f"Karte länger als 24 m, bitte teilen: {k['farbe']} {k['kind']} Mitte {np.round(k['pos'].mean(0), 1)} Länge {k['st'].max():.1f}"
 print('Texel je Meter', geo.packe(GR))
 lin = lambda c: tuple(np.where(np.array(c) <= .04045, np.array(c) / 12.92, ((np.array(c) + .055) / 1.055) ** 2.4))
 

@@ -19,7 +19,7 @@ vOrt = (wm * vec4(position, 1.)).xyz; vNw = normalize(mat3(wm) * normal);` : 'vL
 #include <uv_vertex>`);
     const f = (a, t) => { s.fragmentShader = s.fragmentShader.replace(`#include <${a}>`, t); };
     f('common', `uniform sampler2D licht0, licht1, fels, schnee, eis; uniform vec2 lichtMax; uniform float flackern, spiegel, strom, glitzer, puls, zeit, draussen, grau; uniform vec3 sondenOrt, spiegelMin, spiegelMax, leitlicht, leuchten, ton;
-uniform vec4 schmelz; uniform float glueht; ${offen ? 'uniform vec3 himmelslicht, bodenlicht;' : ''} varying vec2 vLm; varying vec4 vAnteil; varying vec3 vOrt, vNw; vec3 nWelt; vec4 w; float schmelzRand;
+uniform vec4 schmelz; uniform float glueht; ${offen ? 'uniform vec3 himmelslicht, bodenlicht;' : ''} varying vec2 vLm; varying vec4 vAnteil; varying vec3 vOrt, vNw; vec3 nWelt; vec4 w; float schmelzRand, bankSchnee = 0.;
 float hz(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 vec3 raumSpiegel(vec3 r){ return r; }
 #include <common>`);
@@ -33,10 +33,13 @@ schmelzRand = 9.; if (schmelz.w > 0. && vAnteil.y > .5) { schmelzRand = distance
   vec3 a = texture2D(fels, P.zy).rgb, b = texture2D(fels, P.xz).rgb, c = texture2D(fels, P.xy).rgb; fh = dot(q, vec3(a.b, b.b, c.b));
   n += (vec3(0., a.g - .5, a.r - .5) * q.x + vec3(b.r - .5, 0., b.g - .5) * q.y + vec3(c.r - .5, c.g - .5, 0.) * q.z) * 2.2;
 #endif
+${offen ? `  { // Berge aus der Ferne: grobe Klüfte und waagrechte Bänke, auf denen Schnee liegen bleibt
+    vec3 Q = vOrt * .037, g; vec3 d; if (q.x > q.z) { g = texture2D(fels, Q.zy * vec2(1., .7)).rgb; d = vec3(0., g.g - .5, g.r - .5); } else { g = texture2D(fels, Q.xy * vec2(1., .7)).rgb; d = vec3(g.r - .5, g.g - .5, 0.); }
+    float steil = 1. - smoothstep(.62, .86, an.y), bank = vOrt.y * .42 + (g.b - .5) * 2.6, z = abs(fract(bank) - .5) * 2.; n += d * 3.2 * steil; n.y += (smoothstep(.25, .0, z) - smoothstep(.75, 1., z)) * .55 * steil; fh = mix(fh, fh * .45 + g.b * .75 - .12, steil); bankSchnee = steil * smoothstep(.72, .96, z) * smoothstep(.35, .6, g.b + .15) * smoothstep(.22, .5, an.y) * smoothstep(.30, .58, texture2D(schnee, vOrt.xz * .0061 + vOrt.y * .0043).b); }` : ''}
   vec3 gr = texture2D(schnee, vOrt.xz * .041 + vOrt.y * .03).rgb, sn = texture2D(schnee, vOrt.xz * .31 + gr.rg * .1).rgb;
   float dicht = 1. - smoothstep(16., 50., distance(vOrt, cameraPosition)) * .6;
   // Schnee liegt zuerst in den Fugen, Eis setzt sich mit klarer Kante ab
-  w.x = smoothstep(.40, .60, vAnteil.x + (.5 - fh) * .75 + (gr.b - .5) * .4); w.y = smoothstep(.38, .62, vAnteil.y + (gr.b - .5) * .5 + (fh - .5) * .2); w.z = clamp(vAnteil.z * (.6 + .9 * gr.b + .4 * fh), 0., 1.); w.w = smoothstep(.35, .65, vAnteil.w + (fh - .5) * .8);
+  w.x = smoothstep(.40, .60, vAnteil.x + bankSchnee * .9 + (.5 - fh) * .75 + (gr.b - .5) * .4); w.y = smoothstep(.38, .62, vAnteil.y + (gr.b - .5) * .5 + (fh - .5) * .2); w.z = clamp(vAnteil.z * (.6 + .9 * gr.b + .4 * fh), 0., 1.); w.w = smoothstep(.35, .65, vAnteil.w + (fh - .5) * .8);
   vec3 col = vec3(.085, .088, .096) * (.35 + 1.35 * fh) * mix(vec3(1.), vec3(1.16, 1., .84), gr.b); float rau = .82 - .22 * fh;
   if (w.y > .004) {          // Eis: Risse liegen in der Tiefe
     vec2 u = an.y > .6 ? vOrt.xz : an.x > an.z ? vOrt.zy : vOrt.xy; vec3 v = normalize(cameraPosition - vOrt); vec2 vt = an.y > .6 ? v.xz : an.x > an.z ? v.zy : v.xy; float vn = max(dot(v, N), .25);

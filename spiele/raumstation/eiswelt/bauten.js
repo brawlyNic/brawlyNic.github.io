@@ -12,7 +12,7 @@ export function bauten(holen, vorhanden, eben) {
   const lokal = (b, x, z) => { const dx = x - b.wx, dz = z - b.wz; return [dx * b.c - dz * b.s, dx * b.s + dz * b.c]; };
   const welt = (b, x, z) => [b.wx + x * b.c + z * b.s, b.wz - x * b.s + z * b.c];
   function laden(b) {
-    if (b.laedt || !vorhanden.includes(b.id)) return b.laedt; return b.laedt = holen('aussen_' + b.id).then(r => { b.bau = r; r.gruppe.rotation.y = b.w; r.gruppe.traverse(m => { if (m.isMesh) { m.castShadow = m.name !== 'kleber'; m.receiveShadow = true; } }); gruppe.add(r.gruppe); stellen(b); b.platte = r.kopf.punkte.fest || []; horcher(b); }).catch(f => { console.error('Gebäude', b.id, f); b.laedt = null; });
+    if (b.laedt || !vorhanden.includes(b.id)) return b.laedt; return b.laedt = holen('aussen_' + b.id).then(r => { b.bau = r; r.gruppe.rotation.y = b.w; r.gruppe.traverse(m => { if (m.isMesh) { m.castShadow = m.name !== 'kleber'; m.receiveShadow = true; } }); gruppe.add(r.gruppe); stellen(b); b.platte = r.kopf.punkte.fest || []; horcher(b); }).catch(f => { console.error('Gebäude', b.id, f); setTimeout(() => { b.laedt = null; }, 20000); });
   }
   function stellen(b) { if (!b.bau) return; b.bau.gruppe.position.set(b.wx, b.y, b.wz); b.bau.gruppe.updateMatrixWorld(true); b.kaesten = b.bau.kopf.kollision.map(k => { const [x, z] = welt(b, k[0], k[1]), e = [x, z, k[2], k[3], k[4] + b.w, k[5], k[6]]; Object.defineProperty(e, 6, { get: () => k[6], set: v => { k[6] = v; }, enumerable: true }); return e; }); }
   return {

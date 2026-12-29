@@ -136,25 +136,34 @@ def lumen():
     """Fahrwerk, Rampe und Halteklammern. Das Schiff selbst kommt im Spiel dazu, hier wirft ein Ersatzkörper seinen Schatten"""
     V = dict(farbe='#a9a69c', dichte=.02, versteckt=True)
     with lage(verschiebe(SX_, SY_, SZ_)):
-        kasten((0, 0, -.5), (3.3, 2.5, 13), .3, **V); kasten((0, -.1, -7.9), (2.2, 1.5, 1.8), .3, **V)
+        kasten((0, .05, -2.0), (3.3, 2.5, 12), .3, **V); kasten((0, -.2, -9.0), (2.2, 2.0, 2.2), .3, **V); kasten((0, .65, 5.6), (2.9, 1.2, 3.2), .3, **V); kasten((0, 1.7, -5.4), (1.9, .7, 2.6), .2, **V)
         for s in (-1, 1):
-            kasten((s * 1.55, .15, 7.2), (1.7, 1.75, 4.6), .3, **V); kasten((s * 2.05, -.35, -.3), (1.1, 1.1, 6), .3, **V)
+            kasten((s * 2.5, .5, 6.4), (1.75, 1.75, 6.2), .4, **V); kasten((s * 2.05, -.35, -.25), (1.1, 1.2, 6), .3, **V)
     for s in (-1, 1):
-        for z in (-9.6, -2.2, 1.6):             # Federbeine
-            x = SX_ + s * (1.0 if z < -8 else 1.75)
-            schlauch([(x, SY_ - 1.1, z), (x + s * .22, .55, z)], .11, 10, **STAHL); schlauch([(x + s * .06, SY_ - 1.1, z), (x + s * .24, .3, z)], .07, 10, **BLANK)
-            schlauch([(x, SY_ - 1.1, z + .7), (x + s * .2, .75, z + .05)], .045, 8, **EISEN)
-            kasten((x + s * .24, .14, z), (.62, .14, .8), .04, **DUNKEL); kasten((x + s * .24, .04, z), (.74, .08, .95), .02, 'u', **EISEN); kasten((x + s * .24, .27, z), (.26, .16, .34), .03, **ORANGE)
-            block(x + s * .24, z, .7, .9, 1.4)
+        for z, x, oben, aus in ((SZ_ - 5.1, .74, 1.36, .30), (SZ_ + 4.45, 1.62, .55, .42)):      # Federbeine: Bug und Triebwerksträger
+            x = SX_ + s * x; o = SY_ - oben; f = x + s * aus; m = lambda t: (x + (f - x) * t, o + (.34 - o) * t, z)
+            schlauch([m(0), m(.58)], .13, 14, **STAHL); schlauch([m(.5), m(1)], .075, 12, **BLANK)
+            for t in (.04, .56):
+                kasten(m(t), (.34, .1, .34), .03, **DUNKEL)
+            schlauch([(x, o, z + .75), m(.55)], .05, 8, **EISEN); schlauch([(x, o, z - .75), m(.55)], .05, 8, **EISEN)
+            for q in (-.13, .13):               # Schere am Kolben
+                schlauch([(m(.6)[0] + q, m(.6)[1], z + .1), ((m(.6)[0] + m(.95)[0]) / 2 + q, (m(.6)[1] + m(.95)[1]) / 2, z + .34), (m(.95)[0] + q, m(.95)[1], z + .1)], .022, 6, **STAHL)
+            schlauch([(x + s * .12, o, z + .1), (m(.4)[0] + s * .16, m(.4)[1], z + .12), (f + s * .1, .36, z + .1)], .018, 6, 5, **GUMMI)
+            with lage(verschiebe(f, .27, z), drehe('z', 90)):
+                dreh([(0, -.2), (.1, -.2), (.1, .2), (0, .2)], 16, 30, **EISEN)
+            kasten((f, .15, z), (.66, .13, .9), .045, **DUNKEL); kasten((f, .045, z), (.78, .09, 1.06), .025, 'u', **EISEN)
+            for q in (-.36, .36):
+                kasten((f, .235, z + q), (.5, .05, .08), .015, **ORANGE)
+            block(f, z, .72, 1.0, 1.4)
     # Rampe zwischen den Gondeln
     a = math.degrees(math.atan2(SY_ - 1.25, 3.4)); L = math.hypot(SY_ - 1.25, 3.4)
     with lage(verschiebe(SX_, 0, SZ_ + 7.4), drehe('x', a)):
-        kasten((0, .04, -L / 2), (1.3, .08, L), .015, **dict(PLATTE, farbe='#6b7072'))
+        kasten((0, .04, -L / 2), (1.5, .08, L), .015, **dict(PLATTE, farbe='#6b7072'))
         for s in (-1, 1):
-            kasten((s * .66, .08, -L / 2), (.08, .16, L), .02, **ORANGE); kasten((s * .59, .09, -L / 2), (.02, .025, L - .3), .004, **LICHT(WEISS, 6))
+            kasten((s * .76, .08, -L / 2), (.08, .16, L), .02, **ORANGE); kasten((s * .69, .09, -L / 2), (.02, .025, L - .3), .004, **LICHT(WEISS, 6))
         for k in range(9):
-            kasten((0, .095, -.25 - k * .4), (1.1, .02, .05), .004, 'u', **EISEN)
-    block(SX_, SZ_ + 4.62, 1.45, 4.15, 1.2)
+            kasten((0, .095, -.25 - k * .4), (1.28, .02, .05), .004, 'u', **EISEN)
+    block(SX_, SZ_ + 4.62, 1.6, 4.15, 1.2)
     kasten((SX_, SY_ - 1.3, SZ_ + 3.3), (1.3, .12, 1.4), .02, **dict(HELL)); kasten((SX_, SY_ - 1.37, SZ_ + 3.4), (.9, .02, .5), .004, **LICHT(WEISS, 14))
     # Halteklammern links und rechts, im Spiel klappen sie auf
     for i, (s, z) in enumerate(((-1, -.4), (1, -5.2))):

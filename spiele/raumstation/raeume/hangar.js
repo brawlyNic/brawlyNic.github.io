@@ -50,7 +50,7 @@ export default {
       const l = m.licht; vorher = { r: l.sonne.value, f: l.sonneFarbe.value.clone(), p: l.planetRichtung.value.clone(), q: l.planetFarbe.value.clone(), a: l.schattenAn.value };
       l.sonne.value = new T.Vector3(-.12, .16, -1).normalize(); l.sonneFarbe.value.setRGB(1.2, 1.7, 2.3); l.planetRichtung.value.set(.1, 1, .1).normalize(); l.planetFarbe.value.setRGB(.34, .38, .42); l.schattenAn.value = 0;
       [[-3.4, 8.6, 4.5, 26], [9.2, 8, -1.5, 24], [-8.5, 8.6, -6, 24], [3, 1.0, 1.5, 9]].forEach((w, i) => { l.lampe.value.set(w, i * 4); l.lampeFarbe.value[i].setRGB(...(i < 3 ? [150, 140, 122] : [9, 9.5, 10])); });
-      const s = m.lumen(m.huellenstoff()); s.position.fromArray(raum.punkte.schiff); s.userData.fest = 'metall'; s.traverse(o => { o.userData.fest = 'metall'; o.frustumCulled = false; }); raum.gruppe.add(s); raum.lumen = s;
+      const s = m.lumen(m.huellenstoff(), { offen: true }); s.position.fromArray(raum.punkte.schiff); s.userData.fest = 'metall'; s.traverse(o => { o.userData.fest = 'metall'; o.frustumCulled = false; }); raum.gruppe.add(s); raum.lumen = s;
     } catch (f) { console.warn('Lumen fehlt', f); }
   },
   verlassen() {

@@ -40,7 +40,7 @@ const spiel = window.erebos = {
   hinweis(text, dauer = 3.2) { const h = $('hinweis'); clearTimeout(hinweisUhr); h.textContent = text; h.classList.add('an'); hinweisUhr = setTimeout(() => h.classList.remove('an'), dauer * 1000); },
   get benutzen() { return benutzen; },
   set benutzen(b) { benutzen = b; $('benutzen').hidden = !b; if (b) $('benutzen').textContent = geraet.touch ? b.text : 'E: ' + b.text; },
-  merker: staende, probe: '', get schwere() { return SCHWERE[staende.schwere].schaden; },
+  merker: staende, probe: '', weltstand: () => staende.lies('welt') || {}, get schwere() { return SCHWERE[staende.schwere].schaden; },
   /** Zurück ins Hauptmenü. Alles Wichtige ist gespeichert, neu laden räumt den Rest auf. */
   titel() { location.reload(); },
   /** Licht und Spiegelung des Raums auf bewegliche Dinge legen. anker: Objekt, an dessen Stelle das Licht gemessen wird; hoehe: Meter darüber */
@@ -49,7 +49,7 @@ const spiel = window.erebos = {
     objekt.traverse(o => {
       if (!o.material) return; const neu = [o.material].flat().map(m => {
         if (!m.isMeshStandardMaterial) return m; if (stoffe.has(m)) return stoffe.get(m);
-        const k = m.clone(); k.onBeforeCompile = m.onBeforeCompile; k.customProgramCacheKey = m.customProgramCacheKey; k.envMap = spiel.raum?.umgebung || null; stoffe.set(m, p.stoff(k)); return k;
+        const k = m.clone(); k.defines = { ...k.defines, RUND: 1 }; k.onBeforeCompile = m.onBeforeCompile; k.customProgramCacheKey = m.customProgramCacheKey; k.envMap = spiel.raum?.umgebung || null; stoffe.set(m, p.stoff(k)); return k;
       }); o.material = Array.isArray(o.material) ? neu : neu[0];
     });
     const b = { raum(r) { p.neu(); for (const m of stoffe.values()) { if (!m.envMap) m.needsUpdate = true; m.envMap = r.umgebung; } }, takt(dt) { if (!objekt.visible) return; anker.getWorldPosition(ort); ort.y += hoehe; p.setze(spiel.raum, ort, dt); } };
@@ -81,7 +81,7 @@ ich.schritt = k => klang.schritt(k, code.untergrund?.(ich.x, ich.z) || spiel.rau
 ich.sperren = sperren;
 
 async function einziehen(name, tuer) {
-  const [neu, modul] = await Promise.all([lade.laden(name), import(`./raeume/${name}.js`)]);
+  const [neu, modul] = await Promise.all([lade.laden(name, spiel.weltstand?.()), import(`./raeume/${name}.js`)]);
   if (spiel.raum) { spiel.melde('verlassen', spiel.raum); code.verlassen?.(spiel, spiel.raum); spiel.raum.entsorgen(); }
   spiel.benutzen = null; spiel.raum = neu; code = modul.default; warnlampe.intensity = 0;
   code.aufbauen?.(spiel, neu); tueren(spiel, neu, code, TUEREN, da);
@@ -156,7 +156,7 @@ $('benutzen').onclick = tun; $('menue').onclick = pause;
 let umbau = 0; document.addEventListener('fullscreenchange', () => { if (vollbild.an) { umbau = performance.now(); if (spiel.laeuft && !geraet.touch && !document.pointerLockElement) sperren(); } });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement || geraet.touch) return; if (vollbild.wechselt || vollbild.an && performance.now() - umbau < 1200) setTimeout(() => { if (spiel.laeuft) sperren(); }, 150); else pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); klang.pause(); } else if (musik) klang.starten(); });
-addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (e.code === 'KeyE' && !e.repeat) tun(); });
+addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') pause(); else if (e.code === 'KeyM' && !e.repeat) spiel.karteZeigen(); else if (e.code === 'KeyE' && !e.repeat) tun(); });
 
 // ---------- Menü ----------
 const optionen = einstellungen(merken, {
@@ -175,9 +175,10 @@ function musikAn() {
   const satz = () => { if (musik !== m) return; m.flaeche(FOLGE[n % 4], 17, { laut: .13, ein: 5, weg: 7, hell: [140, 420, 180] }); if (n % 2) m.metall(.05, 70 + Math.random() * 60, 5, Math.random() * 1.6 - .8); if (n % 4 === 2) m.flaeche([440, 466.2], 12, { laut: .008, ein: 5, weg: 6, hell: [600, 1500, 500], art: 'triangle' }); n++; setTimeout(satz, 11000); }; satz();
 }
 const menu = menue(spiel, staende, optionen, {
-  weiter: () => spielen(false), titel: () => spiel.titel(), klang: () => { if (hintergrund || !spiel.raum) musikAn(); }, starten,
+  weiter: () => { menu.schliessen(); spielen(false); }, titel: () => spiel.titel(), klang: () => { if (hintergrund || !spiel.raum) musikAn(); }, starten,
   speicherpunkt() { spielen(false); spiel.handlung.laden(); },
 });
+spiel.karteZeigen = () => { if (spiel.laeuft && !spiel.kameraFuehrung && spiel.eiswelt?.offen) { pause(); menu.zeigen('karte'); } };
 /** vorbereiten() stellt den Spielstand ein und nennt den Raum, null heißt ganz von vorn */
 async function starten(vorbereiten) {
   const raum = vorbereiten() || START, k = spiel.probe ? null : staende.info()?.kapitel || KAPITEL[0]; menu.laden(k); tonAn();

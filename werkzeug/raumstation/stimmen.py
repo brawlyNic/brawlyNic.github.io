@@ -13,7 +13,7 @@ import sherpa_onnx as so
 HIER = Path(__file__).resolve().parent
 FILM = HIER.parent.parent / 'spiele/raumstation/film'
 STIMME = {'kaja': (2, .8), 'lotse': (8, .87), 'okoye': (3, .84), 'wilk': (6, .82), 'echo': (2, .78), 'chor': (2, .74), 'rami': (7, .82), 'schloss': (4, .92),
-          'falk': (9, .78), 'falkecho': (9, .76), 'halden': (0, .92), 'eddastimme': (1, .82)}       # Sprecher im Modell, Tempo
+          'falk': (9, .78), 'falkecho': (9, .76), 'halden': (0, .92), 'eddastimme': (1, .82), 'brandl': (5, .8), 'ada': (4, .8)}       # Sprecher im Modell, Tempo
 CHOR = [(2, 0, 1), (6, -3, .8), (3, -1, .8), (9, -5, .7), (0, 2, .6), (7, -8, .7), (4, -12, .8)]       # Sprecher, Halbtöne, Lautstärke
 RATE = 44100
 
@@ -127,8 +127,8 @@ def kennung(wer, text):
 def funksprueche():
     """Alles Gesprochene außerhalb der Szenen: [(Sprecher, angezeigter Text, Teile, Art)]"""
     geschichte = FILM.parent / 'geschichte.js'
-    js = json.loads(subprocess.run(['node', '--input-type=module', '-e', f"""import('{geschichte.as_uri()}').then(m => {{ const l = [], s = o => {{ if (Array.isArray(o)) {{ if (m.SPRECHER[o[0]] && o.length === 2 && (typeof o[1] === 'string' || Array.isArray(o[1]))) l.push([o[0], o[1], 0]); else o.forEach(s); }} else if (o && typeof o === 'object') Object.values(o).forEach(s); }};
-        s(m.KAPITEL); for (const k in m.LOGS) for (const t of m.LOGS[k].text) l.push([m.LOGS[k].wer, t, 1]); console.log(JSON.stringify(l.filter(z => m.SPRECHER[z[0]].art === 'stimme'))); }})"""], capture_output=True, text=True, check=True).stdout)
+    js = json.loads(subprocess.run(['node', '--input-type=module', '-e', f"""Promise.all([import('{geschichte.as_uri()}'), import('{(FILM.parent / 'geschichte-welt.js').as_uri()}')]).then(([m, w]) => {{ const l = [], s = o => {{ if (Array.isArray(o)) {{ if (m.SPRECHER[o[0]] && o.length === 2 && (typeof o[1] === 'string' || Array.isArray(o[1]))) l.push([o[0], o[1], 0]); else o.forEach(s); }} else if (o && typeof o === 'object') Object.values(o).forEach(s); }};
+        s(m.KAPITEL); s(w.DANACH); s(w.WERKFUNK); s(w.EINSAETZE); for (const k in m.LOGS) for (const t of m.LOGS[k].text) l.push([m.LOGS[k].wer, t, 1]); console.log(JSON.stringify(l.filter(z => m.SPRECHER[z[0]].art === 'stimme'))); }})"""], capture_output=True, text=True, check=True).stdout)
     aus = {}
     for wer, t, log in js:
         teile = t if isinstance(t, list) else [t]; art = 'rekorder' if log or wer == 'kaja' else 'echo' if wer in ('echo', 'falkecho') else 'sprechfunk' if wer in ('falk', 'halden') else 'nah' if wer in ('lotse', 'schloss') else 'geborgt'
@@ -137,7 +137,7 @@ def funksprueche():
 
 
 def aussprache(t):
-    for a, b in ((r'Nyx-1', 'Nyx eins'), (r'Nyx IV', 'Nyx vier'), (r'Kühlkreis 2', 'Kühlkreis zwei'), (r'Tag 204', 'Tag zweihundertvier'), (r'\b0?(\d):(\d\d)\.', r'\1 Uhr \2.'), (r'C-07', 'C null sieben'), (r'\b112\b', 'einhundertzwölf'), (r'\b2, dann 1, dann 3\b', 'zwei, dann eins, dann drei'), (r'Schleuse 2', 'Schleuse zwei'), (r'Beet 9', 'Beet neun'), (r'\b29\b', 'neunundzwanzig'), (r'\b31\b', 'einunddreißig'), (r'\b2 Uhr', 'Zwei Uhr'), (r'Dr\.', 'Doktor'), (r'zwi…', 'zwischendurch.')): t = re.sub(a, b, t)
+    for a, b in ((r'Nyx-1', 'Nyx eins'), (r'Nyx 7', 'Nyx sieben'), (r'Stollen 4', 'Stollen vier'), (r'Nyx IV', 'Nyx vier'), (r'Kühlkreis 2', 'Kühlkreis zwei'), (r'Tag 204', 'Tag zweihundertvier'), (r'\b0?(\d):(\d\d)\.', r'\1 Uhr \2.'), (r'C-07', 'C null sieben'), (r'\b112\b', 'einhundertzwölf'), (r'\b2, dann 1, dann 3\b', 'zwei, dann eins, dann drei'), (r'Schleuse 2', 'Schleuse zwei'), (r'Beet 9', 'Beet neun'), (r'\b29\b', 'neunundzwanzig'), (r'\b31\b', 'einunddreißig'), (r'\b2 Uhr', 'Zwei Uhr'), (r'Dr\.', 'Doktor'), (r'zwi…', 'zwischendurch.')): t = re.sub(a, b, t)
     return t
 
 

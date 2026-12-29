@@ -12,6 +12,8 @@ from raumwahl import raum
 
 AUS = sys.argv[2]; GR = int(sys.argv[3]) if len(sys.argv) > 3 else 3072; SAMPLES = int(sys.argv[4]) if len(sys.argv) > 4 else 28
 raum.aufbauen()
+for k in geo.karten:                            # sonst bricht erst export.py nach dem langen Backen ab
+    assert k['st'].max() < 23.9, f"Karte länger als 24 m, bitte teilen: {k['farbe']} {k['kind']} Mitte {np.round(k['pos'].mean(0), 1)} Länge {k['st'].max():.1f}"
 print('Texel je Meter', geo.packe(GR))
 lin = lambda c: tuple(np.where(np.array(c) <= .04045, np.array(c) / 12.92, ((np.array(c) + .055) / 1.055) ** 2.4))
 
@@ -115,7 +117,7 @@ t = time.time(); x0, x1, z0, z1 = raum.GRENZEN; hoch = raum.SPIEGEL[1][1]
 if hg:
     hg.inputs[1].default_value = top
 von = np.array([x0 + .3, .35, z0 + .3]); bis = np.array([x1 - .3, max(1.6, hoch - .5), z1 - .3])
-zahl = np.maximum(2, np.round((bis - von) / [1.5, 1.15, 1.5]).astype(int) + 1); schritt = (bis - von) / (zahl - 1)
+zahl = np.maximum(2, np.round((bis - von) / getattr(raum, 'PROBENRASTER', [1.5, 1.15, 1.5])).astype(int) + 1); schritt = (bis - von) / (zahl - 1)
 gz, gy, gx = np.meshgrid(*[np.arange(zahl[i]) for i in (2, 1, 0)], indexing='ij')
 mitte = von + np.stack([gx, gy, gz], -1).reshape(-1, 3) * schritt; N = len(mitte); S = 4; reihe = int(np.ceil(np.sqrt(N * 6))); PG = reihe * S
 P = []; U = []; r = .02

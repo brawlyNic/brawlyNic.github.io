@@ -119,3 +119,11 @@ def aussen(z0, z1, riss=0, saat=7, ruß=0.):
                         rechteck_schrauben(0, 0, L / st - .03, b - a, .011, .06, .011)
                     if q.random() < .16:
                         kasten((0, 0, .02), (L / st * .5, (b - a) * .45, .03), .01, 'h', **GRAU)
+
+
+def fremd(name, an=True, dichte=.7, wahl=None):
+    """Anderes Schiff aus <name>.npz ablegen (siehe lumenmodell.mjs), z. B. fremd('faehre')"""
+    d = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), name + '.npz')); p, n = (d[k].reshape(-1, 3, 3).astype(float) for k in ('position', 'normal')); s = np.concatenate([d['farbe'], d['eig']], 1).reshape(-1, 3, 8)[:, 0]
+    if wahl is not None:
+        m = wahl(p.mean(1), s); p, n, s = p[m], n[m], s[m]
+    _ablegen(p, n, s, an=an, dichte=dichte)

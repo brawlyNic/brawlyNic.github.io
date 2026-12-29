@@ -32,7 +32,7 @@ vAuv = auv;
 #else
 vDuv = duv * KACHEL; vFarbe = vec4(pow(farbe.rgb, vec3(2.2)), farbe.a);
 #endif
-vOrt = (modelMatrix * vec4(position, 1.)).xyz; vNw = normal;
+vOrt = (modelMatrix * vec4(position, 1.)).xyz; vNw = mat3(modelMatrix) * normal;
 #include <uv_vertex>`;
 
 const FRAGMENT_KOPF = `
@@ -67,13 +67,14 @@ irradiance += vor * PI;
   radiance += textureLod(envMap, envMapRotation * r, roughnessToMip(material.roughness)).rgb * spiegel * mix(.12, 1., smoothstep(0., .22, hell)); }
 #endif`;
 
-function einbauen(m, eigene, kleber) {
+function einbauen(m, eigene, kleber, offen) {
+  if (offen) m.defines = { ...m.defines, RUND: 1 };
   if (kleber) m.defines = { ...m.defines, KLEBER: 1 };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, allgemein, eigene);
+    Object.assign(s.uniforms, allgemein, eigene, offen?.uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', VERTEX_KOPF).replace('#include <uv_vertex>', VERTEX);
     const f = (a, b) => { s.fragmentShader = s.fragmentShader.replace(`#include <${a}>`, b); };
-    f('common', FRAGMENT_KOPF);
+    f('common', offen ? FRAGMENT_KOPF.replace('#include <common>', 'uniform vec3 himmelslicht, bodenlicht; uniform float lampen;\n#include <common>') : FRAGMENT_KOPF);
     f('map_fragment', kleber ? `
 vec4 bild = texture2D(tafel, vAuv);
 diffuseColor = vec4(pow(bild.rgb, vec3(2.2)), bild.a * vEig.r); abrieb = 0.; schmutz = 0.;` : `
@@ -101,19 +102,20 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .68, .74), weiss);`);
 { float e = vEig.b * vEig.b * 32.; float gr = vEig.a * 2.55;
   if (gr > .5 && gr < 1.5) e *= flackern; if (gr < 1.5) e *= strom;
   totalEmissiveRadiance = vFarbe.rgb * e; if (e > .01) { diffuseColor.rgb *= .2; metalnessFactor = 0.; } }`);
-    f('lights_fragment_maps', LICHT_STATION);
+    f('lights_fragment_maps', offen ? offen.licht : LICHT_STATION);
   };
-  m.customProgramCacheKey = () => (kleber ? 'kleber' : 'station') + JSON.stringify(m.defines);
+  m.customProgramCacheKey = () => (kleber ? 'kleber' : 'station') + (offen ? 'offen' : '') + JSON.stringify(m.defines);
   return m;
 }
 
-export function stationMaterial(n, mu, staerke = 1) {
+/** offen: Licht der offenen Welt samt eigener Lightmap (eiswelt/bauten.js) */
+export function stationMaterial(n, mu, staerke = 1, offen) {
   const m = new T.MeshStandardMaterial();
   m.defines.STAERKE = staerke.toFixed(2);
-  return einbauen(m, { detailN: { value: n }, detailM: { value: mu } }, false);
+  return einbauen(m, { detailN: { value: n }, detailM: { value: mu } }, false, offen);
 }
-export function kleberMaterial(tafel) {
-  const u = { tafel: { value: tafel } }, m = einbauen(new T.MeshStandardMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), u, true);
+export function kleberMaterial(tafel, offen) {
+  const u = { tafel: { value: tafel } }, m = einbauen(new T.MeshStandardMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), u, true, offen);
   m.userData.tafel = u.tafel; return m;
 }
 

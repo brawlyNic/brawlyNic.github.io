@@ -1,5 +1,7 @@
 """Bäckt Pistole, Granate und Handschuhe: python waffen.py <Zielordner> [Texturgröße] [Samples]
 NUR=hand (oder waffe, geo) bäckt nur diese Texturen neu, die Geometrie entsteht immer.
+SATZ=griff bäckt die bewegliche Hand für Aufgaben (haende.js) in griff.bin und griff_*.webp, 1024 und 24 Samples reichen.
+SATZ=wache bäckt Impulsgewehr und Schienengewehr (waffen_wache_modell.py) in wache.bin und wache_*.webp, 1024 reicht.
 SATZ=planet bäckt die Waffen des Planeten (waffen_planet_modell.py) in planet.bin und planet_*.webp, die Hände gehören zum ersten Satz.
 Ergebnis: waffen.bin (Geometrie), waffe_*.webp und hand_*.webp mit f = Farbe, m = Verdeckung/Rauheit/Metall, n = Normalen.
 Braucht wie backen.py Python mit bpy, dazu scikit-image."""
@@ -14,12 +16,17 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import waffen_modell as W
 import waffen_planet_modell as P
+import waffen_wache_modell as WM
 
 AUS = sys.argv[1]; GR = int(sys.argv[2]) if len(sys.argv) > 2 else 2048; SA = int(sys.argv[3]) if len(sys.argv) > 3 else 24
 bpy.ops.wm.read_factory_settings(use_empty=True)
-PLANET = os.environ.get('SATZ') == 'planet'
-if PLANET:
+SATZ = os.environ.get('SATZ'); WACHE = SATZ == 'wache'; PLANET = SATZ == 'planet' or WACHE
+if WACHE:
+    WM.alles()
+elif PLANET:
     P.alles()
+elif SATZ == 'griff':
+    W.hand_offen()
 else:
     W.pistole(); W.magazin(); W.huelse(); W.granate(); W.haende()
 TMP = tempfile.mkdtemp()
@@ -30,6 +37,7 @@ STOFFE = {
     'blank': ((.42, .42, .41), .24, 1, 0, (.5, .5, .5), .006, .5),
     'weiss': ((.50, .51, .49), .46, 0, 1., (.13, .135, .14), .02, .7),
     'orange': ((.62, .105, .012), .5, 0, .9, (.13, .13, .135), .02, .7),
+    'oliv': ((.125, .150, .085), .52, 0, 1., (.10, .105, .11), .03, .7), 'rot': ((.46, .022, .014), .45, 0, .8, (.10, .10, .105), .02, .7),
     'polymer': ((.030, .033, .038), .58, 0, .45, (.11, .115, .12), .05, .8),
     'griff': ((.017, .018, .020), .82, 0, .3, (.06, .06, .06), .35, 2.2),
     'gummi': ((.014, .014, .015), .9, 0, .2, (.05, .05, .05), .06, .9),
@@ -62,7 +70,10 @@ SCHILDER = {
     'weiss_bo': (schild('bo', 90, 16, (60, 160, 'BOLZEN 12', 190, 255), (980, 110, 'LUMEN  BERGUNG', 84, 200), (980, 212, 'MAX. 240 BAR', 84, 200), balken=(900, 70, 916, 250)), -36, 24, 90, 16),
     'weiss_br': (schild('br', 100, 24, (60, 170, 'BRENNER', 210, 255), (60, 350, 'LUMEN  BERGUNG', 90, 200), (960, 350, 'HEISS', 90, 255), balken=(60, 262, 1300, 272)), -34, 28, 100, 24),
     'weiss_sc': (schild('sc', 100, 24, (60, 170, 'ECHOLOT 3', 200, 255), (60, 350, 'LUMEN  VERMESSUNG', 90, 200), balken=(60, 262, 1300, 272)), 0, 26, 100, 24),
-} if PLANET else {'weiss': (schild('waffe', 94, 16, (1180, 114, 'KESTREL 9', 84, 255), (620, 116, 'EREBOS  C-07', 66, 190), balken=(1090, 82, 1104, 150)), 2, 27, 94, 16)}
+} if SATZ == 'planet' else {
+    'oliv_sa': (schild('sa', 100, 20, (60, 130, 'IMPULS 30', 190, 230), (60, 300, 'WACHE NYX', 90, 180), balken=(60, 216, 1100, 224)), -44, 24, 100, 20),
+    'oliv_si': (schild('si', 110, 26, (60, 170, 'SCHIENE', 220, 230), (60, 370, 'WACHE NYX', 100, 180), (900, 370, 'NICHT FÜR INNENRÄUME', 80, 200), balken=(60, 276, 1500, 286)), -40, 24, 110, 26),
+} if WACHE else {'weiss': (schild('waffe', 94, 16, (1180, 114, 'KESTREL 9', 84, 255), (620, 116, 'EREBOS  C-07', 66, 190), balken=(1090, 82, 1104, 150)), 2, 27, 94, 16)}
 
 
 def material(name, ziel):
@@ -99,7 +110,7 @@ def material(name, ziel):
     ao = N('ShaderNodeAmbientOcclusion'); ao.samples = 8; ao.inputs['Distance'].default_value = 26; offen = ao.outputs['AO']
     fleck, kratz = rauschen(9), rauschen(2.2, 3., (1, .12, 1)); grob = rauschen(26, 5.)
     abrieb = rech('MULTIPLY', stufe(rech('ADD', rech('MULTIPLY', kante, .55), rech('MULTIPLY', fleck, .75)), .60, .72), ab, klemm=True)
-    if name in ('stahl', 'weiss', 'orange'):            # feine Kratzer auf den Flächen
+    if name in ('stahl', 'weiss', 'orange', 'oliv', 'rot'):            # feine Kratzer auf den Flächen
         abrieb = rech('MAXIMUM', abrieb, rech('MULTIPLY', stufe(kratz, .70, .76), .55))
     schmutz = rech('MULTIPLY', rech('MAXIMUM', stufe(offen, .75, .25), stufe(grob, .52, .75)), .5 if name in ('weiss', 'orange', 'stoff') else .3)
     dunkel = tuple(q * w for q, w in zip(farbe, (.32, .29, .25)))
@@ -148,8 +159,11 @@ sz.render.bake.margin = max(4, GR // 256); sz.render.bake.use_selected_to_active
 ATLAS = {'waffe': ['schlitten', 'rahmen', 'abzug', 'magazin', 'huelse', 'granate', 'buegel', 'stift'], 'hand': ['hand_r', 'hand_l', 'hand_greif']}
 NEBEN = {'magazin': (300, 0, 0), 'huelse': (0, 0, 300), 'granate': (0, 0, -900), 'buegel': (0, 0, -900), 'stift': (0, 0, -900), 'hand_greif': (0, 2000, 0)}
 if PLANET:                                              # weit auseinander, damit sich nichts verdeckt. Bewegliche Teile stehen für sich
-    ATLAS = {'planet': list(W.teile)}; NEBEN = {t: ({'bo': 0, 'br': 1500, 'sc': 3000}.get(t[:2], 0), 0, 0) for t in W.teile}
+    ATLAS = {SATZ: list(W.teile)}; NEBEN = {t: ({'bo': 0, 'br': 1500, 'sc': 3000, 'si': 1500}.get(t[:2], 0), 0, 0) for t in W.teile}
+    NEBEN.update(sa_block=(0, 1500, 0), si_magazin=(1500, 1500, 0), si_oben=(1500, 0, 1500), si_unten=(1500, 0, -1500))
     NEBEN.update(bolzen=(0, 0, 1500), bo_halter=(0, 1500, 0), br_flasche=(1500, 1500, 0), sc_zelle=(3000, 1500, 0))
+if SATZ == 'griff':
+    ATLAS = {'griff': ['hand_offen']}
 for t, obs in W.teile.items():
     for o in obs:
         W.fertig(o); o.location = NEBEN.get(t, (0, 0, 0))
@@ -206,9 +220,9 @@ for atlas, namen in ATLAS.items():
             co = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', co); no = np.empty(len(me.loops) * 3, 'f4'); me.corner_normals.foreach_get('vector', no); uv = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers[0].uv.foreach_get('vector', uv)
             p, q = co.reshape(-1, 3)[v], no.reshape(-1, 3)[l]
             c[0].append(np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1)); c[1].append(np.stack([q[:, 0], q[:, 2], -q[:, 1]], 1)); c[2].append(uv.reshape(-1, 2)[l] * [1, -1] + [0, 1])
-            c[3].append(np.full(n * 3, {'leuchtgruen': 255, 'leuchtkalt': 170, 'leuchtring': 128}.get(o['stoff'], 0)))
+            c[3].append(np.full(n * 3, {'leuchtgruen': 255, 'leuchtkalt': 170, 'leuchtring': 128}.get(o['stoff'], 0) if SATZ != 'griff' else 0 if o['stoff'] in ('handschuh', 'stoff') else 1 + W.teile[t].index(o)))      # Hand: starre Platten durchgezählt
         c = [np.concatenate(x) for x in c]; roh = np.zeros(len(c[0]), np.dtype([('position', 'i2', 4), ('normal', 'i2', 4), ('uv', 'u2', 2)]))
-        roh['position'][:, :3] = np.round(c[0] / 500 * 32767); roh['position'][:, 3] = np.round(c[3] / 255 * 32767); roh['normal'][:, :3] = np.round(c[1] * 32767); roh['uv'] = np.round(np.clip(c[2], 0, 1) * 65535)
+        roh['position'][:, :3] = np.round(c[0] / (1000 if SATZ == 'griff' else 500) * 32767); roh['position'][:, 3] = np.round(c[3] / 255 * 32767); roh['normal'][:, :3] = np.round(c[1] * 32767); roh['uv'] = np.round(np.clip(c[2], 0, 1) * 65535)
         _, erst, inv = np.unique(roh.view(np.dtype((np.void, roh.dtype.itemsize))), return_index=True, return_inverse=True)
         ordn = np.argsort(erst); rang = np.empty_like(ordn); rang[ordn] = np.arange(len(ordn)); idx = rang[inv.ravel()].astype('i8'); g = roh[erst[ordn]]
         teile.append(dict(name=t, stoff=atlas, ecken=len(g), anzahl=len(idx), index=lege(np.diff(idx, prepend=0).astype('i4')), felder={f: lege(np.ascontiguousarray(g[f])) for f in g.dtype.names}))
@@ -216,5 +230,5 @@ for atlas, namen in ATLAS.items():
 while len(daten) % 4:
     daten.append(0)
 kopf = json.dumps(dict(teile=teile)).encode(); kopf += b' ' * (-len(kopf) % 4)
-name = 'planet.bin' if PLANET else 'waffen.bin'
+name = {'planet': 'planet.bin', 'wache': 'wache.bin', 'griff': 'griff.bin'}.get(SATZ, 'waffen.bin')
 z = gzip.compress(len(kopf).to_bytes(4, 'little') + kopf + bytes(daten), 9); open(f'{AUS}/{name}', 'wb').write(z); print(name, len(z) // 1024, 'KB')

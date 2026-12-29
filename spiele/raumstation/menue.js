@@ -1,6 +1,8 @@
 // Hauptmenü, Pause, Unterseiten und Ladebild. Spielstände: spielstand.js, Hintergrund: kulisse.js, Aussehen: menue.css
 import { PLAETZE, SCHWERE } from './spielstand.js';
 import { BELEGUNG } from './waffen.js';
+import { BEDIENUNG } from './fahrzeuge.js';
+import { karte } from './eiswelt/karte.js';
 
 const $ = id => document.getElementById(id);
 const bau = (tag, eltern, { text, ...o } = {}) => { const e = Object.assign(document.createElement(tag), o); if (text != null) e.textContent = text; eltern.append(e); return e; };
@@ -17,7 +19,7 @@ export function menue(spiel, staende, optionen, tun) {
   const seite = $('m-seite'), inhalt = $('m-inhalt'), kopf = $('m-kopf').querySelector('h2'); let woher = null, vorige = null, tippNr = Math.random() * TIPPS.length | 0;
   const zeile = (liste, text, fn) => bau('button', liste, { className: 'm-zeile', text, onclick: fn });
   const bild = (eltern, raum) => { const i = bau('img', eltern, { alt: '', decoding: 'async', src: `daten/menue/${raum}.webp` }); i.onerror = () => i.remove(); return i; };
-  const beschreibung = i => i.kapitel ? `Kapitel ${i.nummer}: ${i.kapitel.titel}` : 'Durchgespielt';
+  const beschreibung = i => !i.kapitel ? 'Durchgespielt' : i.offen ? `${i.kapitel.titel}, ${i.werke} von 5 Schildwerken aus` : `Kapitel ${i.nummer}: ${i.kapitel.titel}`;
 
   // ---------- Hauptmenü ----------
   function start() {
@@ -41,9 +43,9 @@ export function menue(spiel, staende, optionen, tun) {
       if (weit) bau('button', inhalt, { className: 'neben', text: `Zurück zum weitesten Stand: ${weit.titel}`, onclick: () => tun.starten(() => { staende.zurueck(); return staende.vorbereiten(); }) }).style.margin = '0 0 18px';
       let teil = null, g = null;
       for (const { kapitel: k, nummer, hier } of alle) {
-        if (!g || k.teil && k.teil !== teil) { teil = k.teil; if (teil) bau('h3', inhalt, { text: teil }); g = bau('div', inhalt, { className: 'm-kapitel' }); }
+        if (!g || k.teil && k.teil !== teil) { teil = k.teil; if (teil) bau('h3', inhalt, { text: { 1: 'Raumstation Erebos', 2: 'Nyx IV' }[teil] || teil }); g = bau('div', inhalt, { className: 'm-kapitel' }); }
         const b = bau('button', g, { className: 'm-karte' + (hier ? ' hier' : ''), onclick: () => tun.starten(() => { staende.springe(k.id); return staende.vorbereiten(); }) }); bild(b, k.raum);
-        const s = bau('span', b, { text: '' }); bau('b', s, { text: `${nummer}. ${k.titel}` }); s.append(hier ? `${k.ort}, hier bist du gerade` : k.ort);
+        const s = bau('span', b, { text: '' }); bau('b', s, { text: nummer ? `${nummer}. ${k.titel}` : k.titel }); s.append(hier ? `${k.ort}, hier bist du gerade` : k.ort);
       }
     }],
     neu: ['Neues Spiel', () => {
@@ -66,11 +68,13 @@ export function menue(spiel, staende, optionen, tun) {
         const weg = bau('button', z, { className: 'neben', text: 'Löschen', onclick: () => { if (!weg.classList.contains('ernst')) { weg.classList.add('ernst'); weg.textContent = 'Wirklich löschen'; return; } staende.loesche(p); zeigen('staende'); } });
       }
     }],
+    karte: ['Karte von Nyx', () => karte(spiel, inhalt, tun.weiter)],
+    erfolge: ['Auszeichnungen', () => spiel.erfolge.seite(inhalt)],
     logs: ['Logbücher', () => { const a = $('archiv'); if (!spiel.laeuft && woher === 'start') spiel.handlung?.text.archiv(staende.info()?.logs || []); a.hidden = false; inhalt.append(a); }],
     einstellungen: ['Einstellungen', () => {
       if (woher === 'pause' || staende.info()?.kapitel) optionen.felder(inhalt, [{ titel: 'Schwierigkeit', art: 'wahl', wahl: Object.entries(SCHWERE).map(([k, s]) => [k, s.name]), lies: () => staende.schwere, setze: w => { staende.schwere = w; } }], 'Spiel');
       optionen.seite(inhalt); bau('h3', inhalt, { text: spiel.geraet.touch ? 'Bedienung' : 'Tasten' }); const d = bau('dl', inhalt, { id: 'm-tasten' }), t = spiel.geraet.touch;
-      for (const [was, wie] of [['Laufen', t ? 'Linker Daumen, weit ziehen zum Rennen' : 'W A S D'], ...t ? [] : [['Rennen', 'Umschalt']], ['Umschauen', t ? 'Rechter Daumen' : 'Maus'], ['Benutzen', t ? 'Knopf in der Mitte' : 'E, bei manchen Dingen halten'], ...BELEGUNG.map(b => [b.name, t ? b.touch : b.taste]), ['Pause', t ? 'Knopf oben rechts' : 'Esc oder P']]) { bau('dt', d, { text: was }); bau('dd', d, { text: wie }); }
+      for (const [was, wie] of [['Laufen', t ? 'Linker Daumen, weit ziehen zum Rennen' : 'W A S D'], ...t ? [] : [['Rennen', 'Umschalt']], ['Umschauen', t ? 'Rechter Daumen' : 'Maus'], ['Benutzen', t ? 'Knopf in der Mitte' : 'E, bei manchen Dingen halten'], ...BELEGUNG.map(b => [b.name, t ? b.touch : b.taste]), ...['motorrad', 'jeep'].some(a => spiel.fahrzeuge?.hat(a)) ? BEDIENUNG.map(b => ['Fahrzeug: ' + b.name, t ? b.touch : b.taste]) : [], ['Karte (in der Eiswelt)', t ? 'Kompass antippen' : 'M'], ['Pause', t ? 'Knopf oben rechts' : 'Esc oder P']]) { bau('dt', d, { text: was }); bau('dd', d, { text: wie }); }
     }],
   };
   function ablegen() { const a = $('archiv'); a.hidden = true; document.body.append(a); inhalt.textContent = ''; }     // das Archiv gehört anzeige.js und bleibt bestehen
@@ -86,7 +90,9 @@ export function menue(spiel, staende, optionen, tun) {
     const l = $('p-liste'), i = staende.info(), film = spiel.film?.laeuft(); l.querySelectorAll('.m-zeile').forEach(e => e.remove());
     $('p-stand').textContent = spiel.probe || !i?.kapitel ? '' : `${beschreibung(i)}. Das Spiel speichert nach jedem Ziel von selbst.`;
     if (spiel.handlung && !film && !spiel.probe) zeile(l, 'Letzten Speicherpunkt laden', tun.speicherpunkt);
-    if ($('archiv').childElementCount) zeile(l, 'Logbücher', () => zeigen('logs'));
+    if (!film && spiel.eiswelt?.offen) zeile(l, 'Karte und Einsätze', () => zeigen('karte'));
+    if (!film && spiel.handlung?.laeuft && spiel.handlung.einsatz()) zeile(l, 'Zurück in die Eiswelt', () => { tun.weiter(); spiel.handlung.abbrechen(); });
+    if ($('archiv').childElementCount) zeile(l, 'Logbücher', () => zeigen('logs')); if (spiel.erfolge) zeile(l, 'Auszeichnungen', () => zeigen('erfolge'));
     zeile(l, 'Einstellungen', () => zeigen('einstellungen')); zeile(l, 'Zum Hauptmenü', tun.titel); if (!spiel.geraet.touch) $('weiter').focus({ preventScroll: true });
   }
   $('weiter').onclick = tun.weiter;

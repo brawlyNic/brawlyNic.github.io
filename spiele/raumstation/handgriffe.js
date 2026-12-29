@@ -8,8 +8,18 @@ const PLANET = {
   lager: { generator: (r, o, k) => r.generator(k), schall: (r, o, k) => r.nimmSchall(k) },
   wrack: { zelle: (r, o, k) => r.nimm(o, k), navigation: (r, o, k) => r.nimm(o, k) },
   hoehle: { nest: (r, o, k, s) => { if (s.art === 'nutze') r.nest(nummer(o), k); else if (s.art === 'folge') r.zuender(nummer(o), k); }, rekorder: (r, o, k) => r.stelleRekorder(k) },
-  rampe: { energie: (r, o, k) => r.zelle(nummer(o), k), tank: (r, o, k, s) => { if (s.art === 'nutze') r.frost(k); }, kapsel: (r, o, k, s) => { if (s.art === 'nutze') r.navigation(k); } },
+  hafen: { hallentor: (r, o, k, s, spiel) => r.hallentor(k, k === 1 && !spiel.handlung?.laeuft), kiste: (r, o, k) => r.kistendeckel(k), energie: (r, o, k) => r.zelle(nummer(o), k), tank: (r, o, k, s) => { if (s.art === 'nutze') r.frost(k); } },
   schlucht: { seil: (r, o, k) => r.seil(k), sonde: (r, o, k) => r.klappe(k), brenner: (r, o, k) => { r.beweglich.brenner.visible = k < 1; }, eiswand: (r, o, k) => r.schmelzen(k) },
+};
+const WERK = { klemme: (r, o, k) => r.kernwerk.klemme(nummer(o), k), sicherung: (r, o, k) => r.sicherung?.(k) };
+/** Die Gebäude der offenen Eiswelt */
+const GEBAEUDE = {
+  mine: { ...WERK, generator: (r, o, k) => r.generator(k), vorrat: (r, o, k) => r.nimmLadung(nummer(o), k), geroell: (r, o, k) => { for (const n of [1, 2, 3]) r.setzeLadung(n, k * 3 >= n - .01 ? 1 : 0); }, zuender: (r, o, k, s, spiel) => r.zuenden(k, k === 1 && !spiel.handlung?.laeuft) },
+  kraftwerk: { ...WERK, ventil: (r, o, k) => r.ventil(nummer(o), k), regler: (r, o, k) => r.regler(nummer(o), k), pult: (r, o, k) => r.ueberdruck(k) },
+  sternwarte: { ...WERK, spiegel: (r, o, k) => r.spiegel(nummer(o), k), fernrohr: (r, o, k) => { r.teleskop(3, k); r.strahlAn(k); } },
+  werkstatt: { sicherung: WERK.sicherung, schublade: (r, o, k) => r.schublade(k), kanister: (r, o, k) => r.kanister(k) },
+  depot: { sicherung: WERK.sicherung, schublade: (r, o, k) => r.schublade(k), kranpult: (r, o, k) => r.last(k), batterie: (r, o, k) => r.nimm(o, k), rad: (r, o, k) => r.nimm(o, k) },
+  bunker: { sicherung: WERK.sicherung, marke: (r, o, k) => r.marke(nummer(o), k), tresor: (r, o, k) => r.tresor(k), vitrine: (r, o, k) => r.vitrine(nummer(o), k) },
 };
 const RAEUME = {
   gang: { schott: (r, o, k) => r.schott(nummer(o), k) },
@@ -34,7 +44,7 @@ const RAEUME = {
 export function handgriffe(spiel) {
   return {
     bewege(schritt, ort, k) {
-      const r = spiel.raum, f = (RAEUME[r.name] || PLANET[r.name])?.[ort.replace(/\d$/, '')];
+      const r = spiel.raum, f = (RAEUME[r.name] || PLANET[r.name] || GEBAEUDE[r.name])?.[ort.replace(/\d$/, '')];
       try { f?.(r, ort, k, schritt, spiel); } catch (x) { console.warn('Handgriff', ort, x); }
     },
     /** Anteil des Kapitels, 0 bis 1: der Reaktor wird heißer, der Hangar taucht tiefer in die Atmosphäre */

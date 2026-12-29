@@ -38,7 +38,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, KETTE, letztes }) {
   const e = window.erebos, h = e.handlung, ich = e.ich, schlaf = ms => new Promise(f => setTimeout(f, ms)), DT = 1 / 30, $ = id => document.getElementById(id);
   const taste = (c, an) => dispatchEvent(new KeyboardEvent(an ? 'keydown' : 'keyup', { code: c })), gedrueckt = {}, halte = (c, an) => { if (!!gedrueckt[c] !== an) { gedrueckt[c] = an; taste(c, an); } };
   HTMLCanvasElement.prototype.requestPointerLock = () => {};
-  const orig = h.neu; h.neu = () => orig(nr); h.laden = h.laden; e.merker.setze('handlung', null); $('los').click(); await schlaf(50); h.neu = orig;
+  const orig = h.neu; h.neu = () => orig(nr); h.laden = h.laden; e.merker.setze('handlung', null); $('los').click(); for (let i = 0; i < 100 && !e.merker.lies('handlung')?.kapitel; i++) await schlaf(50); h.neu = orig;
   if (AB) { e.merker.setze('handlung', { ...e.merker.lies('handlung'), schritt: AB }); h.laden(); }
   const erg = { fertig: false, zeit: 0, tode: 0, schuesse: 0, treffer: 0, film: 0, schritte: [], wo: '' };
   // ---------- Wege: Raster aus den Kollisionskästen ----------
@@ -98,7 +98,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, KETTE, letztes }) {
   let kapitelZahl = 0; while (erg.zeit < SEK * KETTE) {
     for (let n = 0; n < 45; n++) {
       const los = [$('h-schluss')].find(s => s && !s.hidden);
-      if (los) { const t = los.querySelector('h2').textContent; if (/Verloren/.test(t)) { erg.tode++; if (erg.tode > 25) { erg.wo = 'zu viele Tode, ' + wo(); return erg; } los.querySelector('button').click(); pfad = null; gegner = null; break; } erg.fertig = /verglüht|Fortsetzung|still auf Nyx/.test(t); erg.wo = t; return erg; }
+      if (los) { const t = los.querySelector('h2').textContent; if (/Verloren/.test(t)) { erg.tode++; erg.schritte.push('Tod: ' + (los.querySelector('p')?.textContent || '').slice(0, 90) + ' ' + wo() + ' ' + erg.zeit.toFixed(0) + ' s'); if (erg.tode > 25) { erg.wo = 'zu viele Tode, ' + wo(); return erg; } los.querySelector('button').click(); pfad = null; gegner = null; break; } erg.fertig = /verglüht|Fortsetzung|still auf Nyx/.test(t); erg.wo = t; return erg; }
       if (ich.gesperrt) { ['KeyW', 'KeyE', 'ShiftLeft', 'KeyS', 'KeyA', 'KeyD'].forEach(c => halte(c, false)); e.takt(DT); erg.zeit += DT; await schlaf(12); netz = null; continue; }
       if (UNSTERBLICH && e.leben) e.leben.unverwundbar = true;
       const s = e.merker.lies('handlung'), jetzt = s ? s.kapitel + '/' + s.schritt : '';
@@ -148,7 +148,7 @@ async function spielen({ nr, SEK, TREFFER, UNSTERBLICH, AB, KETTE, letztes }) {
           schluessel = JSON.stringify(ziel); const d = Math.hypot(ziel[0] - ich.x, ziel[2] - ich.z), da = !$('benutzen').hidden;
           const tuer = schrittVon(s)?.art === 'ausgang' && Object.values(e.raum.tueren).find(t => !t.zu && t.ziel && Math.hypot(t.ort[0] - ich.x, t.ort[2] - ich.z) < 1.8);
           if (tuer && !da) { const r = e.raum.kopf.tueren[tuer.name].raus; ich.drehung = Math.atan2(-(tuer.ort[0] + r[0] * 2 - ich.x), -(tuer.ort[2] + r[1] * 2 - ich.z)); halte('KeyE', false); halte('KeyW', true); }
-          else if (da && d < 1.8 && !kampf) { halte('KeyW', false); if (d > .3) schauen(ziel[0], ziel[1], ziel[2]); halte('KeyE', true); }
+          else if (da && (d < 1.8 || e.aktion?.laeuft && d < 4) && !kampf) { halte('KeyW', false); if (d > .3) schauen(ziel[0], ziel[1], ziel[2]); halte('KeyE', true); }
           else {
             halte('KeyE', false); if (--pfadUhr < 0 || !pfad) { pfad = weg(ziel[0], ziel[2], .5); pfadUhr = 20; fern = pfad && !kampf && pfad.rest > 1.85 ? fern + 1 : 0; if (fern === 8) erg.schritte.push(`? Ziel ${schluessel} in ${e.raum.name} nur bis ${pfad.rest.toFixed(2)} m erreichbar`); }
             // In einer Ecke gefangen, die für das Raster zu eng ist: wie ein Mensch herumtasten, bis man draußen ist

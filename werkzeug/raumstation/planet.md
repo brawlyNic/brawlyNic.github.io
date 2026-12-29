@@ -9,7 +9,7 @@ Gebiete sind Räume wie alle anderen (`spiele/raumstation/SCHNITTSTELLEN.md`, Ab
 | `lager` | Tag, `sturm` | `generator(k)`, `nimmSchall(k)`, `falktuer(k)` geht von selbst auf, sobald Falk aufgemacht hat. Im Sturm ist `punkte.ausgang` der Förderkorb und `punkte.falk` der Ofen |
 | `wrack` | | `nimm('zelle1' bis 'zelle3' oder 'navigation', k)` |
 | `hoehle` | | `nest(1 bis 3, k)` verbrennt, `zuender(1 bis 3, k)` schaltet die Lampe auf Grün, `stelleRekorder(k)`. Nach der Szene `s19_kern` brennt der Kern |
-| `rampe` | | `zelle(1 bis 3, k)`, `frost(k)` taut das Tankventil, `navigation(k)`. Was einmal eingesetzt ist, bleibt drin |
+| `hafen` | | `hallentor(k, sofort)` öffnet die Schiffshalle, `zelle(1 bis 3, k)`, `frost(k)` taut das Tankventil, `kistendeckel(k)`. Die Fähre ist `beweglich.faehre` (Start in `film/szene21.js`). Was einmal eingesetzt ist, bleibt drin |
 
 Ausprobieren: `index.html?raum=lager&variante=sturm`.
 

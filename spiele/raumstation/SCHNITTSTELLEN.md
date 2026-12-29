@@ -75,7 +75,7 @@ Neue Lampen kosten in allen Shadern Zeit. Es gibt Helmlampe und Warnlampe, dazu 
 | --- | --- |
 | `waffen.ziele.add(ziel)` / `.delete(ziel)` | Trefferziel anmelden. `strahl(ursprung, richtung, weite)` liefert `null` oder `{ abstand, punkt, normale, ... }`; `schaden(treffer, menge, richtung)`, `explosion(ort, radius, menge)` und `laerm(ort, reichweite)` ruft die Waffe auf. Pistole 25, Granate 160 bei 4,5 m Radius, ohne Abfall und ohne Wände gerechnet |
 | `kugelZiel(mitte, radius, treffer)` | fertiges Übungsziel (Export), `treffer(punkt, art, schaden)` |
-| `geben(name)`, `nehmen(name)` | `'pistole'`, `'granate'`, `'bolzen'`, `'brenner'`, `'schall'` freischalten oder sperren. Neue Waffen von Nyx kommen geladen und gleich in die Hand |
+| `geben(name)`, `nehmen(name)` | `'pistole'`, `'granate'`, `'bolzen'`, `'brenner'`, `'schall'`, `'salve'`, `'schiene'` freischalten oder sperren. Neue Waffen von Nyx kommen geladen und gleich in die Hand |
 | `aktiv`, `wechseln(name)`, `weiter(±1)` | Waffe in der Hand lesen, wechseln, durchschalten |
 | `abzug(true / false)` | Abzug drücken und loslassen |
 | `vorrat(schuss, granaten)` | Vorrat setzen |
@@ -105,6 +105,10 @@ Ein Trefferziel kann dafür zusätzlich `kegel(ort, richtung, weite, halberWinke
 `wirkung`: `{ art: 'bolzen' | 'feuer' | 'schall', durchschlag, brand, stoss, taub }`, bei der Pistole fehlt es. Werte stehen oben in `waffen-planet.js`.
 Bei Aliens ruft `kegel` für jedes getroffene Wesen `gestoert?.(art)` auf und setzt `taub` in Sekunden. Wer mit `w.brand` > 0 brennt, bekommt Flammen gezeichnet.
 Modelle und Texturen: `SATZ=planet python werkzeug/raumstation/waffen.py spiele/raumstation/daten/waffen`.
+
+### Waffen der Wache (`waffen-wache.js`)
+
+`salve` (Impulsgewehr, Dauerfeuer, Vorrat `kerne`) und `schiene` (Schienengewehr, lädt beim Halten kurz auf und schlägt durch bis zu fünf Ziele, Vorrat `spulen`) kommen aus dem Tresor im `bunker`. Sie hängen über `PLANET` an denselben Stellen wie die übrigen. `waffen.schaustueck('salve')` liefert die ganze Waffe für eine Vitrine. Modelle: `SATZ=wache python werkzeug/raumstation/waffen.py ...` (`waffen_wache_modell.py`).
 
 ## Kreaturen (`aliens.js`, `leben.js`)
 
@@ -146,6 +150,28 @@ Sie sind stumm und hören keine Schritte, sie sehen Wärme. Deckung hilft, Still
 
 Modelle: `werkzeug/raumstation/aliens/formen.py` beschreibt die Körper, `python backen.py <art> ../../../spiele/raumstation/daten/aliens` backt sie
 (Python 3.13, `pip install numpy scipy numba scikit-image fast-simplification xatlas pillow`), `ansicht.py` zeigt sie als Lehmmodell (dazu `bpy`).
+
+## Fahrzeuge (`fahrzeuge.js`, `fahrphysik.js`, `fahrzeug-modelle.js`, `fahrzeug-ton.js`, `fahrzeug-effekte.js`)
+
+`spiel.fahrzeuge` gibt es, sobald der Teil Fahrzeuge eingerichtet ist. Gefahren wird nur in Räumen mit `raum.umfang` (offene Welt). Orte sind `{ x, z, drehung }`, Drehung im Bogenmaß.
+
+| Aufruf | Wirkung |
+| --- | --- |
+| `geben('motorrad' oder 'jeep', ort?)` | Fahrzeug freischalten und speichern. Ohne `ort` bleibt es dort, wo `zeigen` es hingestellt hat, sonst steht es vor dem Spieler |
+| `zeigen(art, ort)` | als Kulisse hinstellen, noch nicht fahrbar |
+| `hat(art)`, `faehrt`, `ort(art)` | freigeschaltet? Art des gefahrenen Fahrzeugs oder `null`. Ort oder `null` (für die Karte) |
+| `aufsteigen(art)`, `absteigen(sofort?)`, `rufen()` | wie die Knöpfe. `rufen` lässt das zuletzt gefahrene Fahrzeug selbst zum Spieler kommen, ab 45 m Abstand |
+| `bestand()`, `setzen(bestand)` | lesen und wiederherstellen. Gespeichert wird von selbst im Merker `fahrzeuge`, Orte modulo Umfang |
+| `BEDIENUNG` | Tasten und Knöpfe als Liste |
+
+Ereignisse: `aufgestiegen(art)`, `abgestiegen(art)`, `fahrzeuge(api)`. Beim Fahren stehen `ich.x`, `z`, `hoehe`, `drehung`, `vx`, `vz` wie zu Fuß, Orte und Aufgaben laufen weiter. Wird `ich` versetzt, bleibt das Fahrzeug stehen und der Spieler steigt ab.
+`ich.fahrer = fn(dt, kamera, quer, vor)` übernimmt Bewegung und Kamera (Haken in `steuerung.js`). Waffen sind beim Fahren weggesteckt, Tiere werden gerammt (`kegel` der Trefferziele).
+
+- Tempo: Das Motorrad fährt auf Schnee mit Vollgas `raum.umfang / 600` m/s, eine Runde geradeaus dauert also 10 Minuten. Der Jeep schafft 75 % davon. Werte je Fahrzeug und Untergrund stehen oben in `fahrphysik.js`.
+- Der Raum liefert `boden(x, z)`, `untergrund(x, z)`, `kollision`, `umfang` und wahlweise `nah(x, z)`, die nächste Kopie einer Stelle.
+- Licht: Am Steuer wird die Helmlampe zum Scheinwerfer, eine eigene Lampe gibt es nicht.
+- Modelle: `node werkzeug/raumstation/fahrzeuge.mjs [motorrad] [jeep] [person]` baut `daten/fahrzeuge/*.bin`, mit `STRAHLEN=10` schnell zur Vorschau.
+- Prüfen: `node --test werkzeug/raumstation/fahrzeuge.test.mjs`.
 
 ## Neuer Raum
 
@@ -190,7 +216,7 @@ Ausprobieren: `index.html?raum=<name>` startet in diesem Raum, `#standbild` häl
 
 Aufrufe unter `spiel.handlung`, für alle Teile:
 
-- `benutzen([x, y, z], text, fn, sekunden?)`: Griff im Raum, erscheint ab 1,9 m, mit Haltezeit. Liefert eine Funktion zum Entfernen.
+- `benutzen([x, y, z], text, fn, sekunden?, { ort }?)`: Griff im Raum, erscheint ab 1,9 m, mit Haltezeit. Liefert eine Funktion zum Entfernen.
 - `text.funk([['lotse', 'Satz.'], ...])`: Untertitel mit Sprecher aus `SPRECHER` (Promise). `text.stille()` bricht ab. `text.ziel(satz)`: Aufgabe oben links.
 - `melde('training')`: beendet den laufenden Schritt vom Typ `signal`.
 - `text.wahl(frage, texte, fn)`: Frage mit Antworten (Zifferntasten oder Finger), `null` schließt sie. `text.pegel(k, halt)`: Balken der Funkpeilung. `text.frost(0 bis 1)`: vereister Bildrand.
@@ -200,7 +226,7 @@ Schrittarten stehen in `geschichte.js` über `KAPITEL`. Neu für Teil 2:
 - `schmelze`: Der Raum bietet `raum.eis = { ortsname: … }` an, die Waffe meldet `spiel.melde('geschmolzen', ortsname)`. Fehlt der Brenner oder das Eis, wird daraus ein gehaltener Griff.
 - `kaelte` im Kapitel: Der Spieler kühlt in so vielen Sekunden aus und wärmt sich im Umkreis von 5 m um die Orte in `waerme` auf. Ein Raum kann weitere Stellen als `punkte.waerme = [[x, z], ...]` liefern.
 - `ereignisse` im Kapitel: einmalige Wirkung beim ersten Näherkommen.
-- `gib` kennt `waffe`, `bolzen`, `gas`, `zellen` und geht als dritter Wert an `waffen.sammeln(schuss, granaten, gib)`.
+- `gib` kennt `waffe`, `bolzen`, `gas`, `zellen`, `kerne`, `spulen` und geht als dritter Wert an `waffen.sammeln(schuss, granaten, gib)`.
 - `aliens.neu('koloss', { zustand: 'zieht' })` läuft nur vorbei und zählt nicht in `anzahl()`.
 - Varianten: `variante('absturz')` für das Deck, `variante('nacht')` für die Absturzstelle, `variante('sturm')` für das Lager.
 
@@ -215,17 +241,72 @@ Was die Handlung von anderen Teilen erwartet. Fehlt etwas, spielt sie ohne weite
 
 `handgriffe.js` bewegt dazu Schotts, Kran, Ventile, Klappen, Stäbe und Klammern. Nach einer Niederlage geht ein Kampf bei der letzten Welle weiter.
 
+## Offene Eiswelt (`eiswelt/`, `geschichte-welt.js`, `raeume/welt.js`)
+
+Nach der Absturzstelle führt die Handlung in den Raum `welt`. Er ist 12 288 m breit und lang und schließt an allen Rändern an sich selbst an: `gelaende.js` rechnet Höhen auf dem Ring, `spanne(a, b)` liefert den kürzesten Abstand. Gezeichnet wird immer die Kopie, die dem Spieler am nächsten ist.
+
+| Datei | Aufgabe |
+|---|---|
+| `orte.js` | Lage, Drehung, ebener Platz und Name aller Gebäude, dazu die Pisten |
+| `gelaende.js`, `boden.js`, `streu.js`, `wege.js` | Höhen, gezeichneter Boden, Felsen und Eis, Wegstangen |
+| `bauten.js`, `licht.js` | Außenansichten `daten/aussen_<ort>` nachladen, Kollision und Sonnenlicht dafür |
+| `schild.js` | Schildkuppel und die fünf Strahlen, `soll` 0 bis 1 |
+| `leitung.js` | Einsätze, Entdecken, Rückkehr vor die Tür, Ausfall eines Werks, Belohnungen, Kälte, Schnellreise, Runden |
+| `kompass.js`, `karte.js` | Kompass oben, Karte mit Auftragsliste (Taste M) |
+| `leben.js` | Rudel und Kolosse zwischen den Gebäuden |
+
+`EINSAETZE` in `geschichte-welt.js` nennt je Gebäude Art (`haupt`, `neben`, `flucht`), Kapitel und Bedingungen. Ein Kapitel mit `hub: true` ist die Welt selbst. Betritt man ein Gebäude, läuft dessen Kapitel wie gewohnt, danach geht es zurück in die Welt. Abgebrochene Einsätze stehen in `h.unterbrochen`, fertige in `h.fertig`.
+
+Auszeichnungen stehen in `erfolge.js` (`ERFOLGE`), vergeben mit `spiel.erfolge.geben(id)` oder über Ereignisse.
+
+Neues Gebäude: Eintrag in `orte.js` und `EINSAETZE`, `werkzeug/raumstation/raeume/aussen_<ort>.py` (Baukasten `aussen.py`, `PUNKTE['tuer']` ist die Stelle vor der Tür, `PUNKTE['mast']` die Spitze des Schildmasts) und `AUSSEN` in `eiswelt/welt.js`. Alle Gebäude teilen sich die Tafel `eis`.
+
+## Handbewegungen (`aktion.js`, `griffe.js`, `moebel.js`)
+
+Bei jedem Griff der Handlung tritt der Spieler heran, steckt die Waffe weg und man sieht seine Hände die Arbeit tun. Das geht ohne Zutun: Die Bewegung folgt aus dem Knopftext
+(„Durchsuchen“ wühlt, „Zelle nehmen“ greift zu), die Stelle aus dem Punkt des Orts. Genauer wird es mit drei Angaben:
+
+**In `geschichte.js`** am Schritt `griff` (Art), beim Schritt `bringe` zusätzlich `griffZu`, an Funden `griff`. `rolle: 'name'` wählt an einem Ort, der mehrfach vorkommt, den Eintrag `raum.griffe[ort].name`.
+Griffe ohne `halten` laufen nach einem Druck von selbst zu Ende, Loslaufen bricht sie ab. Mit `halten: Sekunden` muss man halten, beim Loslassen geht alles zurück.
+
+**Im Raum** `raum.griffe[ortsname] = { … }`, angelegt in `aufbauen` (Räume der Station stehen gesammelt in `griffe.js`):
+
+| Feld | Bedeutung |
+| --- | --- |
+| `art` | `taste`, `tippen`, `schalter`, `hebel`, `rad`, `kurbel`, `drehen`, `wenden`, `nehmen`, `einsetzen`, `suchen`, `lesen`, `schieben`, `halten`, `wischen`, `hammer`, `abdichten`, mehrteilig `schublade`, `klappe`, `kiste`, `oeffnen` |
+| `ort`, `winkel`, `neigung` | Stelle in Metern, Richtung aus der Wand heraus (Bogenmaß, 0 = +z, PI/2 = +x), 0 senkrecht bis PI/2 liegend. Darin gilt x nach rechts, y hoch, z zum Spieler |
+| `stelle(k)` | bewegt das Ding, `k` von 0 bis 1, auch rückwärts und beim Laden sofort mit 0 oder 1 |
+| `marke`, `marke2` | `Object3D` am beweglichen Teil mit `userData.achse`: Die Hand (die zweite Hand) bleibt daran. `folgt: true`: auch der Spieler geht mit |
+| `ding` | Was in der Hand liegt: Name aus `dinge.js` (`zelle`, `sicherung`, `schluessel`, `munition`, `schrauber`, `hammer`, `band`, `kassette`, `probe`, `lampe`, `stab`, `stoff`, `dose`) oder ein `Object3D` aus dem Raum. Mit `userData.blatt = true` wird es zum Lesen vor die Augen gehoben |
+| `fasst`, `griffbei`, `rein`, `liegt3` | wie die Hand zufasst, wo am Ding, aus welcher Richtung es eingesteckt wird, wie es liegt |
+| `zu`, `holen`, `fund`, eigene Rolle | abweichende Angaben für diese Rolle, `gefuellt(n)` zeigt, wie viele Teile schon stecken |
+| `abstand`, `hoeher`, `seitlich`, `dauer` | Platz des Kopfs vor der Stelle, Sekunden |
+| `radius`, `umdrehung`, `tasten`, `mal`, `breite`, `hoehe`, `tief`, `teile`, `innen`, `klang` | je nach Art, siehe `ART` und `FOLGE` in `aktion.js` |
+
+**Fertige Möbel** stehen mit einem Aufruf im Raum, samt Griff, Licht und Kollision:
+
+```js
+import { aufstellen } from '../moebel.js';
+aufstellen(spiel, raum, 'schubladen', { name: 'schreibtisch', ort: [x, 0, z], winkel: Math.PI / 2, inhalt: [['munition', .1, .03, 0]] });
+```
+
+Arten: `schubladen`, `spind`, `truhe`, `schaltkasten` (`sicherung: true` für einen Steckplatz), `pult`, `ventilrad`. `name` ist der Ortsname aus `punkte` und `geschichte.js`.
+Vor der Stelle braucht es etwa 0,8 m Platz. Ein Griff ohne Handlung: `spiel.handlung.benutzen([x, y, z], text, fn, 0, { ort: 'name' })`.
+
+`raumteile.js` löst feste Einrichtung aus dem gebackenen Raum (`schneiden`, `gelenk`, `innenraum`), ohne neu zu backen. Wer in `werkzeug/raumstation/raeume/` Möbel verschiebt, muss die Maße in `griffe.js` mitziehen.
+`spiel.aktion.weg()` bricht ab, `spiel.aktion.laeuft` fragt. Filme, Tod und Raumwechsel brechen von selbst ab. Das Handmodell baut `SATZ=griff` in `werkzeug/raumstation/waffen.py`.
+
 ## Zwischenszenen (`film/`)
 
 `await spiel.film('s02_anflug')` spielt eine Szene und liefert `true` (Ende oder übersprungen) oder `false`, wenn es sie noch nicht gibt.
 `spiel.film.hat(id)`, `spiel.film.laeuft()`. Vorschau: `index.html?film=s02_anflug`, Standbild: `#standbild` und `erebos.film.zeige(id, sekunde)`, `erebos.zeichne()`.
 
 - `abspieler.js` Ablauf, Kamera, Untertitel, Überspringen. Der Kopf der Datei beschreibt, wie eine Szene aufgebaut ist. `szene1.js`, `szene2.js` sind Vorbilder.
-- `draussen.js` Station und Lumen in Metern, `optik.js` Tiefenschärfe, `filmton.js` Musik und Geräusche, `bau.js` Modellbaukasten.
+- `draussen.js` Station und Cockpit in Metern, `lumen.js` das Schiff Lumen von außen (nach Änderungen `lumenmodell.mjs` und `bauen.sh absturz` für das Wrack), `optik.js` Tiefenschärfe, `filmton.js` Musik und Geräusche, `bau.js` Modellbaukasten.
 - `texte.js` gesprochene Zeilen der Szenen. `werkzeug/raumstation/stimmen.py` erzeugt daraus `film/stimmen/*.mp3` (künstliche Stimmen, Supertonic 3).
 - `ort.js` Requisiten in einem Raum aufstellen, `leute.js` Figuren (Edda, Kaja), `requisiten.js` Tafel, Rekorder, Foto, Karte, beschriebene Scheibe, `schreiben.js` Handschrift.
 - 21 Szenen: `szene1.js` bis `szene21.js`. Ohne `aliens.js` laufen sie auch, dann ohne die Kreaturen.
-- `ort.js` stellt Requisiten in einem Raum auf (`buehne`), `leute.js` baut die Menschen, `falk.js` Falk und seine Hütte, `kapsel.js` die Frachtkapsel und Lotses Kern, `nyx.js` den Planeten von oben.
+- `ort.js` stellt Requisiten in einem Raum auf (`buehne`), `leute.js` baut die Menschen, `falk.js` Falk und seine Hütte, `faehre.js` die Fähre Nyx 7 (auch in der Halle von `raeume/hafen.py`), `kapsel.js` ihre Kabine und Lotses Kern, `nyx.js` den Planeten von oben.
 - `s17_passagier` stellt `absturz` auf die Fassung `nacht`, `s18_falks_ende` das `lager` auf `sturm`.
 - Türen von Container 112: `containertuer(raum, links, rechts)` aus `szene5.js`, 0 zu, 1 offen. Sie bleiben zu, bis `s05_container` gelaufen ist (Merker `film.container`).
 - Das Licht (`allgemein.strom`) steht nach einer Szene wieder so wie davor.

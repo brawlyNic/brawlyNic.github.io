@@ -75,14 +75,14 @@ def schiff():
             block(s * 1.62, -1.2, .4, 5.2, 3); block(s * 2.05, -.3, .9, 3.2, 1.1)
         block(0, -6.4, 3.5, 5.0, 3); block(0, -9.4, 2.4, 1.6, 1.6)
     with lage(matrix(HECK)):
-        lw.stueck(lambda m: (m[:, 2] > 1.5) & ~((m[:, 0] > .75) & (m[:, 2] > 5.1)), [(0, 0, 1, 2.6, 1)], ruß=.75, delle=.09, saat=9)
-        lw.innen(2.6, 5.4, licht=False, saat=11); lw.aussen(2.9, 5.55, -1, 8, .55)
+        lw.stueck(lambda m: (m[:, 2] > 1.5) & ~((m[:, 0] > 1.7) & (m[:, 2] > 3.05)), [(0, 0, 1, 2.6, 1)], ruß=.75, delle=.09, saat=9)
+        lw.innen(2.6, 4.0, licht=False, saat=11); lw.aussen(2.9, 3.95, -1, 8, .55)
     x, y, z, w, *_ = HECK
     with lage(verschiebe(x, 0, z), drehe('y', w)):
         block(-.3, 5.2, 4.4, 6.2, 3); block(.1, 2.0, 3.6, 2.0, 1.6)
     with lage(matrix(TRIEB)):
-        with lage(verschiebe(-1.55, 0, -7.2)):
-            lw.stueck(lambda m: (m[:, 0] > .75) & (m[:, 2] > 5.1), ruß=.85, delle=.06, saat=6)
+        with lage(verschiebe(-2.5, -.35, -7.2)):
+            lw.stueck(lambda m: (m[:, 0] > 1.7) & (m[:, 2] > 3.05), [(0, 0, 1, 4.9, 1)], ruß=.85, delle=.06, saat=6)
         for k in range(9):
             a = random.uniform(0, 6.28); schlauch([(.5 * math.cos(a), .5 * math.sin(a), -1.9), (.9 * math.cos(a), .9 * math.sin(a), -2.5), (1.1 * math.cos(a + .3), 1.1 * math.sin(a + .3) - .2, -3.0)], random.choice([.02, .035, .05]), 6, 4, enden=True, **random.choice([STAHL, KUPFER, GUMMI]))
     with lage(verschiebe(TRIEB[0], 0, TRIEB[2]), drehe('y', TRIEB[3])):

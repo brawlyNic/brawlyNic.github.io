@@ -14,7 +14,8 @@ for k, v in dict(PUNKTE={}, BODEN=[], TUEREN={}, STRAHLEN=None, LICHTER=[], SPIE
         setattr(raum, k, v)
 
 # Eigene Aufkleber- und Schirmtafel eines Raums, sonst gelten die gemeinsamen
-_eigen = os.path.join(HIER, 'raeume', name + '.atlas.json')
+TAFELORT = getattr(raum, 'TAFEL', name)         # TAFEL = 'eis': gemeinsame Tafel aller Gebäude der offenen Eiswelt (daten/eis)
+_eigen = os.path.join(HIER, 'raeume', TAFELORT + '.atlas.json')
 GEMEINSAM = json.load(open(os.path.join(HIER, 'atlas.json'))); ATLAS = {**GEMEINSAM, **(json.load(open(_eigen)) if os.path.exists(_eigen) else {})}
 TAFELN = [t for t in ('kleber', 'schirme') if ATLAS[t] is not GEMEINSAM[t]]
 
@@ -22,7 +23,7 @@ TAFELN = [t for t in ('kleber', 'schirme') if ATLAS[t] is not GEMEINSAM[t]]
 def kopf():
     """Alles, was ohne neues Licht geändert werden kann"""
     import geo
-    return dict(kollision=[[*k, True] for k in geo.kollision], punkte=raum.PUNKTE, tueren={**geo.tueren, **raum.TUEREN}, beweglich=geo.bewegliche, kasten=geo.kasten_namen, tafeln=TAFELN, grenzen=raum.GRENZEN, boden=raum.BODEN,
+    return dict(kollision=[[*k, True] for k in geo.kollision], punkte=raum.PUNKTE, tueren={**geo.tueren, **raum.TUEREN}, beweglich=geo.bewegliche, kasten=geo.kasten_namen, tafeln=TAFELN, **({'tafelort': TAFELORT} if TAFELORT != name else {}), grenzen=raum.GRENZEN, boden=raum.BODEN,
                 spiegel=raum.SPIEGEL, sonde=raum.SONDE, leitlicht=raum.LEITLICHT, dunst=raum.DUNST, belichtung=raum.BELICHTUNG, strahlen=raum.STRAHLEN,
                 weite=raum.WEITE, schnee=raum.SCHNEE, **(dict(hoehen=raum.GELAENDE.daten()) if raum.GELAENDE else {}))
 

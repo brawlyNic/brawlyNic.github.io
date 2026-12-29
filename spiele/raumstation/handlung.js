@@ -3,9 +3,10 @@ import { ablauf } from './ablauf.js';
 import { anzeige } from './anzeige.js';
 import { KAPITEL } from './geschichte.js';
 import { handgriffe } from './handgriffe.js';
+import { leitung } from './eiswelt/leitung.js';
 
 export async function einrichten(spiel) {
-  const { ich, merker, allgemein } = spiel; let h, frisch = true, strom = 1; const griffe = handgriffe(spiel);
+  const { ich, merker, allgemein } = spiel; let h, frisch = true, strom = 1; const griffe = handgriffe(spiel), draussen = spiel.eiswelt = leitung(spiel); spiel.weltstand = draussen.stand;
   const text = anzeige(spiel, () => h.laden(), () => spiel.titel());
   // Im Beobachtungsdeck heißt die Tür zum nächsten Raum anders
   const tuer = () => spiel.raum.tueren.ausgang || spiel.raum.tueren.quartiertuer;
@@ -13,7 +14,8 @@ export async function einrichten(spiel) {
     raeume: spiel.raeume, ich, get punkte() { return spiel.raum.punkte; }, get aliens() { return spiel.aliens; }, get vorrat() { return spiel.waffen; },
     blick: () => [-Math.sin(ich.drehung), -Math.cos(ich.drehung)],
     lies: () => merker.lies('handlung'), setze: d => merker.setze('handlung', d),
-    licht: v => { allgemein.strom.value = strom = v; }, bewege: griffe.bewege, fortschritt: griffe.fortschritt,
+    licht: v => { allgemein.strom.value = strom = v; }, bewege: griffe.bewege, gefunden: n => spiel.erfolge?.logs(n), fortschritt: griffe.fortschritt,
+    get hand() { return spiel.aktion; },
     schaden: (menge, satz) => spiel.leben?.schaden(menge, null, satz),
     schmelzbar: name => !!spiel.raum.eis?.[name] && !!spiel.waffen?.bestand?.().brenner,      // Raum: eis = { ortsname: … }, Waffen: spiel.melde('geschmolzen', ortsname)
     schone(k) { if (spiel.leben) spiel.leben.haerte = k; },       // wer oft hintereinander stirbt, steckt etwas mehr ein
@@ -28,10 +30,12 @@ export async function einrichten(spiel) {
       else if (!frisch) { await spiel.blende(0, .3); ich.betreten(spiel.raum, spiel.raum.punkte.start, spiel.raum.punkte.blick || 0); spiel.blende(1, .6); }
       frisch = false; spiel.melde('variante', variante || '');
     },
+    tuerort: draussen.tuerort, verfolgter: draussen.verfolgter, draussen: draussen.draussen, zurueck: draussen.zurueck, kalt: draussen.kalt, warm: draussen.warm,
     async szene(id) { const da = await spiel.film?.(id); allgemein.strom.value = strom; return da; },     // Filme leuchten den Raum selbst aus
   };
-  h = spiel.handlung = Object.assign(ablauf(welt, text), { text });
+  h = spiel.handlung = Object.assign(ablauf(welt, text), { text }); draussen.verbinden(h);
 
+  const endet = text.ende; text.ende = (ganz, zeit) => { if (ganz) spiel.melde('durchgespielt'); endet(ganz, zeit); };
   spiel.an('raum', r => { frisch = true; h.angekommen(r.name); });
   spiel.an('takt', dt => { if (!spiel.laeuft) return; if (!spiel.kameraFuehrung) h.takt(dt); text.takt(dt); });
   spiel.an('start', () => {

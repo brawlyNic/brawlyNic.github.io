@@ -3,7 +3,7 @@ import * as T from './three.min.js';
 
 const ZELLE = .3;
 /** Dreiecke in ein gleichmäßiges Raster sortiert. liste: [{ mesh, stoff }], bezug: Gruppe, in deren Koordinaten gerechnet wird */
-function raster(liste, bezug) {
+export function raster(liste, bezug) {
   let n = 0; for (const { mesh } of liste) n += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
   const p = new Float32Array(n * 9), art = new Uint8Array(n), stoffe = [], v = new T.Vector3(), zurueck = new T.Matrix4().copy(bezug.matrixWorld).invert(), m = new T.Matrix4();
   let o = 0; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
@@ -57,11 +57,12 @@ function raster(liste, bezug) {
 }
 
 export function weltstrahlen(spiel) {
-  let netze = [];
+  let netze = [], hier = null;
   const o = new T.Vector3(), d = new T.Vector3(), m = new T.Matrix4();
   const welt = {
     /** Nach jedem Raumwechsel. Zusätzlich zählt alles in raum.gruppe mit userData.fest = 'glas' | 'metall' | 'weich' | ... */
     raum(r) {
+      hier = r;
       const gruppen = new Map(), bewegt = new Set(Object.values(r.beweglich));
       const dazu = (mesh, stoff) => { let b = r.gruppe; for (let e = mesh.parent; e; e = e.parent) if (bewegt.has(e)) { b = e; break; } if (!gruppen.has(b)) gruppen.set(b, []); gruppen.get(b).push({ mesh, stoff }); };
       r.gruppe.updateMatrixWorld(true);
@@ -72,11 +73,13 @@ export function weltstrahlen(spiel) {
     /** Nächster Punkt der Raumgeometrie: { abstand, punkt, normale, stoff } oder null. richtung muss normiert sein */
     strahl(ursprung, richtung, weite = 100) {
       let best = weite, netz = null, i = -1;
-      for (const n of netze) {
+      for (const n of hier?.netze ? netze.concat(hier.netze()) : netze) {
         if (!n.bezug.visible || n.bezug.userData.offen) continue;      // offen: Loch im Eis, siehe raeume/schlucht.js
         m.copy(n.bezug.matrixWorld).invert(); o.copy(ursprung).applyMatrix4(m); d.copy(richtung).transformDirection(m);
         const t = n.strahl(o.x, o.y, o.z, d.x, d.y, d.z, best); if (t < best) { best = t; netz = n; i = n.letzte; }
       }
+      const grund = hier?.strahl?.(ursprung, richtung, best);           // offene Welt: Boden und Felsen
+      if (grund) return { ...grund, punkt: new T.Vector3().copy(ursprung).addScaledVector(richtung, grund.abstand) };
       if (!netz) return null;
       const normale = netz.normale(i, new T.Vector3()).transformDirection(netz.bezug.matrixWorld); if (normale.dot(richtung) > 0) normale.negate();
       return { abstand: best, punkt: new T.Vector3().copy(ursprung).addScaledVector(richtung, best), normale, stoff: netz.stoff(i) };

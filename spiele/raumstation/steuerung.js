@@ -74,11 +74,14 @@ export function steuerung(canvas) {
   s.takt = (dt, kamera) => {
     if (!raum) return;
     let r = jx, v = jy;
-    if (s.gesperrt) r = v = 0; else if (s.aktiv) for (const t of tasten) if (RICHTUNG[t]) { r += RICHTUNG[t][0]; v += RICHTUNG[t][1]; }
+    if (s.aktiv) for (const t of tasten) if (RICHTUNG[t]) { r += RICHTUNG[t][0]; v += RICHTUNG[t][1]; }
+    s.will = Math.hypot(r, v) > .3; if (s.gesperrt || s.beschaeftigt) r = v = 0;          // beschaeftigt: Hände sind an einer Aufgabe, siehe aktion.js
+    if (s.fahrer) { s.fahrer(dt, kamera, r, v); return; }             // am Steuer übernimmt fahrzeuge.js Bewegung und Kamera
     const l = Math.hypot(r, v); if (l > 1) { r /= l; v /= l; }
     const rennt = s.sprint || tasten.has('ShiftLeft') || tasten.has('ShiftRight'), eile = s.ruhe < 1 ? GEHEN * .62 : rennt ? LAUFEN : GEHEN, zaeh = s.bremse ?? 1, c = Math.cos(s.drehung), si = Math.sin(s.drehung);
     const k = 1 - Math.exp(-dt * (l > .01 ? 9 : 12));
     s.vx += ((r * c - v * si) * eile * zaeh - s.vx) * k; s.vz += ((-r * si - v * c) * eile * zaeh - s.vz) * k;
+    if (raum.steigung) { const f = raum.steigung(s.x, s.z, s.vx, s.vz); s.vx *= f; s.vz *= f; }      // offene Welt: steile Hänge halten auf
     const ax = s.x, az = s.z, teile = Math.ceil(Math.hypot(s.vx, s.vz) * dt / .1) || 1;
     for (let i = 0; i < teile; i++) { const x = s.x, z = s.z; s.x += s.vx * dt / teile; s.z += s.vz * dt / teile; schieben(); if (!frei(s.x, s.z, ENG) && frei(x, z, ENG) || Math.hypot(s.x - x, s.z - z) > .25 && frei(x, z, RADIUS * .8)) { s.x = x; s.z = z; } }
     const weg = Math.hypot(s.x - ax, s.z - az), tempo = dt > 0 ? weg / dt : 0;
